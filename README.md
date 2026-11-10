@@ -69,4 +69,6 @@ To reconstruct the pinned source preparation into a fresh directory, pass `--mod
 
 The initial full-length Qwen FP32 check with a microbatch-8 reference versus microbatch-1 workers exceeded the unchanged tolerance in one tensor. Its failing JSON is retained. The operational Qwen parity replay above uses microbatch 1 in the reference too, with the same concatenated eight-example global batch. The fixture still compares a physical microbatch 8 against split microbatch 1. A shorter FP64 Qwen diagnostic is supporting evidence about batch-shape sensitivity; it is not the operational workload. See the report for its errors and scope.
 
+To reproduce that remaining batch-shape limitation, use the Qwen parity command above with `--reference-microbatch 8` (expected exit 1). To replay the shorter high-precision diagnostic, use `--precision fp64 --reference-microbatch 8 --truncate-to 32`; this is not the 128-token workload.
+
 Credentials remain in ignored `private/` files and outside-repo job directories. Evidence must never include `secrets.json`, `.token`, `.env`, device names, private addresses or HTTPS invites. The guest sees only its assigned shard, snapshot and runtime archive; artifact requests for host or validation shards are denied.
