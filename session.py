@@ -1,0 +1,311 @@
+"""Single-job CPU authority and authenticated pull protocol. Trusted two-person pilot."""
+import argparse
+import base64
+import hashlib
+import hmac
+import io
+import json
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import torch
+import train
+from prepare import digest, write
+
+
+def canonical(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+
+
+def sha(x):
+    return hashlib.sha256(x).hexdigest()
+
+
+def serialize(x):
+    out = io.BytesIO()
+    torch.save(x, out)
+    return out.getvalue()
+
+
+def deserialize(x):
+    return torch.load(io.BytesIO(x), map_location='cpu', weights_only=True)
+
+
+class Authority:
+    def __init__(self, directory):
+        self.root = Path(directory)
+        self.manifest = json.loads((self.root / 'manifest.json').read_text())
+        self.locations = json.loads((self.root / 'locations.json').read_text())
+        self.artifacts = Path(self.locations['artifacts'])
+        self.config = self.manifest['training']
+        self.db = sqlite3.connect(self.root / 'state.sqlite', check_same_thread=False)
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA synchronous=FULL')
+        self.lock = threading.RLock()
+        self.rows = {role: json.loads((self.artifacts / f'data/{role}.json').read_text())
+                     for role in ('host', 'guest')}
+        self.byid = {r['id']: r for rows in self.rows.values() for r in rows}
+        blob = self.db.execute('SELECT blob FROM state WHERE id=1').fetchone()[0]
+        self.state = deserialize(blob)
+        self.p = {k: torch.nn.Parameter(v.clone()) for k, v in self.state['adapter'].items()}
+        self.opt = train.optimizer(self.p.values(), self.config)
+        self.opt.load_state_dict(self.state['optimizer'])
+
+    def assignment(self, role):
+        n = self.config['global_batch'] // 2
+        offset = self.state['cursor']
+        pool = self.rows[role]
+        ids = [pool[(offset + i) % len(pool)]['id'] for i in range(n)]
+        key = {'job': self.manifest['job'], 'step': self.state['step'],
+               'version': self.state['version'], 'assignment': sha(canonical([role, ids]))}
+        adapter = train.pack(self.state['adapter'])
+        return dict(key, worker=role, examples=ids, adapter_sha256=sha(adapter),
+                    adapter=base64.b64encode(adapter).decode())
+
+    def status(self):
+        last = self.db.execute('SELECT metadata FROM commits ORDER BY step DESC LIMIT 1').fetchone()
+        return {'job': self.manifest['job'], 'step': self.state['step'],
+            'version': self.state['version'], 'cursor': self.state['cursor'],
+            'committed_steps': [x[0] for x in self.db.execute('SELECT step FROM commits ORDER BY step')],
+            'pending': [x[0] for x in self.db.execute('SELECT worker FROM receipts WHERE step=?', (self.state['step'],))],
+            'last_commit_recorded_unix': json.loads(last[0])['commit_recorded_unix'] if last else None}
+
+    def submit(self, role, payload):
+        if payload.get('worker') != role:
+            raise ValueError('worker mismatch')
+        key = {k: payload[k] for k in ('job', 'step', 'version', 'assignment')}
+        keytext = canonical(key).decode()
+        raw = base64.b64decode(payload['gradients'], validate=True)
+        metadata = {k: v for k, v in payload.items() if k != 'gradients'}
+        payload_digest = sha(canonical(metadata) + raw)
+        old = self.db.execute('SELECT digest FROM receipts WHERE key=?', (keytext,)).fetchone()
+        if old:
+            if old[0] != payload_digest:
+                raise ValueError('conflicting duplicate')
+            entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
+                                      (self.state['step'],)).fetchall()
+            if len(entries) == 2:
+                self.commit(entries)
+            return dict(self.status(), duplicate=True)
+        assignment = self.assignment(role)
+        if key != {k: assignment[k] for k in key}:
+            raise ValueError('stale or incorrect assignment/version')
+        if payload['adapter_sha256'] != assignment['adapter_sha256']:
+            raise ValueError('adapter digest mismatch')
+        rows = [self.byid[k] for k in assignment['examples']]
+        if payload['count'] != train.count(rows):
+            raise ValueError('shifted target count mismatch')
+        gradients = train.unpack(raw)
+        if gradients.keys() != self.p.keys():
+            raise ValueError('gradient schema mismatch')
+        for k, v in gradients.items():
+            if v.shape != self.p[k].shape or v.dtype != self.p[k].dtype or not torch.isfinite(v).all():
+                raise ValueError('invalid gradient tensor ' + k)
+        with self.db:
+            self.db.execute('INSERT INTO receipts VALUES(?,?,?,?,?,?,?)',
+                (keytext, payload_digest, key['step'], role, raw, payload['count'], canonical(metadata)))
+        entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
+                                  (self.state['step'],)).fetchall()
+        if len(entries) == 2:
+            self.commit(entries)
+        return dict(self.status(), duplicate=False)
+
+    def commit(self, entries):
+        parts = [(train.unpack(x[1]), x[2]) for x in entries]
+        mean = train.aggregate(parts)
+        for k, p in self.p.items():
+            p.grad = mean[k]
+        start = time.perf_counter()
+        self.opt.step()
+        step = self.state['step']
+        state = {'step': step + 1, 'version': self.state['version'] + 1,
+            'cursor': self.state['cursor'] + self.config['global_batch'] // 2,
+            'adapter': {k: v.detach().clone() for k, v in self.p.items()},
+            'optimizer': self.opt.state_dict()}
+        details = {'step': step, 'valid_targets': sum(x[2] for x in entries),
+            'commit_recorded_unix': time.time(),
+            'gradient_bytes': sum(len(x[1]) for x in entries),
+            'adapter_bytes': len(train.pack(state['adapter'])),
+            'workers': [json.loads(x[3]) for x in entries]}
+        # Fault hooks are used only by isolated integration tests. Crash before COMMIT rolls back.
+        with self.db:
+            self.db.execute('UPDATE state SET blob=? WHERE id=1', (serialize(state),))
+            self.db.execute('INSERT INTO commits VALUES(?,?)', (step, canonical(details)))
+            if os.environ.get('PILOT_CRASH') == 'before_commit':
+                os._exit(71)
+        self.state = state
+        if os.environ.get('PILOT_CRASH') == 'after_commit':
+            os._exit(72)
+        details['optimizer_commit_seconds'] = time.perf_counter() - start
+        details['commit_ack_unix'] = time.time()
+        with open(self.root / 'metrics.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(details) + '\n')
+
+
+def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None):
+    root, artifacts = Path(root), Path(artifacts)
+    root.mkdir(parents=True, exist_ok=False)
+    # Local-only location record avoids symlink privileges and large source copies.
+    write(root / 'locations.json', {'artifacts': str(artifacts.resolve()), 'archive': str(Path(archive).resolve())})
+    config = {'workload': workload, 'precision': precision, 'seed': 315, 'global_batch': 8,
+        'microbatch': 1, 'optimizer': 'sgd' if workload == 'fixture' else 'adamw',
+        'lr': .01 if workload == 'fixture' else .0001, 'weight_decay': 0, 'max_steps': steps,
+        'window': 128, 'lora_rank': 4, 'lora_alpha': 8, 'lora_dropout': 0,
+        'batch_policy': 'fixed even/odd pools, cyclic full batches, no shuffle, drop source tail',
+        'tf32': False, 'stochastic_operations': False}
+    if optimizer_name:
+        config['optimizer'] = optimizer_name
+    pools = {role: json.loads((artifacts / f'data/{role}.json').read_text()) for role in ('host', 'guest')}
+    idsets = [{r['id'] for r in pool} for pool in pools.values()]
+    validation_ids = {r['id'] for r in json.loads((artifacts / 'data/validation.json').read_text())}
+    assert not idsets[0] & idsets[1], 'worker ownership overlaps'
+    assert not (idsets[0] | idsets[1]) & validation_ids, 'train/validation IDs overlap'
+    assert all(len(pool) >= 4 and len(pool) == len({r['id'] for r in pool}) for pool in pools.values())
+    files = []
+    for path in sorted(artifacts.rglob('*')):
+        if not path.is_file() or '.cache' in path.parts or 'source' in path.parts:
+            continue
+        rel = path.relative_to(artifacts).as_posix()
+        if rel.startswith('model/') or rel.startswith('data/') or rel == 'source.json':
+            kind = 'dataset' if rel.startswith('data/') else 'model' if rel.startswith('model/') else 'metadata'
+            if kind == 'model' and any(x in path.name for x in ('tokenizer', 'vocab', 'merges')):
+                kind = 'tokenizer'
+            roles = ['host', 'guest']
+            if rel.startswith('data/'):
+                roles = ['guest'] if rel == 'data/guest.json' else ['host']
+            files.append({'path': rel, 'sha256': digest(path), 'bytes': path.stat().st_size,
+                          'kind': kind, 'roles': roles})
+    image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': digest(archive),
+        'archive_bytes': Path(archive).stat().st_size, 'archive_path': 'worker.tar.gz'}
+    manifest = {'schema': 1, 'job': secrets.token_hex(12), 'image': image,
+        'source': json.loads((artifacts / 'source.json').read_text()), 'files': files, 'training': config}
+    write(root / 'manifest.json', manifest)
+    write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in ('host', 'guest')})
+    model = train.build(config, str(artifacts / 'model'))
+    adapter = train.snapshot(model)
+    parameters = [torch.nn.Parameter(v) for v in adapter.values()]
+    opt = train.optimizer(parameters, config)
+    state = {'step': 0, 'version': 0, 'cursor': 0, 'adapter': adapter, 'optimizer': opt.state_dict()}
+    db = sqlite3.connect(root / 'state.sqlite')
+    with db:
+        db.execute('CREATE TABLE state(id INTEGER PRIMARY KEY, blob BLOB NOT NULL)')
+        db.execute('CREATE TABLE receipts(key TEXT PRIMARY KEY,digest TEXT,step INTEGER,worker TEXT,blob BLOB,count INTEGER,metadata BLOB,UNIQUE(step,worker))')
+        db.execute('CREATE TABLE commits(step INTEGER PRIMARY KEY, metadata BLOB)')
+        db.execute('INSERT INTO state VALUES(1,?)', (serialize(state),))
+    db.close()
+    print(json.dumps({'created': manifest['job'], 'trainable_parameters': sum(v.numel() for v in adapter.values()),
+                      'adapter_bytes': len(train.pack(adapter))}))
+
+
+def serve(root, bind, port):
+    authority = Authority(root)
+    secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass  # No credentials, network addresses or request bodies in logs.
+
+        def role(self):
+            supplied = self.headers.get('Authorization', '').removeprefix('Bearer ')
+            return next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
+
+        def send(self, code, value, binary=False):
+            raw = value if binary else canonical(value)
+            self.send_response(code)
+            self.send_header('Content-Type', 'application/octet-stream' if binary else 'application/json')
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            role = self.role()
+            if not role:
+                return self.send(401, {'error': 'authentication required'})
+            with authority.lock:
+                if self.path == '/manifest':
+                    manifest = dict(authority.manifest)
+                    manifest['files'] = [f for f in manifest['files'] if role in f['roles']]
+                    return self.send(200, manifest)
+                if self.path == '/status':
+                    return self.send(200, authority.status())
+                if self.path == '/assignment':
+                    if authority.state['step'] >= authority.config['max_steps']:
+                        return self.send(200, {'done': True, **authority.status()})
+                    # A reconnect need not regenerate an already accepted gradient payload.
+                    if role in authority.status()['pending']:
+                        entries = authority.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
+                                                       (authority.state['step'],)).fetchall()
+                        if len(entries) == 2:
+                            authority.commit(entries)
+                        else:
+                            return self.send(200, {'waiting': True, **authority.status()})
+                    return self.send(200, authority.assignment(role))
+                if self.path.startswith('/artifact/'):
+                    rel = self.path[len('/artifact/'):]
+                    allowed = {f['path'] for f in authority.manifest['files'] if role in f['roles']}
+                    if rel == 'worker.tar.gz':
+                        path = Path(authority.locations['archive'])
+                    elif rel in allowed:
+                        path = authority.artifacts / rel
+                    else:
+                        return self.send(403, {'error': 'artifact not assigned'})
+                    self.send_response(200)
+                    self.send_header('Content-Length', str(path.stat().st_size))
+                    self.end_headers()
+                    with open(path, 'rb') as f:
+                        import shutil
+                        shutil.copyfileobj(f, self.wfile, length=1024*1024)
+                    return
+            self.send(404, {'error': 'unknown route'})
+
+        def do_POST(self):
+            role = self.role()
+            if not role:
+                return self.send(401, {'error': 'authentication required'})
+            if self.path != '/result':
+                return self.send(404, {'error': 'unknown route'})
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 32 * 1024 * 1024:
+                    raise ValueError('payload size limit')
+                payload = json.loads(self.rfile.read(size))
+                with authority.lock:
+                    result = authority.submit(role, payload)
+                self.send(200, result)
+            except (ValueError, KeyError, RuntimeError, sqlite3.IntegrityError) as e:
+                self.send(409, {'error': str(e)})
+
+    print(json.dumps({'serving': True, 'port': port}), flush=True)
+    ThreadingHTTPServer((bind, port), Handler).serve_forever()
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(dest='command', required=True)
+    c = sub.add_parser('create')
+    c.add_argument('--root', required=True)
+    c.add_argument('--artifacts', required=True)
+    c.add_argument('--archive', required=True)
+    c.add_argument('--image-id', required=True)
+    c.add_argument('--workload', choices=['fixture', 'qwen'], default='fixture')
+    c.add_argument('--precision', choices=['fp32', 'fp64'], default='fp32')
+    c.add_argument('--steps', type=int, default=5)
+    c.add_argument('--optimizer', choices=['sgd', 'adamw'])
+    for name in ('serve', 'resume', 'status'):
+        x = sub.add_parser(name)
+        x.add_argument('--root', required=True)
+        if name != 'status':
+            x.add_argument('--bind', default='0.0.0.0')
+            x.add_argument('--port', type=int, default=8765)
+    a = p.parse_args()
+    if a.command == 'create':
+        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer)
+    elif a.command == 'status':
+        print(json.dumps(Authority(a.root).status()))
+    else:
+        serve(a.root, a.bind, a.port)

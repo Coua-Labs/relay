@@ -1,0 +1,68 @@
+# SE-315 distributed adapter pilot
+
+A host CPU process owns an optimizer and SQLite checkpoint. Two workers hold a frozen model and a trainable adapter, pull disjoint half-batches, and upload safetensors gradient **sums** plus shifted valid target counts. The host divides by the global count once and commits once. A receipt key is `(job, step, version, assignment)`; conflicting payload digests are rejected. Incomplete steps retain their version and persist receipts. Workers never own an optimizer.
+
+This is a bounded two-trusted-user pilot. It has no scheduler, dynamic balancing or dashboard. SQLite is on the host local disk with `WAL` and `synchronous=FULL`; it is not on a network filesystem. Local hardware stays on Windows/Docker Desktop/WSL2. Large source files, immutable model snapshots, archives, state and independent worker caches are at `C:\sem5\Cloud\Project5\pilot\artifacts`. They are outside Git and outside the image. Code and sanitized evidence live in this directory.
+
+Read `PILOT_REPORT.md` for observed outcomes and exact artifact IDs. Read `GUEST_HANDOFF.md` for the deferred owner/network action. No second-machine result is implied by local two-container runs.
+
+## Replay numerical gates in PowerShell
+
+Run from this directory. Obtain the image ID from `evidence/image.json`; the archive is already exported and `docker image load --input C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz` restores it without rebuilding. `checks.py` runs inside that image.
+
+```powershell
+$pilotImage = (Get-Content evidence/image.json -Raw | ConvertFrom-Json).image_id
+docker image load --input C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz
+docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python checks.py smoke --cache /large/qwen --workload qwen --output /evidence/image-smoke-replay.json
+docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/fixture --precision fp64 --device cpu
+docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/fixture --precision fp32 --device cuda
+docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/qwen --workload qwen --precision fp32 --device cuda --reference-microbatch 1
+docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python integration.py --root /large/faults-replay-UNIQUE --artifacts /large/fixture --archive /large/worker.tar.gz --image-id $pilotImage --output /evidence/integration-replay.json
+```
+
+Fault run roots must be new; existing job state is never overwritten. The suite uses CPU FP64 AdamW with actual HTTP and killed coordinator/guest processes; its independent concatenated reference is separate from the FP64 SGD P1 check. `private/preimage-archive-placeholder` is used only during development; final production manifest/archive IDs are in evidence.
+
+## Create, join, status, resume
+
+The following is a **proposed fresh-job replay**, using the already measured workload and image. Replace `qwen-replay-UNIQUE` with a new name. Creation and service use the same immutable image. No GPU flag is given to the CPU coordinator.
+
+```powershell
+docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py create --root /large/jobs/qwen-replay-UNIQUE --artifacts /large/qwen --archive /large/worker.tar.gz --image-id $pilotImage --workload qwen --steps 6
+docker run -d --name se315-pilot-authority -p 127.0.0.1:8765:8765 --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py resume --root /large/jobs/qwen-replay-UNIQUE
+```
+
+Privately extract the two role tokens into local files; do not print them:
+
+```powershell
+python -c "import json; from pathlib import Path; d=json.loads(Path('C:/sem5/Cloud/Project5/pilot/artifacts/jobs/qwen-replay-UNIQUE/secrets.json').read_text()); Path('private').mkdir(exist_ok=True); [(Path('private')/(r+'.token')).write_text(t) for r,t in d.items()]"
+```
+
+In separate host terminals, for a **local two-client replay**:
+
+```powershell
+python launcher.py join --url http://127.0.0.1:8765 --worker-url http://host.docker.internal:8765 --token-file private/host.token --cache C:\sem5\Cloud\Project5\pilot\artifacts\host-cache-qwen --role host --local-test --log host-replay-join.json
+python launcher.py join --url http://127.0.0.1:8765 --worker-url http://host.docker.internal:8765 --token-file private/guest.token --cache C:\sem5\Cloud\Project5\pilot\artifacts\guest-cache-qwen --role guest --local-test --log guest-replay-join.json
+docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py status --root /large/jobs/qwen-replay-UNIQUE
+docker stop se315-pilot-authority
+docker start se315-pilot-authority
+```
+
+`resume` reopens checkpoint, optimizer, cursor, immutable receipts and commit IDs from SQLite. Restarting an already completed bounded job does no more training. To extend the job, stop the authority, increase only `training.max_steps` in its local manifest, then restart. Retain both manifest versions. Run the same launchers to rejoin. This explicit manual extension is the pilot's resume interface.
+
+For WAN use the private Tailscale HTTPS URL in both launchers, omit `--local-test` and `--worker-url`, and follow `GUEST_HANDOFF.md`. Local HTTP has an explicit opt-in and is only used through Docker Desktop's local route.
+
+## Baseline replay
+
+```powershell
+docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python benchmark.py --cache /large/qwen --output /evidence/benchmark-replay --blocks 3 --warmup 5 --measured 30
+```
+
+Run GPU gates and the benchmark sequentially with no other pilot GPU containers. The host-only benchmark has no network peers: its zero network/wait fields apply to this mode only. CPU optimizer time and device copies are included in step timing; model construction, validation and prerequisite setup are separate. The 35-update fixed-work wall also includes per-step metrics serialization. Cold and warm onboarding times in the report are measured local integration results and must not be added to a distributed benchmark that has not run.
+
+## Build and preparation
+
+The measured archive is the authoritative portable runtime. `Dockerfile.deps` records the pinned Python base digest and direct versions. `requirements.lock` records all resolved Python versions from the built runtime; `Dockerfile.rebuild` replays that lock. Container IDs can change on a rebuild, so create a fresh manifest/archive for a rebuilt image. The archive exporter refuses to overwrite an existing export.
+
+`prepare.py qwen` is a **host-only online** preparation script, using host `huggingface_hub`, `transformers` and `pyarrow`. It records the resolved source commits before downloading and tokenizes once; the runtime is offline. Reuse the recorded snapshots/shards for exact replay. A fresh preparation resolves current source HEADs and is a new data preparation, so retain its own `source.json`. Qwen and WikiText references/licenses are preserved in their downloaded model/dataset cards.
+
+Credentials remain in ignored `private/` files and outside-repo job directories. Evidence must never include `secrets.json`, `.token`, `.env`, device names, private addresses or HTTPS invites. The guest sees only its assigned shard, snapshot and runtime archive; artifact requests for host or validation shards are denied.

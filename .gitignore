@@ -1,0 +1,7 @@
+__pycache__/
+private/
+cache*/
+jobs/
+*.tar.gz
+*.tmp
+artifacts/
