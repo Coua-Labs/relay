@@ -1,0 +1,12 @@
+{
+  "path": "C:\\sem5\\Cloud\\Project5\\pilot\\dist\\se315-friend.zip",
+  "bytes": 9435,
+  "sha256": "f301470534222268ed781d7a4646a7f02a8784bba6f1a52b2c92557a2df4935d",
+  "files": {
+    "Join.cmd": "83628be43a9eec17328e0157bc01b5e72c92a0d3e620203d50b176efff302008",
+    "Stop.cmd": "eb1bf272c9d142ff2557e98f4ab480f5e176741b5737cbe428d6f9a1f025f3d8",
+    "Join-SE315.ps1": "ba5f995851c2a724a05efdb0e32c7d2cae738cc8b04dda7acd67365490a885d1",
+    "FRIEND_README.md": "1f4b90523b2229cc94c553573a98ba8ffe3114d9e9d7dc51c8e2c2be5114024e"
+  },
+  "contains_invite": false
+}

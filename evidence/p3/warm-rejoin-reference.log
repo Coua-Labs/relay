@@ -1,0 +1,2 @@
+Sliding Window Attention is enabled but not implemented for `eager`; unexpected results may be encountered.
+{"pass": true, "scope": "real one-host two-container trajectory versus single-worker microbatch1 reference", "committed_steps": [0]}

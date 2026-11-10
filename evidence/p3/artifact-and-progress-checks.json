@@ -1,0 +1,24 @@
+{
+  "pass": true,
+  "isolation": [
+    {
+      "route": "/manifest",
+      "status": 401
+    },
+    {
+      "route": "/artifact/data/host.json",
+      "status": 403
+    },
+    {
+      "route": "/artifact/data/validation.json",
+      "status": 403
+    },
+    {
+      "route": "/artifact/../secrets.json",
+      "status": 403
+    }
+  ],
+  "status_during_active_archive_stream_seconds": 0.025919600000179344,
+  "stream_test": "opened/read 1024 bytes then closed; not a cold transfer or throughput test",
+  "staged_step": 0
+}

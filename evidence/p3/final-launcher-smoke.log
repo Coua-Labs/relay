@@ -1,0 +1,22 @@
+[preflight] Checking GPU, Docker, network and disk before large downloads.
+GPU 0: NVIDIA GeForce RTX 5060 Ti; 14933 MiB free; driver 616.92
+Connectivity passed. Cold static payload: 5,012,959,873 bytes plus metadata. Selected disk has 88.4 GiB free.
+[preflight]
+[downloading]
+Verifying data/guest.json
+Verifying model/LICENSE
+Verifying model/README.md
+Verifying model/config.json
+Verifying model/generation_config.json
+Verifying model/merges.txt
+Verifying model/model.safetensors
+Verifying model/tokenizer.json
+Verifying model/tokenizer_config.json
+Verifying model/vocab.json
+Verifying source.json
+[verifying]
+Running FP32 CUDA forward/backward, microbatch 1, in the exact image.
+[Ready]
+Ready. You may step away. Stop.cmd or Ctrl+C leaves; caches are kept.
+[running]
+[complete]

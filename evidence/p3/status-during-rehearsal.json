@@ -1,0 +1,35 @@
+{
+  "clients": {
+    "guest": {
+      "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "observed_unix": 1794326983.6838298,
+      "phase": "running"
+    },
+    "host": {
+      "cache_condition": "preloaded",
+      "driver": "616.92",
+      "free_vram_mib": 12707,
+      "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+      "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "microbatch": 1,
+      "observed_unix": 1794326977.388098,
+      "phase": "verifying",
+      "precision": "fp32",
+      "ready_seconds": null,
+      "static_bytes": {
+        "dataset": 1936042,
+        "image": 0,
+        "metadata": 0,
+        "model": 0,
+        "tokenizer": 0
+      }
+    }
+  },
+  "committed_steps": [],
+  "cursor": 0,
+  "job": "28c076067d66b645d23c4c7f",
+  "last_commit_recorded_unix": null,
+  "pending": [],
+  "step": 0,
+  "version": 0
+}

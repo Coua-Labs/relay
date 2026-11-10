@@ -1,0 +1,7 @@
+{
+  "name": "staged",
+  "port": 8765,
+  "container": "se315-p3-authority-staged",
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "coordinator_module_sha256": "bbe0731295e5efe1f1a6cbdb8918808c307970cc1e726eec5440b126a2243015"
+}

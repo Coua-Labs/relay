@@ -1,51 +1,36 @@
-# Guest handoff (proposed; not executed on a second computer)
+# P3 operator handoff — guest remains deferred
 
-The owner is arranging a guest. WAN and two-GPU performance remain pending. No invite secret or private endpoint belongs in the evidence packet.
+Send the friend `dist/se315-friend.zip` and its SHA-256 from `evidence/p3/friend-bundle.json`. It contains Join.cmd, Stop.cmd, Join-SE315.ps1 and the one-screen FRIEND_README.md. No repository checkout, Python installation or manual pip packages are needed on the friend PC. Send the one invite separately through your trusted private channel, only when the owner tells the implementation agent the guest is available.
 
-## Owner prerequisites
+## Current host
 
-Use a trusted **linux/amd64 NVIDIA GPU** computer with a driver compatible with CUDA 12.8, enough free VRAM for a full FP32 Qwen2.5-0.5B model plus microbatch 1, Python 3.10+, Docker, and NVIDIA container support. Windows needs Docker Desktop's Linux/WSL2 GPU backend; Linux needs the NVIDIA Container Toolkit. The actual image's CUDA smoke test is the acceptance check. Reserve at least 20 GB free for the image, compressed archive, model and working files; the exact artifact sizes are in `evidence/image.json` and `evidence/manifest.json`.
+Fresh bounded job: `artifacts/jobs/p3-staged`, original Qwen preset, step/version 0, six-update limit. CPU authority: `se315-p3-authority-staged`, loopback port 8765. No host GPU worker is left running. Worker image/archive/model/shards are reused unchanged. The CPU authority mounts the updated session.py for optional readiness/probe endpoints; training/aggregation/optimizer code and worker-image contents are unchanged. The module hash is recorded under the staged job's host.json.
 
-On both computers install Tailscale from the official installer. On Windows an owner can run:
+**Owner network action:** open `HOST_NETWORK_SETUP.cmd` on this PC. Finish the pending Tailscale installation/Windows approval and sign in locally. If requested, enable HTTPS certificates in the tailnet's DNS settings and run the shortcut again. It stages private Serve, checks authenticated HTTPS from Windows and the exact worker image, and writes the endpoint/invites under ignored `private/p3/`. Never enable Funnel. No auth URL, endpoint or invite is copied into evidence.
 
-```powershell
-winget install --exact --id Tailscale.Tailscale
-& 'C:\Program Files\Tailscale\tailscale.exe' up
-```
+Once a friend is identified, share this host device with that trusted owner and restrict access to its TCP 443 service using tailnet policy. This independent-network access remains untested. Installation/sign-in/HTTPS enablement are human prerequisites, not measured guest onboarding.
 
-Owner login is required. On the host enable HTTPS certificates for the tailnet, share only the coordinator device with the trusted guest, and restrict the guest's access to the host's TCP 443 service with tailnet policy. Start the CPU service published to `127.0.0.1:8765`, then on the host:
+Host commands, from `C:\sem5\Cloud\Project5\pilot`:
 
 ```powershell
-& 'C:\Program Files\Tailscale\tailscale.exe' serve --bg --https=443 http://127.0.0.1:8765
+python p3_host.py status --name staged
+python p3_network.py --name staged
+# Only after the owner says the second machine is available:
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Join-SE315.ps1 -InviteFile private\p3\staged-host.invite -Cache artifacts\p3-cache\host
 ```
 
-Use **Serve**, the private tailnet HTTPS service. Copy the resulting HTTPS URL privately. Do not enable Funnel. The guest container must reach this HTTPS URL too; host-shell reachability alone is insufficient. If the Docker bridge cannot resolve/reach the private name, fix Docker/WSL's Tailscale route and DNS before joining. Do not fall back to a public endpoint.
+The friend opens Join.cmd and pastes `private/p3/staged-guest.invite` supplied privately. Both use the authenticated HTTPS origin from their invite; the token is never an argument or URL query. Host status includes sticky Ready time, GPU/driver, cache condition, current phase and last observed time. A running/complete/left phase preserves the preceding Ready observation.
 
-## Files to give the guest
+If this CPU authority was stopped, `python p3_host.py resume --name staged` resumes it. To stop it without deleting state: `python p3_host.py stop --name staged`. Existing completed jobs are not overwritten; create a new job using `python p3_host.py create --name NEWNAME --steps 6` and stage its network endpoint with `python p3_network.py --name NEWNAME`.
 
-Send only `launcher.py`, `guest_inventory.py`, and their SHA-256 values from `evidence/source-hashes.json`, plus the private HTTPS URL and a guest-role token through your trusted private channel. The image, model and assigned training shard come from the authenticated host service. Do not send the host token, `secrets.json`, validation data, source parquet files, or the host shard. The bearer token is job-scoped and guest-role scoped. Rotate it by generating a new job when access should end.
+## Preload and cache conditions
 
-From the folder containing those two scripts (Windows PowerShell shown; the Python commands work on Linux too):
+`artifacts/p3-preload` contains the existing archive plus only the guest's model/tokenizer/source metadata and training shard. Copy this folder as `preload` beside Join.cmd by USB or trusted LAN. It excludes host/validation shards and all credentials. `python p3_host.py preload` reuses these verified files; it does not export/build an image. A run using it is labelled preloaded, never cold WAN. Nothing prunes Docker images or clears the friend's caches.
 
-```powershell
-python guest_inventory.py
-New-Item -ItemType Directory -Force private | Out-Null
-python -c "from pathlib import Path; import getpass; Path('private/guest.token').write_text(getpass.getpass('Paste guest job token: ').strip())"
-python launcher.py join --url https://HOST-PRIVATE-NAME --token-file private/guest.token --cache C:\se315-guest-cache --role guest --log guest-join-cold.json
-```
+The launcher checks local NVIDIA identity/free VRAM, driver, Docker Linux/WSL2, Tailscale state, manifest authentication and free disk before large files. It verifies file hashes before atomic cache replacement, inspects the full image ID, verifies container network access, then runs the exact-image Qwen FP32/microbatch-1 CUDA smoke. Stop.cmd stops only launcher-labelled guest containers and signals active downloads to leave. Cache files remain; transient env credentials are removed on normal exit/stop.
 
-On Linux use a cache such as `$PWD/guest-cache` instead of `C:\se315-guest-cache`. Keep token files private to the current user. The URL is a placeholder to replace privately. The token is prompted without echo and is never placed in process arguments.
+## Evidence to collect when the guest is available
 
-Expected behavior: missing content downloads to temporary files; hashes and sizes are verified before atomic cache insertion; the full Docker image ID and linux/amd64 platform are checked; a real CUDA forward/backward at FP32, microbatch 1 passes; the worker then submits gradient sums and valid shifted target counts. Only the coordinator increments committed steps. A waiting message/idle worker while its peer is absent is normal.
+This host-only preparation does not complete P3. The launcher records per-attempt monotonic invite-accepted-to-Ready and first-observed-commit time, all static file sources/bytes, image IDs, three 1,094,464-byte application probes in each direction, sanitized direct/relay observations and control JSON bytes. Probe throughput includes request/response latency; it is not an iperf/link-capacity measurement. Update bodies use base64; keep raw tensor, HTTP-body and probe bytes separate. One-second commit polling adds observation latency. Prompt time is separate; installation/manual hands-on time still needs owner recording.
 
-For a warm rejoin run the exact same command with `--log guest-join-warm.json`. The job must be extended/resumed on the host before timing another commit. Unchanged image, base model, tokenizer and dataset **content bytes must all be zero**. Hash checking and HTTP manifest/control bytes still occur. A fresh worker fetches the current adapter and returns new gradients.
-
-## Measurements and returned evidence
-
-1. Record prerequisite installation minutes and owner hands-on minutes separately from the invite-to-first-commit interval. Start the invite clock after prerequisites, before pasting the private URL/token. Count every manual intervention.
-2. Run `tailscale ping` against the host privately. Return only direct or DERP/relayed, latency summary, and whether these are genuinely different internet networks; redact IPs, device names and tailnet names. Record connection changes during the run. Application download timings alone are not a two-direction bandwidth measurement; the planning agent must arrange a bounded bidirectional transfer probe before P3 is complete.
-3. Return `guest-inventory.json` (review WSL distribution names), `guest-join-cold.json`, `guest-join-warm.json`, and `worker.jsonl` from the guest cache. These files omit credentials and private endpoints. The host keeps the authoritative manifest and per-step commit records.
-4. Drop/stop the guest container during a step, reconnect using the same command/cache, and retain the host's before/after committed step IDs and final parameter comparison. Never infer WAN recovery from the local fault suite.
-5. After P3, run host-alone, guest-alone and distributed with the same initialization, FP32, batch IDs, optimizer, target budget and validation split. Each of three matched blocks needs five warm-up and thirty measured updates per mode, varying mode order. Host-only results from this packet are a baseline, not a matched comparison with an unknown guest.
-
-Official references: [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve), [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve), [PyTorch CUDA 12.8 wheels](https://pytorch.org/get-started/previous-versions/), [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B), [WikiText](https://huggingface.co/datasets/Salesforce/wikitext).
+The next assignment must establish distinct physical GPUs/networks, validate assignments/counts/versions and adapter deltas at unchanged atol 1e-5 / rtol 1e-4 against reference_job.py, then orchestrate a controlled guest interruption/rejoin while the friend is away. The local Stop rehearsal stopped a worker waiting on an incomplete global step after its receipt was accepted; it does not establish heterogeneous mid-compute/WAN recovery. Keep P4, balancing and larger microbatches deferred. The original microbatch-8 failure and reproduction remain in README.md and PILOT_REPORT.md.

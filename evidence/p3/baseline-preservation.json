@@ -1,0 +1,12 @@
+{
+  "PILOT_REPORT.md": "737361da4cf6d36fd820468a9375dc8e5b5b8c55f5776609994f370192ec2e05",
+  "evidence\\manifest.json": "218c0edb696f8f81eee7f11547bfdb7f7a8966ea761bcc2002e23c923c96cde0",
+  "evidence\\benchmark\\host-solo-block-0.jsonl": "889f606e23066125c7514fce91428b9c9c29875b9e571f6146149e58df9a5cdb",
+  "evidence\\benchmark\\host-solo-block-1.jsonl": "5cbe32ecab43d1a92fe2d61f41f6e6429a04e44370ca7237b3a81d13a77a4888",
+  "evidence\\benchmark\\host-solo-block-2.jsonl": "7848a3bb8233bcf361a490b89e6d83a4ca9700f0bb1650e05a38ae331282fb64",
+  "evidence\\benchmark\\summary.json": "acac62ccf664697aa4f85f7325424983b129e3975cbd33df7c25b637e89d3c47",
+  "train.py": "cba5c6a31a33a5d8fa25deaa2a07dd223668aae07989a3fbdd43e75b3d24ccd7",
+  "worker.py": "509a6b5015ad8af216d03e991343e67f064fadbd5c21e0d1074648f9317eaa5b",
+  "checks.py": "518f8332cd7853ee30010cb03ae2eebef807c0b0b2bf6111563e05af64004d8c",
+  "reference_job.py": "d18ed120b58cf87c11888e1ef83b62330de5c2154157a5324ef2b77dab07cf5a"
+}

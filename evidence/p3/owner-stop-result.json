@@ -1,0 +1,143 @@
+{
+    "phase":  "left",
+    "driver":  "616.92",
+    "ready_seconds":  22.8890623,
+    "artifacts":  [
+                      {
+                          "path":  "data/guest.json",
+                          "seconds":  0.0347701,
+                          "source":  "cache",
+                          "bytes":  1722529
+                      },
+                      {
+                          "path":  "model/LICENSE",
+                          "seconds":  0.0018185999999999999,
+                          "source":  "cache",
+                          "bytes":  11343
+                      },
+                      {
+                          "path":  "model/README.md",
+                          "seconds":  0.0019199,
+                          "source":  "cache",
+                          "bytes":  3850
+                      },
+                      {
+                          "path":  "model/config.json",
+                          "seconds":  0.0015202,
+                          "source":  "cache",
+                          "bytes":  681
+                      },
+                      {
+                          "path":  "model/generation_config.json",
+                          "seconds":  0.0016254,
+                          "source":  "cache",
+                          "bytes":  138
+                      },
+                      {
+                          "path":  "model/merges.txt",
+                          "seconds":  0.0028528,
+                          "source":  "cache",
+                          "bytes":  1671839
+                      },
+                      {
+                          "path":  "model/model.safetensors",
+                          "seconds":  0.7660005,
+                          "source":  "cache",
+                          "bytes":  988097824
+                      },
+                      {
+                          "path":  "model/tokenizer.json",
+                          "seconds":  0.0075384,
+                          "source":  "cache",
+                          "bytes":  7031645
+                      },
+                      {
+                          "path":  "model/tokenizer_config.json",
+                          "seconds":  0.0018303,
+                          "source":  "cache",
+                          "bytes":  7228
+                      },
+                      {
+                          "path":  "model/vocab.json",
+                          "seconds":  0.0069904,
+                          "source":  "cache",
+                          "bytes":  2776833
+                      },
+                      {
+                          "path":  "source.json",
+                          "seconds":  0.0015716,
+                          "source":  "cache",
+                          "bytes":  1511
+                      }
+                  ],
+    "first_commit_seconds":  null,
+    "gpu_name":  "NVIDIA GeForce RTX 5060 Ti",
+    "control_download_bytes":  24017,
+    "network_content_bytes":  {
+                                  "tokenizer":  0,
+                                  "metadata":  0,
+                                  "model":  0,
+                                  "dataset":  0,
+                                  "image":  0
+                              },
+    "role":  "guest",
+    "control_upload_bytes":  5210,
+    "image_id":  "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+    "invite_supplied_automatically":  true,
+    "wall_seconds":  59.399802199999996,
+    "image_load_seconds":  0,
+    "prerequisite_hands_on_seconds":  null,
+    "invite_prompt_seconds":  0,
+    "image_already_loaded":  true,
+    "error_code":  "OWNER_STOP",
+    "probes":  [
+                   {
+                       "seconds":  0.0221683,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  49370677.950045787
+                   },
+                   {
+                       "seconds":  0.0071731999999999994,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  152576813.69542187
+                   },
+                   {
+                       "seconds":  0.0080964,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  135179091.94209772
+                   },
+                   {
+                       "seconds":  0.0093195999999999991,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  117436799.86265506
+                   },
+                   {
+                       "seconds":  0.006745,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  162263009.63676798
+                   },
+                   {
+                       "seconds":  0.0065997999999999994,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  165832904.02739477
+                   }
+               ],
+    "preloaded_bytes":  {
+                            "tokenizer":  0,
+                            "metadata":  0,
+                            "model":  0,
+                            "dataset":  0,
+                            "image":  0
+                        },
+    "free_vram_mib":  14931,
+    "actual_image_id":  "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+    "job":  "b01dc4f30a0317dd4d7f8cbb",
+    "cache_condition":  "warm",
+    "topology":  "one-host rehearsal; no WAN"
+}

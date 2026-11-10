@@ -6,6 +6,8 @@ This is a bounded two-trusted-user pilot. It has no scheduler, dynamic balancing
 
 Read `PILOT_REPORT.md` for observed outcomes and exact artifact IDs. Read `GUEST_HANDOFF.md` for the deferred owner/network action. No second-machine result is implied by local two-container runs.
 
+For the new P3 host preparation, read `P3_HOST_REPORT.md`. The friend uses `dist/se315-friend.zip`: open Join.cmd and paste one private invite. No Python/Git/pip setup is needed on the guest. `p3_host.py` provides fresh-job creation, status, resume and guest-only preload packaging; `HOST_NETWORK_SETUP.cmd` finishes owner Tailscale setup locally. The guest phase remains deferred until the owner says the second machine is available. The legacy numerical and baseline replay commands below are preserved.
+
 ## Replay numerical gates in PowerShell
 
 Run from this directory. Obtain the image ID from `evidence/image.json`; the archive is already exported and `docker image load --input C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz` restores it without rebuilding. `checks.py` runs inside that image.

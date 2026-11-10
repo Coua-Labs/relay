@@ -1,0 +1,174 @@
+"""Host-only stdlib control plane; reuses the verified image and frozen assets."""
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+ARTIFACTS = ROOT / 'artifacts'
+PRIVATE = ROOT / 'private' / 'p3'
+EVIDENCE = ROOT / 'evidence' / 'p3'
+IMAGE = json.loads((ROOT / 'evidence/image.json').read_text())
+BASELINE = json.loads((ROOT / 'evidence/manifest.json').read_text())
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(4*1024*1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2)+'\n', encoding='utf-8')
+
+
+def docker(*args):
+    result = subprocess.run(['docker', *args], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError('Docker command failed; start Docker Desktop Linux/WSL2 engine. '+result.stderr.strip()[:300])
+    return result.stdout
+
+
+def job(name):
+    if not re.fullmatch('[a-z0-9][a-z0-9-]{0,39}', name):
+        raise ValueError('name must be 1-40 lowercase letters/digits/hyphens')
+    return ARTIFACTS / 'jobs' / ('p3-'+name)
+
+
+def config(name):
+    return json.loads((job(name)/'host.json').read_text())
+
+
+def request(name, route='/status'):
+    c = config(name)
+    token = json.loads((job(name)/'secrets.json').read_text())['host']
+    req = urllib.request.Request('http://127.0.0.1:'+str(c['port'])+route,
+                                  headers={'Authorization':'Bearer '+token})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return json.load(r)
+
+
+def invites(name, endpoint, local=False):
+    if not (endpoint.startswith('https://') or local and endpoint.startswith('http://127.0.0.1:')):
+        raise ValueError('invite needs a private HTTPS origin (or explicit local rehearsal)')
+    manifest = json.loads((job(name)/'manifest.json').read_text())
+    secrets = json.loads((job(name)/'secrets.json').read_text())
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    for role, token in secrets.items():
+        payload = {'url':endpoint.rstrip('/'), 'token':token, 'role':role,
+                   'job':manifest['job'], 'image_id':manifest['image']['id']}
+        encoded = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip('=')
+        (PRIVATE/(name+'-'+role+'.invite')).write_text('se315:'+encoded, encoding='utf-8')
+    print('Private host/guest invites written under private/p3; not printed or included in evidence.')
+
+
+def create(name, port, steps, local):
+    target = job(name)
+    if target.exists():
+        raise FileExistsError('job already exists; choose a new name or use status/resume')
+    actual = json.loads(docker('image','inspect', IMAGE['image_id']))[0]
+    assert actual['Id'] == IMAGE['image_id'] and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
+    archive = ARTIFACTS/'worker.tar.gz'
+    assert archive.stat().st_size == IMAGE['archive_bytes'] and sha(archive) == IMAGE['archive_sha256'], 'archive differs; restore verified export'
+    for item in BASELINE['files']:
+        path = ARTIFACTS/'qwen'/item['path']
+        assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
+    relative = '/large/jobs/'+target.name
+    command = ['run','--rm','--mount',f'type=bind,source={ARTIFACTS},target=/large', IMAGE['image_id'],
+        'python','session.py','create','--root',relative,'--artifacts','/large/qwen',
+        '--archive','/large/worker.tar.gz','--image-id',IMAGE['image_id'],'--workload','qwen','--steps',str(steps)]
+    started = time.perf_counter()
+    output = docker(*command)
+    new = json.loads((target/'manifest.json').read_text())
+    assert {k:v for k,v in new['training'].items() if k!='max_steps'} == {k:v for k,v in BASELINE['training'].items() if k!='max_steps'}
+    assert new['files']==BASELINE['files'] and new['source']==BASELINE['source']
+    write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
+        'image_id':IMAGE['image_id'],'coordinator_module_sha256':sha(ROOT/'session.py')})
+    write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
+        'seconds':time.perf_counter()-started,'result':json.loads(output.splitlines()[-1]),
+        'image_id':actual['Id'],'archive_sha256':IMAGE['archive_sha256'],
+        'training':new['training'],'files_equal_pilot':True,'source_equal_pilot':True,
+        'coordinator_module_sha256':sha(ROOT/'session.py')})
+    start(name)
+    if local:
+        invites(name,'http://127.0.0.1:'+str(port),True)
+    print('Created fresh job with original preset; no GPU worker was started.')
+
+
+def start(name):
+    c = config(name)
+    c['coordinator_module_sha256']=sha(ROOT/'session.py')
+    write(job(name)/'host.json',c)
+    docker('run','-d','--name',c['container'],'--label','se315.p3.host=true',
+        '-p','127.0.0.1:'+str(c['port'])+':8765',
+        '--mount',f'type=bind,source={ARTIFACTS},target=/large',
+        '--mount',f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly',
+        IMAGE['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
+    deadline=time.monotonic()+60
+    while time.monotonic()<deadline:
+        try:
+            request(name)
+            print('CPU authority listening on host loopback port '+str(c['port']))
+            return
+        except Exception:
+            time.sleep(.2)
+    raise TimeoutError('authority startup; inspect its local container logs')
+
+
+def preload(output):
+    output=Path(output).resolve()
+    files=[x for x in BASELINE['files'] if 'guest' in x['roles']]
+    for item in files+[{'path':'worker.tar.gz','bytes':IMAGE['archive_bytes'],'sha256':IMAGE['archive_sha256']}]:
+        source=ARTIFACTS/'qwen'/item['path'] if item['path']!='worker.tar.gz' else ARTIFACTS/'worker.tar.gz'
+        dest=output/item['path']; dest.parent.mkdir(parents=True,exist_ok=True)
+        if dest.exists():
+            assert dest.stat().st_size==item['bytes'] and sha(dest)==item['sha256'], 'preload target differs; use a fresh directory'
+        else:
+            shutil.copyfile(source,dest)
+    public={'image':BASELINE['image'],'files':files,'source':BASELINE['source'],'training':BASELINE['training']}
+    write(output/'manifest.public.json',public)
+    assert not (output/'data/host.json').exists() and not (output/'data/validation.json').exists()
+    write(EVIDENCE/'preload.json',{'path':str(output),'static_bytes_excluding_metadata':5012959873,
+        'metadata_bytes':1511,'guest_shard_only':True,'archive_reused_not_reexported':True})
+    print('Guest-only verified preload folder ready; copy it by USB/LAN beside the launcher as preload/.')
+
+
+def bundle():
+    output=ROOT/'dist/se315-friend.zip';output.parent.mkdir(exist_ok=True)
+    names=['Join.cmd','Stop.cmd','Join-SE315.ps1','FRIEND_README.md']
+    with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
+        for name in names:
+            z.write(ROOT/name,name)
+    write(EVIDENCE/'friend-bundle.json',{'path':str(output),'bytes':output.stat().st_size,'sha256':sha(output),
+        'files':{name:sha(ROOT/name) for name in names},'contains_invite':False})
+    print('Created dist/se315-friend.zip; send its checksum through your trusted channel.')
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    sub=p.add_subparsers(dest='command',required=True)
+    c=sub.add_parser('create');c.add_argument('--name',required=True);c.add_argument('--port',type=int,default=8765);c.add_argument('--steps',type=int,default=6);c.add_argument('--local-test',action='store_true')
+    for cmd in ('resume','status','stop','invite'):
+        x=sub.add_parser(cmd);x.add_argument('--name',required=True)
+        if cmd=='invite': x.add_argument('--endpoint-file',type=Path,required=True)
+    x=sub.add_parser('preload');x.add_argument('--output',type=Path,default=ARTIFACTS/'p3-preload')
+    sub.add_parser('bundle')
+    a=p.parse_args()
+    if a.command=='create':create(a.name,a.port,a.steps,a.local_test)
+    elif a.command=='resume':start(a.name)
+    elif a.command=='status':print(json.dumps(request(a.name),indent=2))
+    elif a.command=='stop':
+        docker('stop',config(a.name)['container']);docker('rm',config(a.name)['container']);print('CPU authority stopped; job state retained.')
+    elif a.command=='invite':invites(a.name,a.endpoint_file.read_text().strip())
+    elif a.command=='preload':preload(a.output)
+    elif a.command=='bundle':bundle()

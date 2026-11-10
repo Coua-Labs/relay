@@ -1,0 +1,250 @@
+[
+  {
+    "command": [
+      "winget",
+      "install",
+      "--exact",
+      "--id",
+      "Tailscale.Tailscale",
+      "--silent",
+      "--accept-source-agreements",
+      "--accept-package-agreements",
+      "--disable-interactivity"
+    ],
+    "result": "download and package hash verified; installation pending local Windows administrator consent; not complete"
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "create",
+      "--name",
+      "rehearsal-v1",
+      "--port",
+      "8766",
+      "--steps",
+      "2",
+      "--local-test"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-InviteFile",
+      "private\\p3\\rehearsal-v1-guest.invite",
+      "-Cache",
+      "artifacts\\p3-cache\\guest",
+      "-Preload",
+      "artifacts\\p3-preload",
+      "-LocalTest",
+      "-WorkerUrl",
+      "http://host.docker.internal:8766"
+    ],
+    "exit": 0,
+    "result": "preloaded guest-role entry, Ready, commits [0,1]"
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-InviteFile",
+      "private\\p3\\rehearsal-v1-host.invite",
+      "-Cache",
+      "artifacts\\p3-cache\\host",
+      "-Preload",
+      "artifacts\\p3-preload",
+      "-LocalTest",
+      "-WorkerUrl",
+      "http://host.docker.internal:8766"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "create",
+      "--name",
+      "rehearsal-v2",
+      "--port",
+      "8767",
+      "--steps",
+      "1",
+      "--local-test"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-Stop"
+    ],
+    "exit": 0,
+    "result": "guest worker stopped; step 0 remained uncommitted"
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "create",
+      "--name",
+      "staged",
+      "--port",
+      "8765",
+      "--steps",
+      "6"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "resume",
+      "--name",
+      "staged"
+    ],
+    "exit": 0,
+    "result": "latest coordinator-only module running; no GPU worker"
+  },
+  {
+    "command": [
+      "python",
+      "p3_network.py",
+      "--name",
+      "staged"
+    ],
+    "exit": 2,
+    "result": "Tailscale installation incomplete; host and worker HTTPS tests not yet possible"
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "preload"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "python",
+      "p3_host.py",
+      "bundle"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-InviteFile",
+      "private\\p3\\rehearsal-v2-guest.invite",
+      "-Cache",
+      "artifacts\\p3-cache\\guest",
+      "-LocalTest",
+      "-WorkerUrl",
+      "http://host.docker.internal:8767"
+    ],
+    "exit": 0,
+    "result": "final launcher smoke on completed disposable job; no extra update"
+  },
+  {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--gpus",
+      "all",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\artifacts,target=/large",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\evidence\\p3,target=/p3",
+      "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "python",
+      "reference_job.py",
+      "--job",
+      "/large/jobs/p3-rehearsal-v1",
+      "--output",
+      "/p3/rehearsal-reference.json"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--gpus",
+      "all",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\artifacts,target=/large",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\evidence\\p3,target=/p3",
+      "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "python",
+      "reference_job.py",
+      "--job",
+      "/large/jobs/p3-rehearsal-v2",
+      "--output",
+      "/p3/warm-rejoin-reference.json"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-InviteFile",
+      "private\\p3\\rehearsal-v2-guest.invite",
+      "-Cache",
+      "artifacts\\p3-cache\\guest",
+      "-LocalTest",
+      "-WorkerUrl",
+      "http://host.docker.internal:8767"
+    ],
+    "exit": 0,
+    "result": "warm rejoin, receipt retained, final committed steps [0]"
+  },
+  {
+    "command": [
+      "powershell.exe",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      ".\\Join-SE315.ps1",
+      "-InviteFile",
+      "private\\p3\\rehearsal-v2-host.invite",
+      "-Cache",
+      "artifacts\\p3-cache\\host",
+      "-LocalTest",
+      "-WorkerUrl",
+      "http://host.docker.internal:8767"
+    ],
+    "exit": 0,
+    "result": "warm rejoin, receipt retained, final committed steps [0]"
+  }
+]

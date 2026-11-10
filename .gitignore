@@ -6,3 +6,4 @@ jobs/
 *.tmp
 artifacts/
 pilot-handoff.zip
+dist/

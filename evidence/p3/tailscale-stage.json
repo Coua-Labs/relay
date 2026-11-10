@@ -1,0 +1,10 @@
+{
+  "scope": "host staging only; independent network not tested",
+  "installed": false,
+  "backend_state": null,
+  "serve_configured": false,
+  "host_https_authenticated": false,
+  "worker_https_authenticated": false,
+  "owner_action": "Run HOST_NETWORK_SETUP.cmd locally; finish installation/sign-in/HTTPS enablement.",
+  "installer_observation": "winget downloaded Tailscale 1.104.5 and verified its hash; Windows installation has not completed"
+}

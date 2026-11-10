@@ -69,11 +69,14 @@ class Authority:
 
     def status(self):
         last = self.db.execute('SELECT metadata FROM commits ORDER BY step DESC LIMIT 1').fetchone()
-        return {'job': self.manifest['job'], 'step': self.state['step'],
+        result = {'job': self.manifest['job'], 'step': self.state['step'],
             'version': self.state['version'], 'cursor': self.state['cursor'],
             'committed_steps': [x[0] for x in self.db.execute('SELECT step FROM commits ORDER BY step')],
             'pending': [x[0] for x in self.db.execute('SELECT worker FROM receipts WHERE step=?', (self.state['step'],))],
             'last_commit_recorded_unix': json.loads(last[0])['commit_recorded_unix'] if last else None}
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='clients'").fetchone():
+            result['clients'] = {r: json.loads(blob) for r, blob in self.db.execute('SELECT worker,metadata FROM clients')}
+        return result
 
     def submit(self, role, payload):
         if payload.get('worker') != role:
@@ -202,9 +205,12 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
                       'adapter_bytes': len(train.pack(adapter))}))
 
 
-def serve(root, bind, port):
+def serve(root, bind, port, launcher_events=False):
     authority = Authority(root)
     secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
+    if launcher_events:
+        with authority.db:
+            authority.db.execute('CREATE TABLE IF NOT EXISTS clients(worker TEXT PRIMARY KEY,metadata BLOB)')
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -226,6 +232,28 @@ def serve(root, bind, port):
             role = self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})
+            if launcher_events and self.path == '/probe':
+                return self.send(200, b'\0' * 1094464, binary=True)
+            # Static transfers must not hold the optimizer/status lock on a slow WAN.
+            if self.path.startswith('/artifact/'):
+                rel = self.path[len('/artifact/'):]
+                allowed = {f['path'] for f in authority.manifest['files'] if role in f['roles']}
+                if rel == 'worker.tar.gz':
+                    path = Path(authority.locations['archive'])
+                elif rel in allowed:
+                    path = authority.artifacts / rel
+                else:
+                    return self.send(403, {'error': 'artifact not assigned'})
+                self.send_response(200)
+                self.send_header('Content-Length', str(path.stat().st_size))
+                self.end_headers()
+                try:
+                    with open(path, 'rb') as f:
+                        import shutil
+                        shutil.copyfileobj(f, self.wfile, length=1024*1024)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # Interrupted downloads must not print the peer's private address.
+                return
             with authority.lock:
                 if self.path == '/manifest':
                     manifest = dict(authority.manifest)
@@ -245,28 +273,43 @@ def serve(root, bind, port):
                         else:
                             return self.send(200, {'waiting': True, **authority.status()})
                     return self.send(200, authority.assignment(role))
-                if self.path.startswith('/artifact/'):
-                    rel = self.path[len('/artifact/'):]
-                    allowed = {f['path'] for f in authority.manifest['files'] if role in f['roles']}
-                    if rel == 'worker.tar.gz':
-                        path = Path(authority.locations['archive'])
-                    elif rel in allowed:
-                        path = authority.artifacts / rel
-                    else:
-                        return self.send(403, {'error': 'artifact not assigned'})
-                    self.send_response(200)
-                    self.send_header('Content-Length', str(path.stat().st_size))
-                    self.end_headers()
-                    with open(path, 'rb') as f:
-                        import shutil
-                        shutil.copyfileobj(f, self.wfile, length=1024*1024)
-                    return
             self.send(404, {'error': 'unknown route'})
 
         def do_POST(self):
             role = self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})
+            if launcher_events and self.path in ('/client', '/probe'):
+                try:
+                    size = int(self.headers.get('Content-Length', 0))
+                    limit = 8192 if self.path == '/client' else 1094464
+                    if not 0 < size <= limit:
+                        raise ValueError('payload size limit')
+                    begin = time.perf_counter()
+                    raw = self.rfile.read(size)
+                    if len(raw) != size:
+                        raise ValueError('incomplete body')
+                    if self.path == '/probe':
+                        return self.send(200, {'bytes': len(raw), 'sha256': sha(raw),
+                            'server_receive_seconds': time.perf_counter() - begin})
+                    value = json.loads(raw)
+                    allowed = {'phase', 'gpu_name', 'driver', 'free_vram_mib', 'image_id', 'cache_condition',
+                        'ready_seconds', 'static_bytes', 'error_code', 'precision', 'microbatch'}
+                    if not isinstance(value, dict) or value.keys() - allowed:
+                        raise ValueError('unsupported client fields')
+                    if value.get('phase') not in ('preflight', 'downloading', 'verifying', 'Ready', 'running', 'left', 'error', 'complete'):
+                        raise ValueError('invalid client phase')
+                    value['observed_unix'] = time.time()
+                    with authority.lock, authority.db:
+                        previous = authority.db.execute('SELECT metadata FROM clients WHERE worker=?', (role,)).fetchone()
+                        combined = json.loads(previous[0]) if previous else {}
+                        combined.update(value)
+                        if value['phase'] == 'Ready':
+                            combined['ready_observed_unix'] = value['observed_unix']
+                        authority.db.execute('INSERT OR REPLACE INTO clients VALUES(?,?)', (role, canonical(combined)))
+                    return self.send(200, {'observed': True})
+                except (ValueError, TypeError) as e:
+                    return self.send(409, {'error': str(e)})
             if self.path != '/result':
                 return self.send(404, {'error': 'unknown route'})
             try:
@@ -302,10 +345,11 @@ if __name__ == '__main__':
         if name != 'status':
             x.add_argument('--bind', default='0.0.0.0')
             x.add_argument('--port', type=int, default=8765)
+            x.add_argument('--launcher-events', action='store_true')
     a = p.parse_args()
     if a.command == 'create':
         create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))
     else:
-        serve(a.root, a.bind, a.port)
+        serve(a.root, a.bind, a.port, a.launcher_events)

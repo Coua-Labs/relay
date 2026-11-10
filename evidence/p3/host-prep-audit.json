@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "baseline_files_unchanged": 10,
+  "training_authority_methods_unchanged": [
+    "__init__",
+    "assignment",
+    "submit",
+    "commit"
+  ],
+  "worker_image_unchanged": true,
+  "initial_adapter_matches_baseline": true,
+  "new_launcher_smoke_matches_shipped_script": true,
+  "no_invites_or_tokens_in_packet": true,
+  "owner_stop_then_single_commit": true,
+  "warm_network_static_bytes": 0,
+  "scope": "host-only preparation; real guest/WAN/P4 deferred"
+}
