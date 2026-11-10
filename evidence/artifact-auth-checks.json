@@ -1,0 +1,25 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "route": "/manifest",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "route": "/artifact/data/host.json",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "route": "/artifact/data/validation.json",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "route": "/artifact/../secrets.json",
+      "expected": 403,
+      "actual": 403
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "phase": "cold",
+    "ready_seconds": 367.3173812000023,
+    "invite_to_first_commit_seconds": 402.1109595298767,
+    "bounded_join_wall_seconds": 408.345479100004,
+    "content_bytes": {
+      "image": 4011635963,
+      "model": 988113836,
+      "tokenizer": 11487545,
+      "dataset": 1722529,
+      "metadata": 1511
+    },
+    "image_already_loaded": false,
+    "scope": "local loopback through Docker Desktop; one shared GPU/daemon; not WAN"
+  },
+  {
+    "phase": "warm",
+    "ready_seconds": 27.572982099998626,
+    "invite_to_first_commit_seconds": 56.0633590221405,
+    "bounded_join_wall_seconds": 60.23542450000241,
+    "content_bytes": {
+      "image": 0,
+      "model": 0,
+      "tokenizer": 0,
+      "dataset": 0,
+      "metadata": 0
+    },
+    "image_already_loaded": true,
+    "scope": "local loopback through Docker Desktop; one shared GPU/daemon; not WAN"
+  }
+]

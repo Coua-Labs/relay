@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "checks": {
+    "cpu-parity.json": true,
+    "gpu-parity.json": true,
+    "qwen-parity.json": true,
+    "integration.json": true,
+    "qwen-trajectory.json": true,
+    "artifact-auth-checks.json": true,
+    "six_exact_fault_trajectories": true,
+    "zero_warm_content_bytes": true,
+    "real_six_commits_persisted": true,
+    "three_matched_host_blocks": true,
+    "original_numeric_failure_preserved": true,
+    "no_job_tokens_in_packet": true
+  },
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "scope": "saved evidence consistency and credential scan; no additional training"
+}

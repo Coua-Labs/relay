@@ -1,0 +1,15 @@
+
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]
+Fetching 9 files:  11%|█         | 1/9 [00:00<00:06,  1.20it/s]
+Fetching 9 files:  22%|██▏       | 2/9 [00:01<00:03,  2.14it/s]
+Fetching 9 files:  56%|█████▌    | 5/9 [00:01<00:00,  5.45it/s]
+Fetching 9 files:  67%|██████▋   | 6/9 [03:54<02:58, 59.41s/it]
+Fetching 9 files: 100%|██████████| 9/9 [03:54<00:00, 26.04s/it]
+
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]
+Fetching 4 files:  25%|██▌       | 1/4 [00:00<00:02,  1.41it/s]
+Fetching 4 files:  50%|█████     | 2/4 [00:02<00:02,  1.26s/it]
+Fetching 4 files:  75%|███████▌  | 3/4 [00:05<00:01,  1.93s/it]
+Fetching 4 files: 100%|██████████| 4/4 [00:05<00:00,  1.27s/it]
+Token indices sequence length is longer than the specified maximum sequence length for this model (2517233 > 131072). Running this sequence through the model will result in indexing errors
+{"prepared": "qwen", "root": "D:\\Project5-pilot-artifacts\\qwen"}

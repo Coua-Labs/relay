@@ -1,0 +1,67 @@
+Distributed GPU training across two personal computers
+Project specification and pilot runbook  |  10 November 2026
+We will build a self-hosted training service that lets a classmate join a fine-tuning job from a second network. The host keeps the dataset, assigns each GPU half of a global batch, and owns the resulting model checkpoint. The first success is a correct training step reached through a repeatable join process. Any speedup must be measured on the actual pair of machines.
+What a student can do
+On the host, select a dataset and create a session. On a second PC with the GPU prerequisites installed, accept private network access once and paste the session invite into a launcher. It fetches missing files, validates the runtime, and explains any failure before training starts. Subsequent joins reuse the local cache.
+What the course demonstration must establish
+Scope and starting assumptions
+The host candidate is an RTX 5070 Ti with 16 GB VRAM. The second GPU, its driver, available memory, and the internet path are unverified. Both GPUs must fit a full frozen base model and their local training workload. Start with two trusted participants, one workload, one host-managed coordinator, and a fixed 50/50 split. Dynamic balancing follows the working baseline.
+Proposed launcher commands
+The host runs “gpu-session create” and selects the dataset path and preset. The guest runs “gpu-session join” and pastes the private invite when prompted. “gpu-session status” shows which checks passed for each worker. These commands define the interface to build.
+
+Deployment and network path
+The host PC supplies the services normally placed on a cloud VM. Run a CPU-only coordinator and a separate GPU worker. The guest runs the same GPU worker image and initiates requests to the coordinator. The first release can use Docker Compose on the host and a small launcher on each machine.
+
+Responsibilities
+Reach the host from another network
+Use Tailscale on both hosts. Share the coordinator host with the invited user and restrict access to its service port. Publish the app to loopback and proxy it through Tailscale Serve with private HTTPS. On Windows with Docker Desktop and WSL2, run Serve wherever the published loopback endpoint is actually reachable. Test the URL from the guest launcher and the guest container.
+Record direct or relayed routing and measured throughput in each direction. A relay can carry the session if a direct path fails. The application and model stay self-hosted. Private network discovery and relay service remain external dependencies. A host outage pauses the session until the host returns.
+
+Worker environment and data placement
+Build once and verify at join time
+Target linux/amd64 with an NVIDIA GPU. Bake Python, pinned PyTorch, CUDA user-space libraries, model code, and training scripts into a single worker image. Pin the base image and lock dependencies. Export the finished image once as a compressed Docker archive. Compute the SHA-256 of the archive and record the full local Docker image ID separately.
+The trusted launcher reads the authenticated manifest. If the expected image ID is absent, it downloads the archive, verifies its hash, loads it, inspects the resulting image ID, and starts by ID. Each host supplies its own compatible NVIDIA driver and GPU runtime. Run a short forward and backward pass at the requested precision and microbatch size inside the exact image before reporting Ready.
+What moves across the link
+Dataset layout and cache rules
+Prepare the dataset once on the host. Give each example a stable ID and each training shard a digest and byte count. Keep validation IDs separate. Assign disjoint training shards to each worker, then form each global batch from paired local lists. Use the identical global example IDs in the reference run. Shuffle within each ownership pool between epochs and define how the final partial batch is handled.
+With 4 GB and a fixed, byte-balanced 50/50 split, the guest initially needs about 2 GB of data. Ten passes over the same shards can reuse that copy. Token-balanced splits can transfer a different fraction. The remote participant receives the examples it trains on, so use a shareable course dataset.
+The job manifest is the contract shared by both launchers. Include the session ID, worker image ID and archive hash, model and tokenizer revisions, training and validation shard hashes and sizes, preprocessing settings, random seed, precision, adapter configuration, and batch policy.
+Mount source data read-only. Download to a temporary file, verify the checksum, then rename atomically into the cache. Re-fetch only missing or corrupt objects. Authenticate job-scoped requests, keep invite credentials out of logs, and package only the files the guest needs.
+
+Training and recovery protocol
+Use synchronous data parallelism with LoRA. Each GPU holds the same frozen base model and the same adapter version. Only the host coordinator owns the optimizer. This makes the commit point explicit and gives a reconnecting worker one authoritative state to fetch.
+One optimizer step
+1. Assign. The host records the job ID, step, adapter version and digest, and the two disjoint lists of example IDs. Each assignment has a stable ID. Workers confirm the expected version before computing.
+2. Compute. Each worker accumulates gradients of the sum of its valid next-token losses over local microbatches. Count targets after label shifting and masking. Exclude padding and ignored tokens. Export trainable tensor sums in a fixed schema and FP32 for the real workload.
+3. Aggregate. For worker gradient sums S₁ and S₂ and valid target counts n₁ and n₂, the global mean gradient is (S₁ + S₂) / (n₁ + n₂). Divide once. For example, counts of 300 and 212 produce a denominator of 512. A zero-count shard contributes zero. Reject an empty global batch and nonfinite results.
+4. Commit. Apply clipping, if configured, after aggregation. Take one optimizer step. Persist new adapter tensors, optimizer state, next data cursor and committed step together before acknowledging success. Workers fetch the new adapters. The frozen base model stays in cache.
+What happens when a machine goes away
+A small SQLite database can store checkpoint state and receipts in one transaction for the pilot. A non-executable tensor format such as safetensors keeps remote gradient payloads separate from Python object loading.
+
+Pilot experiments
+Run the local experiments as soon as the host is available. The last two experiments require an independently connected guest GPU. Keep local emulation and real two-host evidence in separate result rows.
+Proposed real workload
+Use Qwen2.5-0.5B base with rank-4 LoRA on q_proj and v_proj, alpha 8, and dropout 0. Use a pinned WikiText-2 raw train subset and its separate validation split. Start with 128-token windows, 8 sequences per global batch, and a local microbatch that fits the smaller GPU. On the host, tokenize once and pack train and validation independently. Record the actual adapter parameter count and payload bytes.
+For the first GPU parity test use FP32, disable TF32 and stochastic operations, and compare gradient sums and parameter deltas with a concatenated single-worker reference. Initial comparison tolerances are atol 1e-5 and rtol 1e-4. Log max absolute and relative L2 errors. Investigate failures before changing tolerances. For throughput, record the common precision used in all modes.
+Use AdamW for the real run, starting at a fixed learning rate of 1e-4 and weight decay 0. Reset adapters and optimizer between modes. If access or memory blocks this preset, retain the deterministic fixture and record the exact replacement and scope of the evidence.
+
+Evaluation and build sequence
+Measure onboarding separately from training
+Time the cold join from invite to first committed joint update. Record prerequisite setup and manual actions separately. Restart the guest with its cache intact for the warm measurement. Report artifact content bytes separately from control messages, gradients, and current adapters.
+Run 3 matched blocks per mode with 5 warm-up and 30 measured updates each. Vary run order. Time GPU work with synchronization and commits with the host monotonic clock. Report valid targets/s, median and p95 step time, route, and held-out loss at equal training tokens. Retain raw trials.
+Divide two-worker tokens/s by faster-solo tokens/s for speedup. Compare cold and warm elapsed time for a fixed job. Claim an advantage only if it repeats across blocks and exceeds observed variation.
+At 25 Mbit/s in both directions, a 2 MB upload followed by a 2 MB download takes at least 1.28 seconds. Compare measured transfer and wait time against compute time saved.
+Build order after the pilot
+Optional balancing experiment
+Once fixed splitting works, assign examples in proportion to measured valid tokens/s and cap each share at available memory. Track shard migration and wait time. Compare with the 50/50 baseline on the same trace and seed. Keep the token-weighted aggregation and global batch membership intact for each paired comparison.
+
+Demonstration and agent handoff
+Five minute course demo
+What the field agent sends back
+Use the companion pilot prompt for the first assignment. Return the repository path and commit or patch identifier, exact replay commands, a compact status table for P0–P4, and paths to raw logs, per-step metrics, manifests, checksums, and a sanitized system inventory. Mark independent-network runs as pending if the guest is unavailable.
+The project lead reviews that packet and sends the next scoped prompt through the student. A parity failure leads to a correctness repair. A missing guest leads to a guest-launch packet. A verified but slow run leads to a measured bottleneck investigation. A working pilot moves directly into packaging and the course demo.
+Technical references
+Training   LoRA paper   ·   PyTorch gradient synchronization
+Runtime   Docker image save   ·   Docker image load   ·   Windows GPU support
+Network   Tailscale device connectivity   ·   Device sharing   ·   Private HTTPS serving
+Workload   Qwen2.5-0.5B model card   ·   WikiText dataset card

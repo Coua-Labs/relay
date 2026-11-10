@@ -1,0 +1,310 @@
+{
+  "pass": true,
+  "topology": "one-host HTTP; separate coordinator and interrupted guest process",
+  "device": "cpu",
+  "precision": "fp64",
+  "tests": [
+    {
+      "scenario": "clean",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": []
+    },
+    {
+      "scenario": "duplicate_stale_conflict",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": [
+        "stale or incorrect assignment/version",
+        "shifted target count mismatch",
+        "invalid gradient tensor b",
+        "conflicting duplicate"
+      ]
+    },
+    {
+      "scenario": "guest_interruption",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": [
+        {
+          "killed_after": "first microbatch backward completed; no result submitted",
+          "status": {
+            "committed_steps": [],
+            "cursor": 0,
+            "job": "8d6424f32d66e61e88def31d",
+            "last_commit_recorded_unix": null,
+            "pending": [
+              "host"
+            ],
+            "step": 0,
+            "version": 0
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "restart_pending",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": [
+        {
+          "before_restart": {
+            "committed_steps": [],
+            "cursor": 0,
+            "job": "86181b4fbc48c4a4f7f0e3cf",
+            "last_commit_recorded_unix": null,
+            "pending": [
+              "host"
+            ],
+            "step": 0,
+            "version": 0
+          },
+          "after_restart": {
+            "committed_steps": [],
+            "cursor": 0,
+            "job": "86181b4fbc48c4a4f7f0e3cf",
+            "last_commit_recorded_unix": null,
+            "pending": [
+              "host"
+            ],
+            "step": 0,
+            "version": 0
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "before_commit",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": [
+        {
+          "restart_status": {
+            "committed_steps": [],
+            "cursor": 0,
+            "job": "2bc661e1551d8c65fa0d07e3",
+            "last_commit_recorded_unix": null,
+            "pending": [
+              "guest",
+              "host"
+            ],
+            "step": 0,
+            "version": 0
+          },
+          "replayed_result": {
+            "committed_steps": [
+              0
+            ],
+            "cursor": 4,
+            "duplicate": true,
+            "job": "2bc661e1551d8c65fa0d07e3",
+            "last_commit_recorded_unix": 1794317517.3575907,
+            "pending": [],
+            "step": 1,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "after_commit",
+      "pass": true,
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "final_parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_state_exact_match": true,
+      "events": [
+        {
+          "restart_status": {
+            "committed_steps": [
+              0
+            ],
+            "cursor": 4,
+            "job": "c93045904ffd92ad7d8de7c4",
+            "last_commit_recorded_unix": 1794317518.956616,
+            "pending": [],
+            "step": 1,
+            "version": 1
+          },
+          "replayed_result": {
+            "committed_steps": [
+              0
+            ],
+            "cursor": 4,
+            "duplicate": true,
+            "job": "c93045904ffd92ad7d8de7c4",
+            "last_commit_recorded_unix": 1794317518.956616,
+            "pending": [],
+            "step": 1,
+            "version": 1
+          }
+        }
+      ]
+    }
+  ],
+  "optimizer": "adamw",
+  "concatenated_reference": {
+    "atol": 1e-10,
+    "rtol": 1e-08,
+    "pass": true,
+    "max_abs": 2.7755575615628914e-17,
+    "max_relative_l2": 7.600985186596834e-17,
+    "tensors": {
+      "a": {
+        "max_abs": 2.7755575615628914e-17,
+        "relative_l2": 7.600985186596834e-17,
+        "pass": true
+      },
+      "b": {
+        "max_abs": 2.7755575615628914e-17,
+        "relative_l2": 5.656796663439197e-17,
+        "pass": true
+      }
+    }
+  },
+  "edge_checks": [
+    "zero-count contribution",
+    "empty global count rejected"
+  ]
+}

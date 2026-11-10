@@ -1,0 +1,11 @@
+{
+  "pilot_containers_running": false,
+  "all_running_containers_at_finish": [],
+  "owner_authorized_stopped_containers": [
+    "eaaca-worker",
+    "eaaca-control-plane"
+  ],
+  "images_and_data_preserved": true,
+  "artifact_root": "C:\\sem5\\Cloud\\Project5\\pilot\\artifacts",
+  "guest_or_WAN_processes_started": false
+}

@@ -1,0 +1,53 @@
+{
+  "observed_at_utc": "2026-11-10T13:48:21.3655929Z",
+  "host_os": "Microsoft Windows 11 Pro 10.0.26200 64-bit",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti, 16311 MiB, 616.92",
+  "docker_client": "29.6.1",
+  "docker_server": "29.6.1 linux/x86_64; CPUs=16; Memory=25327378432; Cgroup=2",
+  "wsl_inventory": [
+    "  NAME              STATE           VERSION",
+    "",
+    "* Ubuntu            Stopped         2",
+    "",
+    "  docker-desktop    Running         2",
+    "",
+    ""
+  ],
+  "ubuntu": [
+    "PRETTY_NAME=\"Ubuntu 24.04.4 LTS\"",
+    "NAME=\"Ubuntu\"",
+    "VERSION_ID=\"24.04\"",
+    "VERSION=\"24.04.4 LTS (Noble Numbat)\"",
+    "6.6.114.1-microsoft-standard-WSL2",
+    "/dev/sdd       1081101176832 119483912192 906624909312  12% /"
+  ],
+  "disks": [
+    {
+      "Name": "C",
+      "Used": 918452666368,
+      "Free": 80652595200
+    },
+    {
+      "Name": "D",
+      "Used": 713875722240,
+      "Free": 75830951936
+    }
+  ],
+  "tailscale_cli_in_path": false,
+  "tailscale_known_path_present": false,
+  "network": {
+    "private_addresses": "redacted",
+    "wan_path": "not measured; guest deferred",
+    "bandwidth": "not measured",
+    "route_types": [
+      3
+    ],
+    "default_route_count": 1
+  },
+  "guest": {
+    "accessible": false,
+    "status": "owner arranging; inventory pending"
+  },
+  "initial_state": "Docker Desktop and both WSL distros stopped; Docker Desktop started for pilot",
+  "gpu_container_support": "see image-smoke.json for real CUDA forward/backward result"
+}

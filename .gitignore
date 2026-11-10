@@ -5,3 +5,4 @@ jobs/
 *.tar.gz
 *.tmp
 artifacts/
+pilot-handoff.zip

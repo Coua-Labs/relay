@@ -1,0 +1,104 @@
+{
+  "job": "eda5b09e77c064db01e3c34b",
+  "role": "host",
+  "topology": "one-host-two-clients",
+  "content_bytes": {
+    "image": 0,
+    "model": 988113836,
+    "tokenizer": 11487545,
+    "dataset": 1936042,
+    "metadata": 1511
+  },
+  "artifact_checks": [
+    {
+      "path": "data/host.json",
+      "cache_hit": false,
+      "bytes": 1721645,
+      "seconds": 0.022088900004746392
+    },
+    {
+      "path": "data/validation.json",
+      "cache_hit": false,
+      "bytes": 214397,
+      "seconds": 0.024656299996422604
+    },
+    {
+      "path": "model/LICENSE",
+      "cache_hit": false,
+      "bytes": 11343,
+      "seconds": 0.030438599998888094
+    },
+    {
+      "path": "model/README.md",
+      "cache_hit": false,
+      "bytes": 3850,
+      "seconds": 0.030519700005243067
+    },
+    {
+      "path": "model/config.json",
+      "cache_hit": false,
+      "bytes": 681,
+      "seconds": 0.010911299999861512
+    },
+    {
+      "path": "model/generation_config.json",
+      "cache_hit": false,
+      "bytes": 138,
+      "seconds": 0.030184200004441664
+    },
+    {
+      "path": "model/merges.txt",
+      "cache_hit": false,
+      "bytes": 1671839,
+      "seconds": 0.024500200001057237
+    },
+    {
+      "path": "model/model.safetensors",
+      "cache_hit": false,
+      "bytes": 988097824,
+      "seconds": 9.77833180000016
+    },
+    {
+      "path": "model/tokenizer.json",
+      "cache_hit": false,
+      "bytes": 7031645,
+      "seconds": 0.14423449999594595
+    },
+    {
+      "path": "model/tokenizer_config.json",
+      "cache_hit": false,
+      "bytes": 7228,
+      "seconds": 0.013022099999943748
+    },
+    {
+      "path": "model/vocab.json",
+      "cache_hit": false,
+      "bytes": 2776833,
+      "seconds": 0.044452299996919464
+    },
+    {
+      "path": "source.json",
+      "cache_hit": false,
+      "bytes": 1511,
+      "seconds": 0.02667199999996228
+    }
+  ],
+  "ready_seconds": 41.11968309999793,
+  "invite_start_unix": 1794317684.3044875,
+  "launcher_control_json_bytes": {
+    "download_bytes": 3989,
+    "upload_bytes": 0
+  },
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "image_already_loaded": true,
+  "wall_seconds": 41.12025910000375,
+  "final_status": {
+    "committed_steps": [],
+    "cursor": 0,
+    "job": "eda5b09e77c064db01e3c34b",
+    "last_commit_recorded_unix": null,
+    "pending": [],
+    "step": 0,
+    "version": 0
+  }
+}

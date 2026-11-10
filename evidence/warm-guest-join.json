@@ -1,0 +1,105 @@
+{
+  "job": "eda5b09e77c064db01e3c34b",
+  "role": "guest",
+  "topology": "one-host-two-clients",
+  "content_bytes": {
+    "image": 0,
+    "model": 0,
+    "tokenizer": 0,
+    "dataset": 0,
+    "metadata": 0
+  },
+  "artifact_checks": [
+    {
+      "path": "data/guest.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.002798000001348555
+    },
+    {
+      "path": "model/LICENSE",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.001093499995477032
+    },
+    {
+      "path": "model/README.md",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0012520999953267165
+    },
+    {
+      "path": "model/config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0009741999965626746
+    },
+    {
+      "path": "model/generation_config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0008642000029794872
+    },
+    {
+      "path": "model/merges.txt",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.002724600002693478
+    },
+    {
+      "path": "model/model.safetensors",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 1.2447443999990355
+    },
+    {
+      "path": "model/tokenizer.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.016555800000787713
+    },
+    {
+      "path": "model/tokenizer_config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.003159200001391582
+    },
+    {
+      "path": "model/vocab.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.006360100000165403
+    },
+    {
+      "path": "source.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0012552999978652224
+    }
+  ],
+  "ready_seconds": 27.572982099998626,
+  "invite_start_unix": 1794318139.8653805,
+  "launcher_control_json_bytes": {
+    "download_bytes": 3860,
+    "upload_bytes": 0
+  },
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "image_already_loaded": true,
+  "wall_seconds": 60.23542450000241,
+  "final_status": {
+    "committed_steps": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "cursor": 24,
+    "job": "eda5b09e77c064db01e3c34b",
+    "last_commit_recorded_unix": 1794318198.2769928,
+    "pending": [],
+    "step": 6,
+    "version": 6
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "topology": "one-host two actual GPU containers on one RTX 5060 Ti",
+  "cold_image_absent": true,
+  "docker_base_layers": "already cached by prerequisite image",
+  "guest_cache": "separate from source and host cache",
+  "WAN": false
+}

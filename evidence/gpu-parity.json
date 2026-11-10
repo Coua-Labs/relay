@@ -1,0 +1,63 @@
+{
+  "pass": true,
+  "workload": "fixture",
+  "precision": "fp32",
+  "device": "cuda",
+  "examples_host": [
+    "fixture-train-0000",
+    "fixture-train-0002",
+    "fixture-train-0004",
+    "fixture-train-0006"
+  ],
+  "examples_guest": [
+    "fixture-train-0001",
+    "fixture-train-0003",
+    "fixture-train-0005",
+    "fixture-train-0007"
+  ],
+  "valid_targets": [
+    18,
+    20
+  ],
+  "reference_microbatch": 8,
+  "split_microbatch": 1,
+  "gradients": {
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "pass": true,
+    "max_abs": 3.725290298461914e-08,
+    "max_relative_l2": 1.6170159690925516e-07,
+    "tensors": {
+      "a": {
+        "max_abs": 3.725290298461914e-08,
+        "relative_l2": 1.6170159690925516e-07,
+        "pass": true
+      },
+      "b": {
+        "max_abs": 1.4901161193847656e-08,
+        "relative_l2": 1.4797434730595218e-07,
+        "pass": true
+      }
+    }
+  },
+  "parameter_deltas": {
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "pass": true,
+    "max_abs": 2.3283064365386963e-10,
+    "max_relative_l2": 8.377178277176087e-08,
+    "tensors": {
+      "a": {
+        "max_abs": 0.0,
+        "relative_l2": 0.0,
+        "pass": true
+      },
+      "b": {
+        "max_abs": 2.3283064365386963e-10,
+        "relative_l2": 8.377178277176087e-08,
+        "pass": true
+      }
+    }
+  },
+  "diagnostic_truncate_to": null
+}

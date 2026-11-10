@@ -1,0 +1,111 @@
+{
+  "job": "eda5b09e77c064db01e3c34b",
+  "role": "host",
+  "topology": "one-host-two-clients",
+  "content_bytes": {
+    "image": 0,
+    "model": 0,
+    "tokenizer": 0,
+    "dataset": 0,
+    "metadata": 0
+  },
+  "artifact_checks": [
+    {
+      "path": "data/host.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.007098499998392072
+    },
+    {
+      "path": "data/validation.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0014542000062647276
+    },
+    {
+      "path": "model/LICENSE",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0014377999978023581
+    },
+    {
+      "path": "model/README.md",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0009443000017199665
+    },
+    {
+      "path": "model/config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0010372999968240038
+    },
+    {
+      "path": "model/generation_config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0008231000028899871
+    },
+    {
+      "path": "model/merges.txt",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.0030237000028137118
+    },
+    {
+      "path": "model/model.safetensors",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 1.2150604000053136
+    },
+    {
+      "path": "model/tokenizer.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.013263900000310969
+    },
+    {
+      "path": "model/tokenizer_config.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.004574099999445025
+    },
+    {
+      "path": "model/vocab.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.004323900000599679
+    },
+    {
+      "path": "source.json",
+      "cache_hit": true,
+      "bytes": 0,
+      "seconds": 0.004249999998137355
+    }
+  ],
+  "ready_seconds": 26.680360099999234,
+  "invite_start_unix": 1794318139.8653805,
+  "launcher_control_json_bytes": {
+    "download_bytes": 4015,
+    "upload_bytes": 0
+  },
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "image_already_loaded": true,
+  "wall_seconds": 60.22243449999951,
+  "final_status": {
+    "committed_steps": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "cursor": 24,
+    "job": "eda5b09e77c064db01e3c34b",
+    "last_commit_recorded_unix": 1794318198.2769928,
+    "pending": [],
+    "step": 6,
+    "version": 6
+  }
+}

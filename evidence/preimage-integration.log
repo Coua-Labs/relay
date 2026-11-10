@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\sem5\Cloud\Project5\pilot\integration.py", line 172, in <module>
+    run(a.root,a.artifacts,a.archive,a.image_id,a.output,a.device)
+  File "C:\sem5\Cloud\Project5\pilot\integration.py", line 36, in run
+    session.create(job, artifacts, archive, image_id, 'fixture', 'fp64', 3)
+  File "C:\sem5\Cloud\Project5\pilot\session.py", line 148, in create
+    (root / 'artifacts').symlink_to(artifacts.resolve(), target_is_directory=True)
+  File "C:\Users\Hank47\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1198, in symlink_to
+    os.symlink(target, self, target_is_directory)
+OSError: [WinError 1314] A required privilege is not held by the client: 'D:\\Project5-pilot-artifacts\\fixture' -> 'D:\\Project5-pilot-artifacts\\preimage-faults\\clean\\artifacts'

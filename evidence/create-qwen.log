@@ -1,0 +1,2 @@
+Sliding Window Attention is enabled but not implemented for `eager`; unexpected results may be encountered.
+{"created": "eda5b09e77c064db01e3c34b", "trainable_parameters": 270336, "adapter_bytes": 1094464}

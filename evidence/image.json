@@ -1,0 +1,10 @@
+{
+  "image_id": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+  "platform": "linux/amd64",
+  "archive_sha256": "51596936a27588883dd6b604757d47ac652322f2ac8b01d5da13c0524d0d2d98",
+  "archive_bytes": 4011635963,
+  "export_seconds": 87.62508700000035,
+  "archive_path": "C:\\sem5\\Cloud\\Project5\\pilot\\artifacts\\worker.tar.gz",
+  "gzip_level": 1,
+  "docker_inspect_size_bytes": 4019740603
+}

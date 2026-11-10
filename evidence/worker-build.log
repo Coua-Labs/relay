@@ -1,0 +1,33 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 266B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/se315-pilot-deps:1
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 80B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 4.64kB done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/library/se315-pilot-deps:1@sha256:94e5aac25a9c756164a82da1a93df24a78764fc08d3c9c04dc4d43cdcb35ed1f
+#5 resolve docker.io/library/se315-pilot-deps:1@sha256:94e5aac25a9c756164a82da1a93df24a78764fc08d3c9c04dc4d43cdcb35ed1f 0.0s done
+#5 CACHED
+
+#6 [2/2] COPY train.py prepare.py session.py worker.py checks.py integration.py benchmark.py reference_job.py /app/
+#6 DONE 0.0s
+
+#7 exporting to image
+#7 exporting layers 0.0s done
+#7 exporting manifest sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c done
+#7 exporting config sha256:016557ccda3bb1d53db5730efcf213b951176090be1b3b676cd6641bd78a0ff6 done
+#7 naming to docker.io/library/se315-pilot-worker:1 done
+#7 unpacking to docker.io/library/se315-pilot-worker:1 0.0s done
+#7 DONE 0.1s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/t94vpvmrflyjizi1z109u8fzm

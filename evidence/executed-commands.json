@@ -1,0 +1,57 @@
+{
+  "commands": {
+    "gates": [
+      "python",
+      "run_gates.py",
+      "--image",
+      "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "--fault-root",
+      "image-faults-final-v1"
+    ],
+    "export": [
+      "python",
+      "export_image.py",
+      "--output",
+      "C:\\sem5\\Cloud\\Project5\\pilot\\artifacts\\worker.tar.gz"
+    ],
+    "local_demo": [
+      "python",
+      "local_demo.py",
+      "--root",
+      "C:\\sem5\\Cloud\\Project5\\pilot\\artifacts",
+      "--image-id",
+      "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c"
+    ],
+    "benchmark": [
+      "docker",
+      "run",
+      "--rm",
+      "--gpus",
+      "all",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\artifacts,target=/large",
+      "--mount",
+      "type=bind,source=C:\\sem5\\Cloud\\Project5\\pilot\\evidence,target=/evidence",
+      "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c",
+      "python",
+      "benchmark.py",
+      "--cache",
+      "/large/qwen",
+      "--output",
+      "/evidence/benchmark",
+      "--blocks",
+      "3",
+      "--warmup",
+      "5",
+      "--measured",
+      "30"
+    ]
+  },
+  "scope": "successful commands actually executed; expanded gate commands in gate-commands.jsonl",
+  "exit_codes": {
+    "gates": 0,
+    "export": 0,
+    "local_demo": 0,
+    "benchmark": 0
+  }
+}
