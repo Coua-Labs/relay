@@ -8,7 +8,7 @@
 |---|---|---|---|
 | P0 inventory | Host PASS; guest PENDING. Windows 11 Pro 10.0.26200; Ubuntu 24.04.4 WSL2; RTX 5060 Ti, 16,311 MiB, driver 616.92; Docker client/server 29.6.1 linux/amd64. Real FP32 Qwen forward/backward passed in the exact worker image. Tailscale absent. | One accessible PC | `evidence/inventory.json`, `evidence/image-smoke.json`, `evidence/deps-build.log` |
 | P1 numerical parity | PASS for the operational microbatch: CPU FP64 SGD, GPU FP32 fixture SGD, and GPU FP32 Qwen LoRA SGD with matched microbatch 1. Qwen batch-8 versus microbatch-1 check FAILED the original tolerance; preserved separately. Unequal shifted targets under 4+4 examples; tolerances unchanged. | CPU/GPU on host, split sums versus concatenated global batch | `evidence/cpu-parity.json`, `evidence/gpu-parity.json`, `evidence/qwen-parity.json` |
-| P2 local integration | PASS: six HTTP fault scenarios with FP64 fixture AdamW; exact final adapters and optimizer moments versus clean run. Real Qwen 4+4 workers committed steps 0–5; warm resume retained state; trajectory passed single-worker reference. Auth/shard isolation and corrupted-cache repair passed. | Separate coordinator + two actual GPU containers on one host; independent caches | `evidence/integration.json`, `evidence/qwen-trajectory.json`, `evidence/warm-commits.jsonl`, `evidence/artifact-auth-checks.json`, `evidence/corrupt-repair-join.json` |
+| P2 local integration | PASS: six HTTP fault scenarios with FP64 fixture AdamW; exact final adapters and optimizer moments versus clean run. Real Qwen 4+4 workers committed steps 0–5; warm resume retained state; trajectory passed single-worker reference. Auth/shard isolation and corrupted-cache repair passed. | Separate coordinator + two actual GPU containers on one host; independent caches | `evidence/integration.json`, `evidence/qwen-trajectory.json`, `evidence/warm-commits.jsonl`, `evidence/artifact-auth-checks.json`, `evidence/corrupt-repair-guest-join.json` |
 | P3 cross-network onboarding | PENDING. No second computer/network or private HTTPS endpoint tested. Local cold/warm paths measured below, including an absent worker image and verified archive load. | Local emulation only | `evidence/onboarding-summary.json`, `evidence/local-demo-scope.json`, `GUEST_HANDOFF.md` |
 | P4 performance | PARTIAL: host-alone real LoRA baseline completed, 3 × (5 warm-up + 30 measured updates). Guest-alone and distributed matched blocks PENDING. | One actual GPU; no peer/network in baseline | `evidence/benchmark/summary.json`, `evidence/benchmark/host-solo-block-{0,1,2}.jsonl` |
 
@@ -66,7 +66,7 @@ Median across trial throughputs: **2063.656 valid targets/s**; median of trial s
 
 ## Immutable runtime, locations and replay
 
-Repository: `C:\sem5\Cloud\Project5\pilot`. Implementation snapshot commit: `3f0dc5da630e6639ac6ede0b09ae7d338e717907` (later evidence-only commits may follow).
+Repository: `C:\sem5\Cloud\Project5\pilot`. Implementation snapshot commit: `79d0a6f8b82afd755cbf877fd67bd05ae7f67b68` (later evidence-only commits may follow).
 
 * Full worker image ID: `sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c`; platform `linux/amd64`.
 * Archive: `C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz`; SHA-256 `51596936a27588883dd6b604757d47ac652322f2ac8b01d5da13c0524d0d2d98`; 4,011,635,963 compressed bytes; one export, 87.625 seconds. `evidence/image.json` records the image size and export parameters.
