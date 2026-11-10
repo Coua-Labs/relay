@@ -26,7 +26,7 @@ if __name__ == '__main__':
         raise RuntimeError('docker save failed')
     Path(str(output)+'.tmp').replace(output)
     record={'image_id':info['Id'],'platform':info['Os']+'/'+info['Architecture'],
-        'uncompressed_image_size_bytes':info['Size'],'archive_sha256':digest(output),
+        'docker_inspect_size_bytes':info['Size'],'archive_sha256':digest(output),
         'archive_bytes':output.stat().st_size,'export_seconds':time.perf_counter()-start,
         'archive_path':str(output),'gzip_level':1}
     Path(a.record).write_text(json.dumps(record,indent=2)+'\n')
