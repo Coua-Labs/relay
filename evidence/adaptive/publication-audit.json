@@ -1,0 +1,64 @@
+{
+  "head": "291606ef0f65dd4240644db4db6d454b813564f5",
+  "commits": 6,
+  "root_commits": [
+    "a3a5248a17162537d976a227b6eb675b7030a25e"
+  ],
+  "blobs_scanned": 207,
+  "largest_blobs": [
+    [
+      84294,
+      "evidence/preimage-qwen-parity.log"
+    ],
+    [
+      83674,
+      "evidence/preimage-qwen-parity.log"
+    ],
+    [
+      36226,
+      "evidence/qwen-parity-batch8-failed.json"
+    ],
+    [
+      36210,
+      "evidence/qwen-parity.json"
+    ],
+    [
+      36201,
+      "evidence/qwen-parity-fp64-short-diagnostic.json"
+    ],
+    [
+      31527,
+      "evidence/benchmark/host-solo-block-0.jsonl"
+    ],
+    [
+      31515,
+      "evidence/benchmark/host-solo-block-1.jsonl"
+    ],
+    [
+      31509,
+      "evidence/benchmark/host-solo-block-2.jsonl"
+    ]
+  ],
+  "reviewed_false_positives": [
+    {
+      "object": "9837dcdffe69fe367d60d0aa353fca5ce4764d0b",
+      "path": "evidence/deps-build.log",
+      "category": "private_network",
+      "reason": "NVIDIA cuRAND package version, not a network address"
+    },
+    {
+      "object": "baad1b203b38f272727e877b51d0e930e9a5e571",
+      "path": "requirements.lock",
+      "category": "private_network",
+      "reason": "NVIDIA cuRAND package version, not a network address"
+    },
+    {
+      "object": "026cd1c148cb9400152a05a695f1bcd8186ce70a",
+      "path": "evidence/deps-build.log",
+      "category": "private_network",
+      "reason": "NVIDIA cuRAND package version, not a network address"
+    }
+  ],
+  "findings": [],
+  "pass": true
+}

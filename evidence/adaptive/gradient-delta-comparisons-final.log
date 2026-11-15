@@ -1,0 +1,7 @@
+Sliding Window Attention is enabled but not implemented for `eager`; unexpected results may be encountered.
+{"job": "b0-n32-l0-adaptive-p0", "pass": true}
+{"job": "b0-n32-l0-adaptive-p1", "pass": true}
+{"job": "b0-n32-l0-equal-p0", "pass": true}
+{"job": "b0-n32-l0.02-adaptive-p0", "pass": true}
+{"job": "b0-n32-l0.02-adaptive-p1", "pass": true}
+{"job": "b0-n32-l0.02-equal-p0", "pass": true}

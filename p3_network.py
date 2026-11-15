@@ -12,8 +12,9 @@ def run(args, timeout=25):
     try:
         r=subprocess.run(args,capture_output=True,text=True,timeout=timeout)
         return r.returncode,r.stdout,r.stderr
-    except subprocess.TimeoutExpired:
-        return 124,'','command timed out'
+    except subprocess.TimeoutExpired as e:
+        decode=lambda x:x.decode(errors='replace') if isinstance(x,bytes) else x or ''
+        return 124,decode(e.stdout),decode(e.stderr)+'\ncommand timed out'
 
 
 def stage(name):
@@ -44,7 +45,11 @@ def stage(name):
     (host.PRIVATE/'tailscale-serve.log').write_text(out+'\n'+err,encoding='utf-8')
     result['serve_exit_code']=code
     if code:
-        result['owner_action']='Enable HTTPS certificates in the tailnet DNS settings using the local Serve prompt; run HOST_NETWORK_SETUP.cmd again.'
+        result['owner_action']='Run HOST_NETWORK_SETUP.cmd locally to resolve the Serve HTTPS approval/timeout; enable HTTPS certificates if its local prompt requests it. Installation and sign-in are already complete.'
+        if code==124:result['serve_timeout_seconds']=25
+        if 'Serve is not enabled on your tailnet' in out:
+            result['serve_disabled_on_tailnet']=True
+            result['owner_action']='Run HOST_NETWORK_SETUP.cmd; approve Serve in the local browser it opens, then press Enter to retry HTTPS verification. Installation and sign-in are complete.'
         save();return 2
     code,out,err=run([str(executable),'serve','status','--json'])
     (host.PRIVATE/'tailscale-serve-status.json').write_text(out,encoding='utf-8')
@@ -78,5 +83,5 @@ def stage(name):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--name',default='staged');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--name',default='adaptive-final');a=p.parse_args()
     raise SystemExit(stage(a.name))

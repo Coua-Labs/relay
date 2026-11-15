@@ -1,0 +1,29 @@
+{
+  "pass": true,
+  "release_image": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d",
+  "worker_sources_match_working_tree": true,
+  "source_sha256": {
+    "train.py": "cba5c6a31a33a5d8fa25deaa2a07dd223668aae07989a3fbdd43e75b3d24ccd7",
+    "prepare.py": "64a999451aa575cf9e197d2beff2269a667dc024fb22846f51b49c2d72c39371",
+    "session.py": "f1c0f15bf906b914c835617ea4a541b76cfecb71b92b225d666f1e7abeb38710",
+    "worker.py": "923a40b7edb0c72d92aac1adcebe179eb947f105dc93c344c2b4bb86d5b91caa",
+    "checks.py": "518f8332cd7853ee30010cb03ae2eebef807c0b0b2bf6111563e05af64004d8c",
+    "integration.py": "c2a961434e92a0342e26660e2d8fadc8f1ad5ad7d56760949864e537d53dea5a",
+    "benchmark.py": "2818659fc335bb4f80c362c0433d170e751d5b02908a4a171e1a9ac664c7e195",
+    "reference_job.py": "605cada0f1e97886cc5d11dc77957b8071d2e0b62703cdcc19a7373ab18da7b8",
+    "scheduling.py": "b0faec531209a5cfc6e59486335d82101952b49bbaeba0fa769495a5518120c9",
+    "adaptive.py": "30d24fdd680e80b18ed3361fde5789c3d2aa6bd3e10388dbd5769f3143b976b6",
+    "adaptive_worker.py": "15afb8237239ed72fe868e626c8a5a8195b6de186fc238ec532b3294aea5c2d7",
+    "adaptive_checks.py": "1fff9107e1cba3c7e9684ea69335a7e11e0c851c56aac009b585c57d5c3c21bf",
+    "adaptive_experiments.py": "e92229a75146fb23fe47fa65d8a2070c8a27e01f62c53f0906905a3e6745a82b"
+  },
+  "host_coordinator_overlay_sha256": {},
+  "overlay_note": "Final runtime contains corrected telemetry and queue attribution. Host pins an identical coordinator source snapshot for stable resume.",
+  "batch32_runtime_image": "sha256:22c444e69753f670cfe7757e6265938dc8962b6fa675792935c20ae5ce6dbe13",
+  "batch32_numerical_and_benchmark_sources_identical_to_release": {
+    "train.py": "cba5c6a31a33a5d8fa25deaa2a07dd223668aae07989a3fbdd43e75b3d24ccd7",
+    "benchmark.py": "2818659fc335bb4f80c362c0433d170e751d5b02908a4a171e1a9ac664c7e195"
+  },
+  "baseline_archive_sha256_verified": "51596936a27588883dd6b604757d47ac652322f2ac8b01d5da13c0524d0d2d98",
+  "baseline_image": "sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c"
+}

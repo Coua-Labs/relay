@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "scope": "host-only HTTP auth/isolation; not HTTPS/WAN",
+  "unauthenticated_status": 401,
+  "guest_denials": {
+    "/artifact/data/host.json": 403,
+    "/artifact/data/guest.json": 403,
+    "/artifact/data/validation.json": 403,
+    "/examples/ed070fc3d0716a0cf29ce1f8fb15053971302e4b4192f09d2176771c62ed569e.json": 403
+  },
+  "assigned_object_bytes_verified": 1298,
+  "examples": {
+    "host": [
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000000",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000002",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000004",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000006"
+    ],
+    "guest": [
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000001",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000003",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000005",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000007"
+    ]
+  },
+  "weight_version": 0,
+  "committed_steps": [],
+  "pending": [],
+  "coordinator_snapshot_pinned": true,
+  "image_id": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d"
+}

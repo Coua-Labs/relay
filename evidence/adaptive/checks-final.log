@@ -1,0 +1,5 @@
+{"created": "9982949b25a1f5c467e55309", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "b338f3df63de787584bd878d", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "fcc5ac06b5157438e951c97e", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "e47d5e1c7f0c67f953c9f48b", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"pass": true, "tests": 12, "events": ["restart with pending adaptive receipt retained exact plan/version", "identical replay accepted; conflicting duplicate rejected", "failed next-plan transaction restored optimizer/adapter and retried once", "single rate outlier cannot reverse allocation across equal in one step", "single active host accepted full global batch with host-resident authority", "single active guest accepted full global batch with host-resident authority"]}

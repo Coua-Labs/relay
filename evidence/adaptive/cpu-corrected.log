@@ -1,0 +1,18 @@
+{"created": "cbec73f05b031fb247535066", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b0-n32-l0-equal-p0", "pass": true}
+{"created": "5ff916a2a407bb91a14e9196", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b0-n32-l0-adaptive-p0", "pass": true}
+{"created": "7c40c89c80e4c360e915f4a3", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b0-n32-l0-adaptive-p1", "pass": true}
+{"created": "0046fa74ce846190eccc5cc0", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b1-n32-l0-adaptive-p0", "pass": true}
+{"created": "5b3aefe0659b07904ae18c43", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b1-n32-l0-adaptive-p1", "pass": true}
+{"created": "c7c40a0ec30764057922628f", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b1-n32-l0-equal-p0", "pass": true}
+{"created": "cafa28161be096806b4639ae", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b2-n32-l0-adaptive-p1", "pass": true}
+{"created": "ccfbd502771a9557853f575e", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b2-n32-l0-equal-p0", "pass": true}
+{"created": "2d26af93a2201b3e35d79ca2", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"case": "b2-n32-l0-adaptive-p0", "pass": true}

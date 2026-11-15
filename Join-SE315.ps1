@@ -8,7 +8,7 @@ param(
     [string]$WorkerUrl,
     [switch]$PrepareOnly,
     [switch]$Stop,
-    [ValidateSet('guest','host')][string]$StopRole = 'guest'
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9_-]{0,31}$')][string]$StopRole = 'guest'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'Continue'
@@ -112,7 +112,10 @@ function Ensure-File($Item) {
     if (-not $valid) {
         $tmp = "$dest.tmp"; $local = ''
         if ($Preload) { $local = Join-Path $Preload $relative }
-        if ($local -and (Test-Path -LiteralPath $local -PathType Leaf) -and ((Get-Item -LiteralPath $local).Length -eq $Item.bytes) -and ((Hash $local) -eq $Item.sha256)) {
+        if ((Test-Path -LiteralPath $tmp -PathType Leaf) -and ((Get-Item -LiteralPath $tmp).Length -eq $Item.bytes) -and ((Hash $tmp) -eq $Item.sha256)) {
+            Write-Host "Reusing verified completed download: $relative"
+            $source = 'staged'
+        } elseif ($local -and (Test-Path -LiteralPath $local -PathType Leaf) -and ((Get-Item -LiteralPath $local).Length -eq $Item.bytes) -and ((Hash $local) -eq $Item.sha256)) {
             Write-Host "Copying verified USB/LAN file: $relative"
             Copy-Item -LiteralPath $local -Destination $tmp -Force
             $source = 'preloaded'; $record.preloaded_bytes[$Item.kind] += [long]$Item.bytes
@@ -125,7 +128,7 @@ function Ensure-File($Item) {
             Remove-Item -LiteralPath $tmp -Force
             throw 'CHECKSUM_FAILED: file was not added to cache. Retry the same invite; host must recheck its asset if repeated.'
         }
-        if (Test-Path -LiteralPath $dest) { [IO.File]::Replace($tmp, $dest, $null) }
+        if (Test-Path -LiteralPath $dest) { [IO.File]::Replace($tmp, $dest, [NullString]::Value) }
         else { [IO.File]::Move($tmp, $dest) }
     }
     $record.artifacts += @{ path=$relative; source=$source; bytes=[long]$Item.bytes; seconds=$timer.Elapsed.TotalSeconds }
@@ -146,7 +149,7 @@ try {
     $encoded += '=' * ((4 - $encoded.Length % 4) % 4)
     $invite = $utf8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
     $url = ([string]$invite.url).TrimEnd('/'); $token = [string]$invite.token; $role = [string]$invite.role
-    if ($role -notin @('host','guest') -or $token -notmatch '^[A-Za-z0-9_-]{32,}$') { throw 'BAD_INVITE: invalid role or token.' }
+    if ($role -notmatch '^[A-Za-z][A-Za-z0-9_-]{0,31}$' -or $token -notmatch '^[A-Za-z0-9_-]{32,}$') { throw 'BAD_INVITE: invalid role or token.' }
     $uri = [Uri]$url
     if ($uri.Scheme -ne 'https' -and -not ($LocalTest -and $uri.Scheme -eq 'http' -and $uri.Host -in @('127.0.0.1','localhost'))) { throw 'HTTPS_REQUIRED: use the private Tailscale HTTPS invite.' }
     if ($uri.UserInfo -or $uri.Query -or $uri.Fragment -or $uri.AbsolutePath -ne '/') { throw 'BAD_INVITE: expected a service origin without a path or query.' }
@@ -194,9 +197,11 @@ try {
         $record.route = @{observed=$route;latency_ms=@([regex]::Matches($routeText,'\bin ([0-9.]+)ms') | ForEach-Object {$_.Groups[1].Value})}
     }
     $manifest = Json-Request '/manifest'
-    if ($manifest.job -ne $invite.job -or $manifest.image.id -ne $invite.image_id -or $manifest.image.id -ne 'sha256:8c7a011fa9f62887c0af347d1b91ab99d38780092a51f9e62f9c87a4cb97e41c' -or $manifest.image.platform -ne 'linux/amd64') { throw 'IDENTITY_MISMATCH: ask the host for an invite for the verified pilot image and job.' }
+    if ($manifest.job -ne $invite.job -or $manifest.image.id -ne $invite.image_id -or $manifest.image.id -notmatch '^sha256:[0-9a-f]{64}$' -or $manifest.image.platform -ne 'linux/amd64') { throw 'IDENTITY_MISMATCH: ask the host for an invite for the verified image and job.' }
     $record.job = $manifest.job; $record.image_id = $manifest.image.id
-    if ($manifest.training.precision -ne 'fp32' -or $manifest.training.microbatch -ne 1 -or $manifest.training.global_batch -ne 8) { throw 'PRESET_MISMATCH: host must restore FP32, microbatch 1 and global batch 8.' }
+    if ($manifest.training.precision -ne 'fp32' -or $manifest.training.microbatch -ne 1 -or $manifest.training.global_batch -notin @(8,32,64)) { throw 'PRESET_MISMATCH: host must restore FP32, microbatch 1 and global batch 8/32/64.' }
+    $initialStatus = Json-Request '/status'
+    if ($initialStatus.step -ge $manifest.training.max_steps) { throw 'JOB_COMPLETE: host must create a fresh job or extend this bounded job before joining.' }
     $imageCheck = Docker @('image','inspect',$manifest.image.id) -AllowFailure
     $record.image_already_loaded = $imageCheck.Code -eq 0
     $record.image_load_seconds = 0.0
@@ -205,7 +210,8 @@ try {
     $cacheDrive = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($Cache))
     $systemDrive = New-Object IO.DriveInfo($env:SystemDrive)
     if ($cacheDrive.AvailableFreeSpace -lt $required -or ($imageCheck.Code -ne 0 -and $systemDrive.AvailableFreeSpace -lt 20GB)) { throw 'DISK_LOW: free 20 GiB on the cache and Docker data drives for a new image (5 GiB for an already loaded image). Never clear existing Docker data for this test.' }
-    Write-Host ('Connectivity passed. Cold static payload: 5,012,959,873 bytes plus metadata. Selected disk has {0:N1} GiB free.' -f ($cacheDrive.AvailableFreeSpace / 1GB))
+    $record.static_manifest_bytes = [long]$manifest.image.archive_bytes + [long](($manifest.files | Measure-Object -Property bytes -Sum).Sum)
+    Write-Host ('Connectivity passed. Manifest static content: {0:N0} bytes; authorized input examples are separate. Disk has {1:N1} GiB free.' -f $record.static_manifest_bytes,($cacheDrive.AvailableFreeSpace / 1GB))
     Phase 'preflight'
     $probe = New-Object byte[] 1094464
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -239,12 +245,19 @@ try {
     $connectCode = "import os,urllib.request,json; r=urllib.request.Request(os.environ['PILOT_URL']+'/manifest',headers={'Authorization':'Bearer '+os.environ['PILOT_TOKEN']}); d=json.load(urllib.request.urlopen(r,timeout=30)); assert d['job']=='$($manifest.job)'; print('Container route authenticated')"
     Docker ($base + @($manifest.image.id,'python','-c',$connectCode)) | Out-Null
     foreach ($item in $manifest.files) { Ensure-File $item | Out-Null }
-    if ($Preload) { $record.cache_condition='preloaded' }
-    elseif (($record.network_content_bytes.Values | Measure-Object -Sum).Sum -eq 0) { $record.cache_condition='warm' }
+    if (($record.preloaded_bytes.Values | Measure-Object -Sum).Sum -gt 0) { $record.cache_condition='preloaded' }
+    elseif (($record.network_content_bytes.Values | Measure-Object -Sum).Sum -eq 0 -and $record.image_already_loaded -and @($record.artifacts | Where-Object source -ne 'cache').Count -eq 0) { $record.cache_condition='warm' }
     elseif ($record.network_content_bytes.image -gt 0 -and ($record.artifacts | Where-Object source -eq 'cache').Count -eq 0) { $record.cache_condition='cold' }
     Phase 'verifying'
     Write-Host 'Running FP32 CUDA forward/backward, microbatch 1, in the exact image.'
-    Docker ($base + @($manifest.image.id,'python','checks.py','smoke','--cache','/cache','--workload','qwen','--precision','fp32','--role',$role,'--output',"/cache/p3-smoke-$($manifest.job)-$role-$attempt.json")) | Out-Null
+    if ($manifest.schema -ge 2) {
+        $smokeCode = "import os,worker,json; d=worker.run(os.environ['PILOT_URL'],'/cache',os.environ['PILOT_ROLE'],os.environ['PILOT_TOKEN'],'cuda',os.environ['PILOT_LOG'],smoke_only=True); json.dump(d,open('/cache/p3-smoke-$($manifest.job)-$role-$attempt.json','w'))"
+        Docker ($base + @($manifest.image.id,'python','-c',$smokeCode)) | Out-Null
+        $dynamicSmoke = [IO.File]::ReadAllText((Join-Path $Cache "p3-smoke-$($manifest.job)-$role-$attempt.json")) | ConvertFrom-Json
+        $record.dynamic_preflight_input_bytes = $dynamicSmoke.data_transfer_bytes
+    } else {
+        Docker ($base + @($manifest.image.id,'python','checks.py','smoke','--cache','/cache','--workload','qwen','--precision','fp32','--role',$role,'--output',"/cache/p3-smoke-$($manifest.job)-$role-$attempt.json")) | Out-Null
+    }
     $record.ready_seconds = $clock.Elapsed.TotalSeconds
     Phase 'Ready'
     $recordPath = Join-Path $Cache ('p3-join-'+$manifest.job+'-'+$role+'-'+$attempt+'.json')

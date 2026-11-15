@@ -23,14 +23,14 @@ def evaluate(model, rows):
     return total / train.count(rows)
 
 
-def run(cache, output, blocks, warmup, measured, workload):
+def run(cache, output, blocks, warmup, measured, workload, global_batch=8):
     root=Path(cache)
     out=Path(output); out.mkdir(parents=True,exist_ok=True)
     host=json.loads((root/'data/host.json').read_text())
     guest=json.loads((root/'data/guest.json').read_text())
     val=json.loads((root/'data/validation.json').read_text())
     config={'workload':workload,'precision':'fp32','seed':315,'optimizer':'adamw','lr':1e-4,
-            'weight_decay':0,'microbatch':1,'global_batch':8}
+            'weight_decay':0,'microbatch':1,'global_batch':global_batch}
     summaries=[]
     for block in range(blocks):
         model=train.build(config,str(root/'model'),'cuda')
@@ -43,7 +43,8 @@ def run(cache, output, blocks, warmup, measured, workload):
         fixed_start=time.perf_counter()
         with open(out/f'host-solo-block-{block}.jsonl','w',encoding='utf-8') as f:
             for step in range(warmup+measured):
-                rows=[pool[(step*4+i)%len(pool)] for pool in (host,guest) for i in range(4)]
+                half=global_batch//2
+                rows=[pool[(step*half+i)%len(pool)] for pool in (host,guest) for i in range(half)]
                 torch.cuda.synchronize()
                 start=time.perf_counter()
                 t=time.perf_counter()
@@ -78,6 +79,7 @@ def run(cache, output, blocks, warmup, measured, workload):
             'median_adapter_H2D_seconds':statistics.median(x['adapter_H2D_seconds'] for x in selected),
             'median_optimizer_cpu_seconds':statistics.median(x['optimizer_cpu_seconds'] for x in selected),
             'fixed_work_35_updates_seconds':fixed_seconds,'measured_valid_targets':sum(x['valid_targets'] for x in selected),
+            'global_batch':global_batch,'fixed_work_updates':warmup+measured,'fixed_work_seconds':fixed_seconds,
             'total_training_targets':sum(x['valid_targets'] for x in rows_out),
             'initial_validation_loss':initial_val,'final_validation_loss':final_val,
             'validation_targets':train.count(val),'peak_allocated_bytes':torch.cuda.max_memory_allocated()}
@@ -99,4 +101,5 @@ if __name__=='__main__':
     p.add_argument('--warmup',type=int,default=5)
     p.add_argument('--measured',type=int,default=30)
     p.add_argument('--workload',default='qwen',choices=['fixture','qwen'])
-    a=p.parse_args();run(a.cache,a.output,a.blocks,a.warmup,a.measured,a.workload)
+    p.add_argument('--global-batch',type=int,choices=[8,32,64],default=8)
+    a=p.parse_args();run(a.cache,a.output,a.blocks,a.warmup,a.measured,a.workload,a.global_batch)

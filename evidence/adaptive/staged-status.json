@@ -1,0 +1,73 @@
+{
+  "clients": {},
+  "committed_steps": [],
+  "cursor": 0,
+  "job": "041f19e6b8c6c81239058275",
+  "last_commit_recorded_unix": null,
+  "pending": [],
+  "plan": {
+    "assignments": {
+      "guest": [
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000001",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000003",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000005",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000007"
+      ],
+      "host": [
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000000",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000002",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000004",
+        "b08601e04326c79dfdd32d625aee71d232d685c3:train:000006"
+      ]
+    },
+    "created_unix": 1794770213.1222606,
+    "global_examples": [
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000000",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000002",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000004",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000006",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000001",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000003",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000005",
+      "b08601e04326c79dfdd32d625aee71d232d685c3:train:000007"
+    ],
+    "max_change_per_worker": 1,
+    "observations": {
+      "guest": {
+        "exposed_transfer_seconds_ema": null,
+        "fetch_seconds_per_file_ema": null,
+        "known_cached_examples": 0,
+        "tokens_per_second_ema": null
+      },
+      "host": {
+        "exposed_transfer_seconds_ema": null,
+        "fetch_seconds_per_file_ema": null,
+        "known_cached_examples": 0,
+        "tokens_per_second_ema": null
+      }
+    },
+    "plan_id": "e09680448ab0ff1d18493d15eee2480c0c4a8d40fcadbeee38f68bcbe14c91c3",
+    "predicted_finish_seconds": {
+      "guest": 508.0,
+      "host": 508.0
+    },
+    "predicted_missing_bytes": {
+      "guest": 5228,
+      "host": 5160
+    },
+    "predicted_previous_max_seconds": 508.0,
+    "previous_split": {
+      "guest": 4,
+      "host": 4
+    },
+    "reason": "equal policy",
+    "split": {
+      "guest": 4,
+      "host": 4
+    },
+    "step": 0
+  },
+  "policy": "equal",
+  "step": 0,
+  "version": 0
+}

@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parent
 ARTIFACTS = ROOT / 'artifacts'
 PRIVATE = ROOT / 'private' / 'p3'
 EVIDENCE = ROOT / 'evidence' / 'p3'
-IMAGE = json.loads((ROOT / 'evidence/image.json').read_text())
+RUNTIME_RECORD=ROOT/'evidence/adaptive/image.json'
+if not RUNTIME_RECORD.exists():RUNTIME_RECORD=ROOT/'evidence/image.json'
+if RUNTIME_RECORD.parent.name=='adaptive':EVIDENCE=ROOT/'evidence/adaptive'
+IMAGE = json.loads(RUNTIME_RECORD.read_text())
 BASELINE = json.loads((ROOT / 'evidence/manifest.json').read_text())
 
 
@@ -72,13 +75,13 @@ def invites(name, endpoint, local=False):
     print('Private host/guest invites written under private/p3; not printed or included in evidence.')
 
 
-def create(name, port, steps, local):
+def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest'):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
     actual = json.loads(docker('image','inspect', IMAGE['image_id']))[0]
     assert actual['Id'] == IMAGE['image_id'] and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
-    archive = ARTIFACTS/'worker.tar.gz'
+    archive = Path(IMAGE['archive_path'])
     assert archive.stat().st_size == IMAGE['archive_bytes'] and sha(archive) == IMAGE['archive_sha256'], 'archive differs; restore verified export'
     for item in BASELINE['files']:
         path = ARTIFACTS/'qwen'/item['path']
@@ -86,12 +89,17 @@ def create(name, port, steps, local):
     relative = '/large/jobs/'+target.name
     command = ['run','--rm','--mount',f'type=bind,source={ARTIFACTS},target=/large', IMAGE['image_id'],
         'python','session.py','create','--root',relative,'--artifacts','/large/qwen',
-        '--archive','/large/worker.tar.gz','--image-id',IMAGE['image_id'],'--workload','qwen','--steps',str(steps)]
+        '--archive','/large/'+archive.name,'--image-id',IMAGE['image_id'],'--workload','qwen','--steps',str(steps),
+        '--policy',policy,'--global-batch',str(batch),'--prefetch',prefetch,'--workers',workers]
     started = time.perf_counter()
     output = docker(*command)
     new = json.loads((target/'manifest.json').read_text())
-    assert {k:v for k,v in new['training'].items() if k!='max_steps'} == {k:v for k,v in BASELINE['training'].items() if k!='max_steps'}
-    assert new['files']==BASELINE['files'] and new['source']==BASELINE['source']
+    assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
+    signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
+    assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
+    new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
+    write(target/'manifest.json',new)
+    shutil.copyfile(ROOT/'session.py',target/'coordinator.py')
     write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
         'image_id':IMAGE['image_id'],'coordinator_module_sha256':sha(ROOT/'session.py')})
     write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
@@ -107,13 +115,26 @@ def create(name, port, steps, local):
 
 def start(name):
     c = config(name)
-    c['coordinator_module_sha256']=sha(ROOT/'session.py')
+    if c['image_id']!=IMAGE['image_id']:
+        raise ValueError('job belongs to another release; switch to its matching branch/image record before resume')
+    manifest=json.loads((job(name)/'manifest.json').read_text())
+    module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
+    if manifest.get('host_coordinator_module_sha256') not in (None,sha(module)):
+        raise ValueError('coordinator snapshot differs from this job manifest; restore its pinned source before resume')
+    c['coordinator_module_sha256']=sha(module)
     write(job(name)/'host.json',c)
-    docker('run','-d','--name',c['container'],'--label','se315.p3.host=true',
-        '-p','127.0.0.1:'+str(c['port'])+':8765',
-        '--mount',f'type=bind,source={ARTIFACTS},target=/large',
-        '--mount',f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly',
-        IMAGE['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
+    existing=subprocess.run(['docker','inspect',c['container']],capture_output=True,text=True)
+    if existing.returncode==0:
+        container=json.loads(existing.stdout)[0]
+        assert container['Image']==IMAGE['image_id'] and container['Config']['Labels'].get('se315.p3.host')=='true', 'container name belongs to another service'
+        assert '/large/jobs/'+job(name).name in container['Config']['Cmd'], 'container belongs to another job'
+        if not container['State']['Running']:docker('start',c['container'])
+    else:
+        docker('run','-d','--name',c['container'],'--label','se315.p3.host=true',
+            '-p','127.0.0.1:'+str(c['port'])+':8765',
+            '--mount',f'type=bind,source={ARTIFACTS},target=/large',
+            '--mount',f'type=bind,source={module},target=/app/session.py,readonly',
+            IMAGE['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
     deadline=time.monotonic()+60
     while time.monotonic()<deadline:
         try:
@@ -127,19 +148,20 @@ def start(name):
 
 def preload(output):
     output=Path(output).resolve()
-    files=[x for x in BASELINE['files'] if 'guest' in x['roles']]
+    files=[x for x in BASELINE['files'] if 'guest' in x['roles'] and (RUNTIME_RECORD.name!='image.json' or RUNTIME_RECORD.parent.name!='adaptive' or not x['path'].startswith('data/'))]
     for item in files+[{'path':'worker.tar.gz','bytes':IMAGE['archive_bytes'],'sha256':IMAGE['archive_sha256']}]:
-        source=ARTIFACTS/'qwen'/item['path'] if item['path']!='worker.tar.gz' else ARTIFACTS/'worker.tar.gz'
+        source=ARTIFACTS/'qwen'/item['path'] if item['path']!='worker.tar.gz' else Path(IMAGE['archive_path'])
         dest=output/item['path']; dest.parent.mkdir(parents=True,exist_ok=True)
         if dest.exists():
             assert dest.stat().st_size==item['bytes'] and sha(dest)==item['sha256'], 'preload target differs; use a fresh directory'
         else:
             shutil.copyfile(source,dest)
-    public={'image':BASELINE['image'],'files':files,'source':BASELINE['source'],'training':BASELINE['training']}
+    public={'image':{'id':IMAGE['image_id'],'archive_sha256':IMAGE['archive_sha256'],'archive_bytes':IMAGE['archive_bytes']},
+        'files':files,'source':BASELINE['source'],'authority':'content inventory only; train only a committed authenticated assignment'}
     write(output/'manifest.public.json',public)
     assert not (output/'data/host.json').exists() and not (output/'data/validation.json').exists()
-    write(EVIDENCE/'preload.json',{'path':str(output),'static_bytes_excluding_metadata':5012959873,
-        'metadata_bytes':1511,'guest_shard_only':True,'archive_reused_not_reexported':True})
+    write(EVIDENCE/'preload.json',{'path':str(output),'static_bytes_excluding_metadata':IMAGE['archive_bytes']+sum(f['bytes'] for f in files if f['kind']!='metadata'),
+        'metadata_bytes':sum(f['bytes'] for f in files if f['kind']=='metadata'),'no_training_shards':not any(f['path'].startswith('data/') for f in files),'archive_reused_not_reexported':True})
     print('Guest-only verified preload folder ready; copy it by USB/LAN beside the launcher as preload/.')
 
 
@@ -158,13 +180,14 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest='command',required=True)
     c=sub.add_parser('create');c.add_argument('--name',required=True);c.add_argument('--port',type=int,default=8765);c.add_argument('--steps',type=int,default=6);c.add_argument('--local-test',action='store_true')
+    c.add_argument('--policy',choices=['equal','adaptive'],default='equal');c.add_argument('--global-batch',type=int,choices=[8,32,64],default=8);c.add_argument('--prefetch',choices=['off','on'],default='off');c.add_argument('--workers',default='host,guest')
     for cmd in ('resume','status','stop','invite'):
         x=sub.add_parser(cmd);x.add_argument('--name',required=True)
         if cmd=='invite': x.add_argument('--endpoint-file',type=Path,required=True)
-    x=sub.add_parser('preload');x.add_argument('--output',type=Path,default=ARTIFACTS/'p3-preload')
+    x=sub.add_parser('preload');x.add_argument('--output',type=Path,default=ARTIFACTS/'adaptive-final-preload')
     sub.add_parser('bundle')
     a=p.parse_args()
-    if a.command=='create':create(a.name,a.port,a.steps,a.local_test)
+    if a.command=='create':create(a.name,a.port,a.steps,a.local_test,a.policy,a.global_batch,a.prefetch,a.workers)
     elif a.command=='resume':start(a.name)
     elif a.command=='status':print(json.dumps(request(a.name),indent=2))
     elif a.command=='stop':

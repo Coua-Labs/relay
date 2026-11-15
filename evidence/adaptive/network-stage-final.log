@@ -1,0 +1,13 @@
+{
+  "scope": "host staging only; independent network not tested",
+  "installed": true,
+  "backend_state": "Running",
+  "serve_configured": false,
+  "host_https_authenticated": false,
+  "worker_https_authenticated": false,
+  "owner_action": "Run HOST_NETWORK_SETUP.cmd; approve Serve in the local browser it opens, then press Enter to retry HTTPS verification. Installation and sign-in are complete.",
+  "version": "1.104.5",
+  "serve_exit_code": 124,
+  "serve_timeout_seconds": 25,
+  "serve_disabled_on_tailnet": true
+}

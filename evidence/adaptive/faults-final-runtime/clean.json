@@ -1,0 +1,1304 @@
+{
+  "policy": "adaptive",
+  "prefetch": true,
+  "global_batch": 8,
+  "steps": 6,
+  "device": "cpu",
+  "scope": "two CPU worker processes with injected delay",
+  "data_case": "warm example cache",
+  "injected_slowdown": null,
+  "initial_adapter_sha256": "80edfd9ab78709a4f76bb011280f75feac2ab667415c4d7b83425e5ea10b93d2",
+  "initial_validation_loss": 2.884435762102223,
+  "final_validation_loss": 2.643569938887709,
+  "comparison": {
+    "atol": 1e-10,
+    "rtol": 1e-08,
+    "pass": true,
+    "max_abs": 2.7755575615628914e-17,
+    "max_relative_l2": 7.226921757133137e-17,
+    "tensors": {
+      "a": {
+        "max_abs": 2.7755575615628914e-17,
+        "relative_l2": 6.163645900886332e-17,
+        "pass": true
+      },
+      "b": {
+        "max_abs": 2.7755575615628914e-17,
+        "relative_l2": 7.226921757133137e-17,
+        "pass": true
+      }
+    }
+  },
+  "commits": [
+    {
+      "step": 0,
+      "version": 0,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007"
+          ],
+          "host": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006"
+          ]
+        },
+        "created_unix": 1794768967.0531702,
+        "global_examples": [
+          "fixture-train-0000",
+          "fixture-train-0002",
+          "fixture-train-0004",
+          "fixture-train-0006",
+          "fixture-train-0001",
+          "fixture-train-0003",
+          "fixture-train-0005",
+          "fixture-train-0007"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": null,
+            "fetch_seconds_per_file_ema": null,
+            "known_cached_examples": 0,
+            "tokens_per_second_ema": null
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": null,
+            "fetch_seconds_per_file_ema": null,
+            "known_cached_examples": 0,
+            "tokens_per_second_ema": null
+          }
+        },
+        "plan_id": "c9e32bff3c55ef0cfa2238bdbb4eb13055098564a3637a2f33fad5b9c3752dcf",
+        "predicted_finish_seconds": {
+          "guest": 20.0,
+          "host": 18.0
+        },
+        "predicted_missing_bytes": {
+          "guest": 374,
+          "host": 349
+        },
+        "predicted_previous_max_seconds": 20.0,
+        "previous_split": {
+          "guest": 4,
+          "host": 4
+        },
+        "reason": "equal bootstrap: rates unknown",
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "step": 0
+      },
+      "valid_targets": 38,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 1.9979182130000481,
+          "_receive_seconds": 2.2855000224808464e-05,
+          "actual_compute_seconds": 0.0030680509999001515,
+          "adapter_download_seconds": 0.001319700000294688,
+          "adapter_prepare_seconds": 0.003576743999929022,
+          "adapter_request_seconds": 0.004897965000054683,
+          "adapter_sha256": "80edfd9ab78709a4f76bb011280f75feac2ab667415c4d7b83425e5ea10b93d2",
+          "assignment": "f3a57bbf59e3f32857e32ee3a37712eb5abb11ea8e5b9703ea9492df51ccd525",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0015"
+          ],
+          "compute_seconds": 0.04306805099990015,
+          "compute_service_wall_seconds": 0.044329823999760265,
+          "count": 20,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 0.04193562699992981,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007"
+          ],
+          "injected_compute_delay_seconds": 0.04,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 57.520429776690364,
+          "plan_id": "c9e32bff3c55ef0cfa2238bdbb4eb13055098564a3637a2f33fad5b9c3752dcf",
+          "step": 0,
+          "upload_previous_seconds": 0.0,
+          "version": 0,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 1.7817482979999113,
+          "_receive_seconds": 2.8546000066853594e-05,
+          "actual_compute_seconds": 0.008517109999957029,
+          "adapter_download_seconds": 0.0010740200004875078,
+          "adapter_prepare_seconds": 0.004193611999653513,
+          "adapter_request_seconds": 0.005270463000215386,
+          "adapter_sha256": "80edfd9ab78709a4f76bb011280f75feac2ab667415c4d7b83425e5ea10b93d2",
+          "assignment": "8b9dee8a62c772e849e5d5f0567d356a1bdee8ac13b1f748eec8ed6a6c115e37",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012"
+          ],
+          "compute_seconds": 0.04451710999995703,
+          "compute_service_wall_seconds": 0.04641349999974409,
+          "count": 18,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 0.03511903099979463,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006"
+          ],
+          "injected_compute_delay_seconds": 0.036000000000000004,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 52.08812918319411,
+          "plan_id": "c9e32bff3c55ef0cfa2238bdbb4eb13055098564a3637a2f33fad5b9c3752dcf",
+          "step": 0,
+          "upload_previous_seconds": 0.0,
+          "version": 0,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0007349359998443106,
+      "optimizer_seconds": 0.002173977999973431,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 2.0107964750000065,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.0575216,
+      "aggregation_optimizer_checkpoint_seconds": 0.008536201999959303,
+      "commit_ack_unix": 1794768969.0622964
+    },
+    {
+      "step": 1,
+      "version": 1,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0014",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0015"
+          ],
+          "host": [
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012"
+          ]
+        },
+        "created_unix": 1794768969.0594234,
+        "global_examples": [
+          "fixture-train-0008",
+          "fixture-train-0010",
+          "fixture-train-0012",
+          "fixture-train-0014",
+          "fixture-train-0009",
+          "fixture-train-0011",
+          "fixture-train-0013",
+          "fixture-train-0015"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": 0.001319700000294688,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 8,
+            "tokens_per_second_ema": 451.16353270674296
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": 0.0010740200004875078,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 7,
+            "tokens_per_second_ema": 387.8181994484201
+          }
+        },
+        "plan_id": "c4b2664a2099a7b38a14c27e3a26cc8606f156da46fa545efd92f1120184972b",
+        "predicted_finish_seconds": {
+          "guest": 0.054515488800007006,
+          "host": 0.039751936666940914
+        },
+        "predicted_missing_bytes": {
+          "guest": 95,
+          "host": 0
+        },
+        "predicted_previous_max_seconds": 0.05522310333352228,
+        "preview_plan_id": "827576448fbb849d69e4c63054ffddf0884288163b8308813f67b6a02fa1a69e",
+        "previous_split": {
+          "guest": 4,
+          "host": 4
+        },
+        "reason": "minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal",
+        "split": {
+          "guest": 5,
+          "host": 3
+        },
+        "step": 1
+      },
+      "valid_targets": 39,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 0.11788891000014701,
+          "_receive_seconds": 2.1004000245739007e-05,
+          "actual_compute_seconds": 0.0015379309998024837,
+          "adapter_download_seconds": 0.0010265870000694122,
+          "adapter_prepare_seconds": 0.0032875570000214793,
+          "adapter_request_seconds": 0.007064019999688753,
+          "adapter_sha256": "90516f0d7e511d07bb0c02a69e4108f70056697b4338cbd626119ea16fceb1de",
+          "assignment": "c6039326c6c13081da564a8c429f3d73e0037d66ed4224e6a33cdc2eb8b61756",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0014",
+            "fixture-train-0015",
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023"
+          ],
+          "compute_seconds": 0.049537930999802485,
+          "compute_service_wall_seconds": 0.05038880199981577,
+          "count": 24,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 0.04748786399977689,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0014",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0015"
+          ],
+          "injected_compute_delay_seconds": 0.048,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 71.8035498992401,
+          "plan_id": "c4b2664a2099a7b38a14c27e3a26cc8606f156da46fa545efd92f1120184972b",
+          "step": 1,
+          "upload_previous_seconds": 0.0015072819996930775,
+          "version": 1,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 0.07684993300017595,
+          "_receive_seconds": 3.1617000331607414e-05,
+          "actual_compute_seconds": 0.002009609000197088,
+          "adapter_download_seconds": 0.0012826189999941562,
+          "adapter_prepare_seconds": 0.003837095000108093,
+          "adapter_request_seconds": 0.01653879000014058,
+          "adapter_sha256": "90516f0d7e511d07bb0c02a69e4108f70056697b4338cbd626119ea16fceb1de",
+          "assignment": "4cc9b0ce93e1650924ce01dd0bb5ad59c64a40df125c8fd06dddc8f403d1ff4c",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012",
+            "fixture-train-0014",
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020"
+          ],
+          "compute_seconds": 0.03200960900019709,
+          "compute_service_wall_seconds": 0.03288601300027949,
+          "count": 15,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 0.029530582999996113,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012"
+          ],
+          "injected_compute_delay_seconds": 0.03,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 40.67852161888977,
+          "plan_id": "c4b2664a2099a7b38a14c27e3a26cc8606f156da46fa545efd92f1120184972b",
+          "step": 1,
+          "upload_previous_seconds": 0.0014158279996081546,
+          "version": 1,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0005591599997387675,
+      "optimizer_seconds": 0.0003721760003827512,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 0.12712181100005182,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.1878464,
+      "aggregation_optimizer_checkpoint_seconds": 0.005168878999938897,
+      "commit_ack_unix": 1794768969.191775
+    },
+    {
+      "step": 2,
+      "version": 2,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023"
+          ],
+          "host": [
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022"
+          ]
+        },
+        "created_unix": 1794768969.188659,
+        "global_examples": [
+          "fixture-train-0016",
+          "fixture-train-0018",
+          "fixture-train-0020",
+          "fixture-train-0022",
+          "fixture-train-0017",
+          "fixture-train-0019",
+          "fixture-train-0021",
+          "fixture-train-0023"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": 0.0019267845000285888,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 13,
+            "tokens_per_second_ema": 463.72991681036933
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": 0.0018862335000449093,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 11,
+            "tokens_per_second_ema": 421.9695824569834
+          }
+        },
+        "plan_id": "406bbb3bc70a27a922d6f6511ed79b63b27e1442325e01923458fc3170fac2a6",
+        "predicted_finish_seconds": {
+          "guest": 0.047211764482433784,
+          "host": 0.04454333663812469
+        },
+        "predicted_missing_bytes": {
+          "guest": 0,
+          "host": 93
+        },
+        "predicted_previous_max_seconds": 0.057993902573482636,
+        "preview_plan_id": "406bbb3bc70a27a922d6f6511ed79b63b27e1442325e01923458fc3170fac2a6",
+        "previous_split": {
+          "guest": 5,
+          "host": 3
+        },
+        "reason": "minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal",
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "step": 2
+      },
+      "valid_targets": 39,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 0.06242361399972651,
+          "_receive_seconds": 1.9304000034026103e-05,
+          "actual_compute_seconds": 0.0012092819997633342,
+          "adapter_download_seconds": 0.0010157749998143117,
+          "adapter_prepare_seconds": 0.003502320000279724,
+          "adapter_request_seconds": 0.007129571999939799,
+          "adapter_sha256": "33b174666d2e061854ae64b6bf55ed2dd5931603d8ee93f477ba8f6d1640c419",
+          "assignment": "2e49cd4be53b40cc2b46850b1b42a7fb7a7464779f9a24e94f0f12c604ac5f07",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0014",
+            "fixture-train-0015",
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0030"
+          ],
+          "compute_seconds": 0.04320928199976334,
+          "compute_service_wall_seconds": 0.04388550000021496,
+          "count": 21,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 1.7024000044330023e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023"
+          ],
+          "injected_compute_delay_seconds": 0.042,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 58.63931068567505,
+          "plan_id": "406bbb3bc70a27a922d6f6511ed79b63b27e1442325e01923458fc3170fac2a6",
+          "step": 2,
+          "upload_previous_seconds": 0.0011675960004140506,
+          "version": 2,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 0.0537128109999685,
+          "_receive_seconds": 4.631999991033808e-05,
+          "actual_compute_seconds": 0.0012815479999517265,
+          "adapter_download_seconds": 0.0010701740002332372,
+          "adapter_prepare_seconds": 0.0035812490000353137,
+          "adapter_request_seconds": 0.017189732000133517,
+          "adapter_sha256": "33b174666d2e061854ae64b6bf55ed2dd5931603d8ee93f477ba8f6d1640c419",
+          "assignment": "de9c4d4789ac6f89622e9640d55dfb03a96c412140b5016ad8a3cf689204178c",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012",
+            "fixture-train-0014",
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022",
+            "fixture-train-0024",
+            "fixture-train-0026"
+          ],
+          "compute_seconds": 0.03728154799995173,
+          "compute_service_wall_seconds": 0.03802330100006657,
+          "count": 18,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 1.6053999843279598e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022"
+          ],
+          "injected_compute_delay_seconds": 0.036000000000000004,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 50.54969196908915,
+          "plan_id": "406bbb3bc70a27a922d6f6511ed79b63b27e1442325e01923458fc3170fac2a6",
+          "step": 2,
+          "upload_previous_seconds": 0.0014176509998833353,
+          "version": 2,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0006307779999588092,
+      "optimizer_seconds": 0.0002797570000439009,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 0.07208875400010584,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.2605608,
+      "aggregation_optimizer_checkpoint_seconds": 0.005919438000091759,
+      "commit_ack_unix": 1794768969.265304
+    },
+    {
+      "step": 3,
+      "version": 3,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0030",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0029",
+            "fixture-train-0031"
+          ],
+          "host": [
+            "fixture-train-0024",
+            "fixture-train-0026",
+            "fixture-train-0028"
+          ]
+        },
+        "created_unix": 1794768969.2616801,
+        "global_examples": [
+          "fixture-train-0024",
+          "fixture-train-0026",
+          "fixture-train-0028",
+          "fixture-train-0030",
+          "fixture-train-0025",
+          "fixture-train-0027",
+          "fixture-train-0029",
+          "fixture-train-0031"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": 0.0020550777501284756,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 16,
+            "tokens_per_second_ema": 471.12393916075473
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": 0.002187029250080741,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 14,
+            "tokens_per_second_ema": 447.6817576487466
+          }
+        },
+        "plan_id": "7ab015b703b0b2bb6888787feded9aba9cb3926ff372d17d985bb7aa416d1c00",
+        "predicted_finish_seconds": {
+          "guest": 0.048751919432998815,
+          "host": 0.04239416231383826
+        },
+        "predicted_missing_bytes": {
+          "guest": 179,
+          "host": 75
+        },
+        "predicted_previous_max_seconds": 0.05132908077245104,
+        "preview_plan_id": "7ab015b703b0b2bb6888787feded9aba9cb3926ff372d17d985bb7aa416d1c00",
+        "previous_split": {
+          "guest": 4,
+          "host": 4
+        },
+        "reason": "minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal",
+        "split": {
+          "guest": 5,
+          "host": 3
+        },
+        "step": 3
+      },
+      "valid_targets": 40,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 0.07097632900013195,
+          "_receive_seconds": 2.7986000077362405e-05,
+          "actual_compute_seconds": 0.0018285370001649426,
+          "adapter_download_seconds": 0.001036232999922504,
+          "adapter_prepare_seconds": 0.004140492000260565,
+          "adapter_request_seconds": 0.007832452000002377,
+          "adapter_sha256": "6fe510fe357350590c6ed90d96f0e2cb7521b511e53d2ab67128d9767c8ace67",
+          "assignment": "6d9c7a953cbf34ea399ea2fdb964897c4c7889b0a7f0b7206c0cfd7e3162e8e9",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0014",
+            "fixture-train-0015",
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0029",
+            "fixture-train-0030",
+            "fixture-train-0031",
+            "fixture-train-0033",
+            "fixture-train-0035",
+            "fixture-train-0037",
+            "fixture-train-0039"
+          ],
+          "compute_seconds": 0.04582853700016494,
+          "compute_service_wall_seconds": 0.04664384599982441,
+          "count": 22,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 2.1655000182363437e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0030",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0029",
+            "fixture-train-0031"
+          ],
+          "injected_compute_delay_seconds": 0.044,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 62.00079304922207,
+          "plan_id": "7ab015b703b0b2bb6888787feded9aba9cb3926ff372d17d985bb7aa416d1c00",
+          "step": 3,
+          "upload_previous_seconds": 0.0013171349996810022,
+          "version": 3,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 0.05400887599989801,
+          "_receive_seconds": 2.8286000087973662e-05,
+          "actual_compute_seconds": 0.001635596000141959,
+          "adapter_download_seconds": 0.0011726449997695454,
+          "adapter_prepare_seconds": 0.0035418329998719855,
+          "adapter_request_seconds": 0.019850773999678495,
+          "adapter_sha256": "6fe510fe357350590c6ed90d96f0e2cb7521b511e53d2ab67128d9767c8ace67",
+          "assignment": "af0b98beceec14782e842b3bd91dbc0dbad3e54b466f135f2272c82fee6a78ab",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012",
+            "fixture-train-0014",
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022",
+            "fixture-train-0024",
+            "fixture-train-0026",
+            "fixture-train-0028",
+            "fixture-train-0032",
+            "fixture-train-0034",
+            "fixture-train-0036"
+          ],
+          "compute_seconds": 0.03763559600014196,
+          "compute_service_wall_seconds": 0.03862443199977861,
+          "count": 18,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 1.856400012911763e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0024",
+            "fixture-train-0026",
+            "fixture-train-0028"
+          ],
+          "injected_compute_delay_seconds": 0.036000000000000004,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 52.19219631910336,
+          "plan_id": "7ab015b703b0b2bb6888787feded9aba9cb3926ff372d17d985bb7aa416d1c00",
+          "step": 3,
+          "upload_previous_seconds": 0.0028707560004477273,
+          "version": 3,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0005064239999228448,
+      "optimizer_seconds": 0.00026663500011636643,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 0.07941883600005895,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.3427548,
+      "aggregation_optimizer_checkpoint_seconds": 0.0044529510000757,
+      "commit_ack_unix": 1794768969.346181
+    },
+    {
+      "step": 4,
+      "version": 4,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0033",
+            "fixture-train-0035",
+            "fixture-train-0037",
+            "fixture-train-0039"
+          ],
+          "host": [
+            "fixture-train-0032",
+            "fixture-train-0034",
+            "fixture-train-0036",
+            "fixture-train-0038"
+          ]
+        },
+        "created_unix": 1794768969.343503,
+        "global_examples": [
+          "fixture-train-0032",
+          "fixture-train-0034",
+          "fixture-train-0036",
+          "fixture-train-0038",
+          "fixture-train-0033",
+          "fixture-train-0035",
+          "fixture-train-0037",
+          "fixture-train-0039"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": 0.002204222874865991,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 22,
+            "tokens_per_second_ema": 471.3915793437192
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": 0.0031152151251490068,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 18,
+            "tokens_per_second_ema": 456.8540141386114
+          }
+        },
+        "plan_id": "bb1d65aeaf40ad0739fbe6c943ddb26d4ba6f61a02097bb8a3402ecdc36e4cd1",
+        "predicted_finish_seconds": {
+          "guest": 0.048874551671635846,
+          "host": 0.044703992747742734
+        },
+        "predicted_missing_bytes": {
+          "guest": 0,
+          "host": 79
+        },
+        "predicted_previous_max_seconds": 0.057360065998321275,
+        "preview_plan_id": "bb1d65aeaf40ad0739fbe6c943ddb26d4ba6f61a02097bb8a3402ecdc36e4cd1",
+        "previous_split": {
+          "guest": 5,
+          "host": 3
+        },
+        "reason": "minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal",
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "step": 4
+      },
+      "valid_targets": 41,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 0.06945405999977083,
+          "_receive_seconds": 2.191499970649602e-05,
+          "actual_compute_seconds": 0.002164914999866596,
+          "adapter_download_seconds": 0.0008695999999872583,
+          "adapter_prepare_seconds": 0.003941071999634005,
+          "adapter_request_seconds": 0.007581286999993608,
+          "adapter_sha256": "4cae8695cef5e124553e18b2c0254bf27c5e53db4b53016eb777ed6705dbdfbb",
+          "assignment": "0b15b67f2dc3e41cf5fba98d72fcb34fee01e0531c191bf1034e8d35bb662fe9",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0014",
+            "fixture-train-0015",
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0029",
+            "fixture-train-0030",
+            "fixture-train-0031",
+            "fixture-train-0033",
+            "fixture-train-0035",
+            "fixture-train-0037",
+            "fixture-train-0039",
+            "fixture-train-0041",
+            "fixture-train-0043",
+            "fixture-train-0045",
+            "fixture-train-0046"
+          ],
+          "compute_seconds": 0.046164914999866594,
+          "compute_service_wall_seconds": 0.046942714999659074,
+          "count": 22,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 2.1333999939088244e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0033",
+            "fixture-train-0035",
+            "fixture-train-0037",
+            "fixture-train-0039"
+          ],
+          "injected_compute_delay_seconds": 0.044,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 60.64217461323119,
+          "plan_id": "bb1d65aeaf40ad0739fbe6c943ddb26d4ba6f61a02097bb8a3402ecdc36e4cd1",
+          "step": 4,
+          "upload_previous_seconds": 0.0012878449997515418,
+          "version": 4,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 0.05504587099994751,
+          "_receive_seconds": 3.534699999363511e-05,
+          "actual_compute_seconds": 0.0019631539998954395,
+          "adapter_download_seconds": 0.0010289350002494757,
+          "adapter_prepare_seconds": 0.0035369789998185297,
+          "adapter_request_seconds": 0.007451788000253146,
+          "adapter_sha256": "4cae8695cef5e124553e18b2c0254bf27c5e53db4b53016eb777ed6705dbdfbb",
+          "assignment": "668328e4dfaa09c60650c63bd92308ff38716da8217333a4e5dfb79f25f12403",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012",
+            "fixture-train-0014",
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022",
+            "fixture-train-0024",
+            "fixture-train-0026",
+            "fixture-train-0028",
+            "fixture-train-0032",
+            "fixture-train-0034",
+            "fixture-train-0036",
+            "fixture-train-0038",
+            "fixture-train-0040",
+            "fixture-train-0042",
+            "fixture-train-0044"
+          ],
+          "compute_seconds": 0.03996315399989544,
+          "compute_service_wall_seconds": 0.04090168899983837,
+          "count": 19,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 1.9593999695644015e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0032",
+            "fixture-train-0034",
+            "fixture-train-0036",
+            "fixture-train-0038"
+          ],
+          "injected_compute_delay_seconds": 0.038,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 54.66489111630478,
+          "plan_id": "bb1d65aeaf40ad0739fbe6c943ddb26d4ba6f61a02097bb8a3402ecdc36e4cd1",
+          "step": 4,
+          "upload_previous_seconds": 0.0015840119999666058,
+          "version": 4,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0008542089999536984,
+      "optimizer_seconds": 0.0004690969999501249,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 0.08218988699991314,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.4248726,
+      "aggregation_optimizer_checkpoint_seconds": 0.00706397800013292,
+      "commit_ack_unix": 1794768969.4301496
+    },
+    {
+      "step": 5,
+      "version": 5,
+      "plan": {
+        "assignments": {
+          "guest": [
+            "fixture-train-0046",
+            "fixture-train-0041",
+            "fixture-train-0043",
+            "fixture-train-0045",
+            "fixture-train-0047"
+          ],
+          "host": [
+            "fixture-train-0040",
+            "fixture-train-0042",
+            "fixture-train-0044"
+          ]
+        },
+        "created_unix": 1794768969.426619,
+        "global_examples": [
+          "fixture-train-0040",
+          "fixture-train-0042",
+          "fixture-train-0044",
+          "fixture-train-0046",
+          "fixture-train-0041",
+          "fixture-train-0043",
+          "fixture-train-0045",
+          "fixture-train-0047"
+        ],
+        "max_change_per_worker": 1,
+        "observations": {
+          "guest": {
+            "exposed_transfer_seconds_ema": 0.0021808339373023955,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 26,
+            "tokens_per_second_ema": 470.0239490056324
+          },
+          "host": {
+            "exposed_transfer_seconds_ema": 0.002864081062682544,
+            "fetch_seconds_per_file_ema": 0.0,
+            "known_cached_examples": 22,
+            "tokens_per_second_ema": 460.69125415302733
+          }
+        },
+        "plan_id": "c7674e26618405aa22983f3b619155ffd09597e16b8df5da5ff617abfb994639",
+        "predicted_finish_seconds": {
+          "guest": 0.04898695955397043,
+          "host": 0.04627710403567048
+        },
+        "predicted_missing_bytes": {
+          "guest": 81,
+          "host": 0
+        },
+        "predicted_previous_max_seconds": 0.05278905748161867,
+        "preview_plan_id": "c7674e26618405aa22983f3b619155ffd09597e16b8df5da5ff617abfb994639",
+        "previous_split": {
+          "guest": 4,
+          "host": 4
+        },
+        "reason": "minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal",
+        "split": {
+          "guest": 5,
+          "host": 3
+        },
+        "step": 5
+      },
+      "valid_targets": 42,
+      "workers": [
+        {
+          "_arrival_elapsed_seconds": 0.0694547859998238,
+          "_receive_seconds": 2.6694999633036787e-05,
+          "actual_compute_seconds": 0.002104389000123774,
+          "adapter_download_seconds": 0.0009333259999948496,
+          "adapter_prepare_seconds": 0.003901053000390675,
+          "adapter_request_seconds": 0.008219326000016736,
+          "adapter_sha256": "4bc15c9f2c129e7be1f35d9686ad2a823d0eee00b274d30df736cfbb13e4afc7",
+          "assignment": "cd762af68bbeec834b228c96ae27b7840e85921222dc69911ba03d3f458260fb",
+          "cached_ids": [
+            "fixture-train-0001",
+            "fixture-train-0003",
+            "fixture-train-0005",
+            "fixture-train-0007",
+            "fixture-train-0009",
+            "fixture-train-0011",
+            "fixture-train-0013",
+            "fixture-train-0014",
+            "fixture-train-0015",
+            "fixture-train-0017",
+            "fixture-train-0019",
+            "fixture-train-0021",
+            "fixture-train-0023",
+            "fixture-train-0025",
+            "fixture-train-0027",
+            "fixture-train-0029",
+            "fixture-train-0030",
+            "fixture-train-0031",
+            "fixture-train-0033",
+            "fixture-train-0035",
+            "fixture-train-0037",
+            "fixture-train-0039",
+            "fixture-train-0041",
+            "fixture-train-0043",
+            "fixture-train-0045",
+            "fixture-train-0046",
+            "fixture-train-0047"
+          ],
+          "compute_seconds": 0.04610438900012377,
+          "compute_service_wall_seconds": 0.04689849500027776,
+          "count": 22,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 2.0855000002484303e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0046",
+            "fixture-train-0041",
+            "fixture-train-0043",
+            "fixture-train-0045",
+            "fixture-train-0047"
+          ],
+          "injected_compute_delay_seconds": 0.044,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 60.019408289731096,
+          "plan_id": "c7674e26618405aa22983f3b619155ffd09597e16b8df5da5ff617abfb994639",
+          "step": 5,
+          "upload_previous_seconds": 0.0011640849998002523,
+          "version": 5,
+          "worker": "guest"
+        },
+        {
+          "_arrival_elapsed_seconds": 0.0577038999999786,
+          "_receive_seconds": 4.7030000132508576e-05,
+          "actual_compute_seconds": 0.00204200000007404,
+          "adapter_download_seconds": 0.0019072509999205067,
+          "adapter_prepare_seconds": 0.004154555000241089,
+          "adapter_request_seconds": 0.012805504999960249,
+          "adapter_sha256": "4bc15c9f2c129e7be1f35d9686ad2a823d0eee00b274d30df736cfbb13e4afc7",
+          "assignment": "b789658810b6b163f4c97db9e5aa72be40f7ae5bf0489111927a6bf21627f668",
+          "cached_ids": [
+            "fixture-train-0000",
+            "fixture-train-0002",
+            "fixture-train-0004",
+            "fixture-train-0006",
+            "fixture-train-0008",
+            "fixture-train-0010",
+            "fixture-train-0012",
+            "fixture-train-0014",
+            "fixture-train-0016",
+            "fixture-train-0018",
+            "fixture-train-0020",
+            "fixture-train-0022",
+            "fixture-train-0024",
+            "fixture-train-0026",
+            "fixture-train-0028",
+            "fixture-train-0032",
+            "fixture-train-0034",
+            "fixture-train-0036",
+            "fixture-train-0038",
+            "fixture-train-0040",
+            "fixture-train-0042",
+            "fixture-train-0044"
+          ],
+          "compute_seconds": 0.04204200000007404,
+          "compute_service_wall_seconds": 0.042963612000221474,
+          "count": 20,
+          "data_files_fetched": 0,
+          "data_ready_wait_seconds": 1.6212999980780296e-05,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "examples": [
+            "fixture-train-0040",
+            "fixture-train-0042",
+            "fixture-train-0044"
+          ],
+          "injected_compute_delay_seconds": 0.04,
+          "job": "5d47e8cf4fd4d4e5c1622682",
+          "loss_sum": 55.02018425596121,
+          "plan_id": "c7674e26618405aa22983f3b619155ffd09597e16b8df5da5ff617abfb994639",
+          "step": 5,
+          "upload_previous_seconds": 0.00138073300013275,
+          "version": 5,
+          "worker": "host"
+        }
+      ],
+      "aggregation_seconds": 0.0008401660002164135,
+      "optimizer_seconds": 0.0007319579999602865,
+      "gradient_bytes": 2240,
+      "adapter_bytes_per_worker": 1120,
+      "coordinator_step_seconds": 0.08273278899969227,
+      "recovered_step": false,
+      "commit_recorded_unix": 1794768969.5085442,
+      "aggregation_optimizer_checkpoint_seconds": 0.0079901039998731,
+      "commit_ack_unix": 1794768969.5143301
+    }
+  ],
+  "worker_timings": [
+    {
+      "adapter_download_seconds": 0.0010740200004875078,
+      "client_step_seconds": 0.3239034489997721,
+      "compute_seconds": 0.04451710999995703,
+      "coordinator_service_inside_rpc_seconds": 0.006917093000083696,
+      "coordinator_wait_seconds": 0.011439371999131254,
+      "data_ready_wait_seconds": 0.03511903099979463,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0014158279996081546,
+      "peer_wait_seconds": 0.21651932000077068,
+      "prefetch_overlap_seconds": 0,
+      "step": 0,
+      "upload_rpc_seconds": 0.00833292099969185,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.001319700000294688,
+      "client_step_seconds": 0.11480386500034001,
+      "compute_seconds": 0.04306805099990015,
+      "coordinator_service_inside_rpc_seconds": 0.01876223099998242,
+      "coordinator_wait_seconds": 0.0027498759995978617,
+      "data_ready_wait_seconds": 0.04193562699992981,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0015072819996930775,
+      "peer_wait_seconds": 9.451000096305506e-06,
+      "prefetch_overlap_seconds": 0,
+      "step": 0,
+      "upload_rpc_seconds": 0.0202695129996755,
+      "worker": "guest"
+    },
+    {
+      "adapter_download_seconds": 0.0012826189999941562,
+      "client_step_seconds": 0.12895818300012252,
+      "compute_seconds": 0.03200960900019709,
+      "coordinator_service_inside_rpc_seconds": 0.008944217000134813,
+      "coordinator_wait_seconds": 0.012541200000214303,
+      "data_ready_wait_seconds": 0.029530582999996113,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0014176509998833353,
+      "peer_wait_seconds": 0.03299850199982757,
+      "prefetch_overlap_seconds": 0,
+      "step": 1,
+      "upload_rpc_seconds": 0.010361868000018148,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.0010265870000694122,
+      "client_step_seconds": 0.1283793490001699,
+      "compute_seconds": 0.049537930999802485,
+      "coordinator_service_inside_rpc_seconds": 0.01429734199973609,
+      "coordinator_wait_seconds": 0.002611476999845763,
+      "data_ready_wait_seconds": 0.04748786399977689,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0011675960004140506,
+      "peer_wait_seconds": 9.011999736685539e-06,
+      "prefetch_overlap_seconds": 0,
+      "step": 1,
+      "upload_rpc_seconds": 0.015464938000150141,
+      "worker": "guest"
+    },
+    {
+      "adapter_download_seconds": 0.0010701740002332372,
+      "client_step_seconds": 0.07400715500079968,
+      "compute_seconds": 0.03728154799995173,
+      "coordinator_service_inside_rpc_seconds": 0.008438306999778433,
+      "coordinator_wait_seconds": 0.015136296000036964,
+      "data_ready_wait_seconds": 1.6053999843279598e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0028707560004477273,
+      "peer_wait_seconds": 1.2363000223558629e-05,
+      "prefetch_overlap_seconds": 0,
+      "step": 2,
+      "upload_rpc_seconds": 0.01130906300022616,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.0010157749998143117,
+      "client_step_seconds": 0.07414208699992741,
+      "compute_seconds": 0.04320928199976334,
+      "coordinator_service_inside_rpc_seconds": 0.015684303999933036,
+      "coordinator_wait_seconds": 0.002655726999819308,
+      "data_ready_wait_seconds": 1.7024000044330023e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0013171349996810022,
+      "peer_wait_seconds": 1.1582000297494233e-05,
+      "prefetch_overlap_seconds": 0,
+      "step": 2,
+      "upload_rpc_seconds": 0.017001438999614038,
+      "worker": "guest"
+    },
+    {
+      "adapter_download_seconds": 0.0011726449997695454,
+      "client_step_seconds": 0.08067188899985922,
+      "compute_seconds": 0.03763559600014196,
+      "coordinator_service_inside_rpc_seconds": 0.010392148999926576,
+      "coordinator_wait_seconds": 0.00288717400007954,
+      "data_ready_wait_seconds": 1.856400012911763e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0015840119999666058,
+      "peer_wait_seconds": 0.016590875000019878,
+      "prefetch_overlap_seconds": 0,
+      "step": 3,
+      "upload_rpc_seconds": 0.011976160999893182,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.001036232999922504,
+      "client_step_seconds": 0.080653333000555,
+      "compute_seconds": 0.04582853700016494,
+      "coordinator_service_inside_rpc_seconds": 0.01661720400034028,
+      "coordinator_wait_seconds": 0.002770615000372345,
+      "data_ready_wait_seconds": 2.1655000182363437e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0012878449997515418,
+      "peer_wait_seconds": 9.6919998213707e-06,
+      "prefetch_overlap_seconds": 0,
+      "step": 3,
+      "upload_rpc_seconds": 0.01790504900009182,
+      "worker": "guest"
+    },
+    {
+      "adapter_download_seconds": 0.0010289350002494757,
+      "client_step_seconds": 0.08278197499976159,
+      "compute_seconds": 0.03996315399989544,
+      "coordinator_service_inside_rpc_seconds": 0.006844889999683801,
+      "coordinator_wait_seconds": 0.006745078999756515,
+      "data_ready_wait_seconds": 1.9593999695644015e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.00138073300013275,
+      "peer_wait_seconds": 0.01672050200022568,
+      "prefetch_overlap_seconds": 0,
+      "step": 4,
+      "upload_rpc_seconds": 0.008225622999816551,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.0008695999999872583,
+      "client_step_seconds": 0.08420418899913784,
+      "compute_seconds": 0.046164914999866594,
+      "coordinator_service_inside_rpc_seconds": 0.020858591999967757,
+      "coordinator_wait_seconds": 0.003384946999631211,
+      "data_ready_wait_seconds": 2.1333999939088244e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0011640849998002523,
+      "peer_wait_seconds": 9.680999937700108e-06,
+      "prefetch_overlap_seconds": 0,
+      "step": 4,
+      "upload_rpc_seconds": 0.02202267699976801,
+      "worker": "guest"
+    },
+    {
+      "adapter_download_seconds": 0.0019072509999205067,
+      "client_step_seconds": 0.09028454300050726,
+      "compute_seconds": 0.04204200000007404,
+      "coordinator_service_inside_rpc_seconds": 0.005785125000329572,
+      "coordinator_wait_seconds": 0.008427324999956909,
+      "data_ready_wait_seconds": 1.6212999980780296e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.001357103999453102,
+      "peer_wait_seconds": 0.02014128700011497,
+      "prefetch_overlap_seconds": 0,
+      "step": 5,
+      "upload_rpc_seconds": 0.007142228999782674,
+      "worker": "host"
+    },
+    {
+      "adapter_download_seconds": 0.0009333259999948496,
+      "client_step_seconds": 0.08826793900061602,
+      "compute_seconds": 0.04610438900012377,
+      "coordinator_service_inside_rpc_seconds": 0.021662455000296177,
+      "coordinator_wait_seconds": 0.0023567540001749876,
+      "data_ready_wait_seconds": 2.0855000002484303e-05,
+      "data_transfer_bytes": 0,
+      "data_transfer_seconds": 0.0,
+      "gradient_upload_seconds": 0.0011459959996500402,
+      "peer_wait_seconds": 0.004101711999737745,
+      "prefetch_overlap_seconds": 0,
+      "step": 5,
+      "upload_rpc_seconds": 0.022808450999946217,
+      "worker": "guest"
+    }
+  ],
+  "fault": null
+}

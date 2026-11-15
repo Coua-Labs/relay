@@ -1,0 +1,95 @@
+{
+  "sanitization": "repeated cached ID arrays replaced by count and SHA256; no timing/sample/plan/tensor-comparison fields removed",
+  "records": [
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "full_record_sha256": "0b449ed3406fb72fca1d066ad1b24b5b79323642f2f7d2fecfca5f5fd3819255",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "published_bytes": 173017
+    },
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "full_record_sha256": "469dde584c6246cabf676564fe7a733336339de136fe0baeaf256265d3b7fcab",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "published_bytes": 174664
+    },
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-equal-p0.json",
+      "full_record_sha256": "43f0962de6daef474368673937c326b9de259e880d4754611af0a7f9cc7b1892",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b0-n32-l0-equal-p0.json",
+      "published_bytes": 170794
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p0.json",
+      "full_record_sha256": "cd6980b282066b1dfa2e4d3c54427f5a7175f1c4fcb9aeac5c82e5867197112b",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b1-n32-l0-adaptive-p0.json",
+      "published_bytes": 172931
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p1.json",
+      "full_record_sha256": "a1dc234fb0e7ce43b75d082681d271d038bad62f7c87a6dadd20f23f3950fdc3",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b1-n32-l0-adaptive-p1.json",
+      "published_bytes": 174634
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-equal-p0.json",
+      "full_record_sha256": "3f1905cf2410c4d34cc65256c3a6f3754b3c1615bbc7cf61bc3e5573336ab53c",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b1-n32-l0-equal-p0.json",
+      "published_bytes": 170803
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p0.json",
+      "full_record_sha256": "fc7b5daae4ad0aa4d2c0bdbb77dea2dd27ac83047965d7c2dabedc7786484e30",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b2-n32-l0-adaptive-p0.json",
+      "published_bytes": 173005
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p1.json",
+      "full_record_sha256": "09d00484ed28e62bb832af281c7ab8c7a1f09ca0bb03605931d18a96e7fa0ba9",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b2-n32-l0-adaptive-p1.json",
+      "published_bytes": 174615
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-equal-p0.json",
+      "full_record_sha256": "e4ea08ba811b3ea36e309f2521e6bcccbb8f2520672ddc8efc7327f7fa1bbd13",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\cpu-final-runtime\\b2-n32-l0-equal-p0.json",
+      "published_bytes": 170804
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "full_record_sha256": "b28c60ce039e574c77cff2166ef3ce64cf93b85b6a19c5846a0868d7b934962a",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "published_bytes": 59494
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "full_record_sha256": "e62b1803d3a0e94faae08ffd1ae1a6beb7c678995e118322802700f1b08bae38",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "published_bytes": 59638
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-equal-p0.json",
+      "full_record_sha256": "7e116112322f15934f34fef1a24d338bb52565dbe2c2b0e2770e5ba264cda9f9",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0-equal-p0.json",
+      "published_bytes": 59215
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-adaptive-p0.json",
+      "full_record_sha256": "454d14faf00cd865972fe0ef2c675e69b34fb54496eab143e3cb75d502503efd",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0.02-adaptive-p0.json",
+      "published_bytes": 59831
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-adaptive-p1.json",
+      "full_record_sha256": "a0b2fa1c15f0b1af2eb5546081c6b13ad4ea2633ce153935b1f25c237d393491",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0.02-adaptive-p1.json",
+      "published_bytes": 60002
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-equal-p0.json",
+      "full_record_sha256": "725bed438fc59d80b078ab83a297c69e04d0d50f7e91b467ec6b36fa7b0fa758",
+      "retained_local_path": "artifacts\\adaptive-final-raw-evidence\\qwen32-final-runtime\\b0-n32-l0.02-equal-p0.json",
+      "published_bytes": 59541
+    }
+  ]
+}

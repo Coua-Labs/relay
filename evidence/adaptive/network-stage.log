@@ -1,0 +1,12 @@
+{
+  "scope": "host staging only; independent network not tested",
+  "installed": true,
+  "backend_state": "Running",
+  "serve_configured": false,
+  "host_https_authenticated": false,
+  "worker_https_authenticated": false,
+  "owner_action": "Run HOST_NETWORK_SETUP.cmd locally to resolve the Serve HTTPS approval/timeout; enable HTTPS certificates if its local prompt requests it. Installation and sign-in are already complete.",
+  "version": "1.104.5",
+  "serve_exit_code": 124,
+  "serve_timeout_seconds": 25
+}

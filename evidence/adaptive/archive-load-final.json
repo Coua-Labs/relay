@@ -1,0 +1,9 @@
+{
+  "pass": true,
+  "cache_condition": "exact image already installed; archive validation only, not cold onboarding",
+  "seconds": 261.8605915999997,
+  "archive_bytes_read": 4011648851,
+  "image_id": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d",
+  "output": "Loaded image ID: sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d\n",
+  "exit_code": 0
+}

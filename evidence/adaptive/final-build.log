@@ -1,0 +1,36 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.adaptive
+#1 transferring dockerfile: 366B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/se315-pilot-deps:1
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 80B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 44.66kB done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/library/se315-pilot-deps:1@sha256:94e5aac25a9c756164a82da1a93df24a78764fc08d3c9c04dc4d43cdcb35ed1f
+#5 resolve docker.io/library/se315-pilot-deps:1@sha256:94e5aac25a9c756164a82da1a93df24a78764fc08d3c9c04dc4d43cdcb35ed1f 0.0s done
+#5 CACHED
+
+#6 [2/2] COPY train.py prepare.py session.py worker.py checks.py integration.py benchmark.py reference_job.py scheduling.py adaptive.py adaptive_worker.py adaptive_checks.py adaptive_experiments.py /app/
+#6 DONE 0.1s
+
+#7 exporting to image
+#7 exporting layers 0.1s done
+#7 exporting manifest sha256:de67dd3bda3f5ace5128b8a33eb0a85db16ee43201bf22cecb42c77e4c87b8b7 0.0s done
+#7 exporting config sha256:73100d4ebc8c53c8e362f0b497cb7af5dfbb9fbbfddbadc6f30b8a1aae098da5 0.0s done
+#7 exporting attestation manifest sha256:79f8647d9aff191b6b4d9d7132a0cbbd2f6a407b5e7262b6e28f08eb4528867c 0.0s done
+#7 exporting manifest list sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d
+#7 exporting manifest list sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d 0.0s done
+#7 naming to docker.io/library/se315-adaptive-final:20261115 done
+#7 unpacking to docker.io/library/se315-adaptive-final:20261115 0.0s done
+#7 DONE 0.2s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/oryab3u4zhrpzk1041jn2e011

@@ -1,5 +1,7 @@
 # P3 operator handoff — guest remains deferred
 
+**Historical baseline handoff (main, 10 November). On `feature/adaptive-scheduling`, use [ADAPTIVE_GUEST_HANDOFF.md](ADAPTIVE_GUEST_HANDOFF.md) for the current staged job and [FRIEND_README.md](FRIEND_README.md) for the friend. The baseline instructions below are preserved for rollback.**
+
 Send the friend `dist/se315-friend.zip` and its SHA-256 from `evidence/p3/friend-bundle.json`. It contains Join.cmd, Stop.cmd, Join-SE315.ps1 and the one-screen FRIEND_README.md. No repository checkout, Python installation or manual pip packages are needed on the friend PC. Send the one invite separately through your trusted private channel, only when the owner tells the implementation agent the guest is available.
 
 ## Current host

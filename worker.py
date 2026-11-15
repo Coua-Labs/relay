@@ -33,8 +33,11 @@ def result(model, rows, assignment, microbatch):
     return payload
 
 
-def run(url, cache, role, token, device, log, stop_after=None):
+def run(url, cache, role, token, device, log, stop_after=None, smoke_only=False):
     manifest, _, manifest_bytes = request(url, '/manifest', token)
+    if manifest['schema']>=2:
+        from adaptive_worker import run as adaptive_run
+        return adaptive_run(url,cache,role,token,device,log,manifest,smoke_only,manifest_bytes)
     config = manifest['training']
     cache = Path(cache)
     # Verify again inside the exact runtime before reading model/data.
@@ -89,9 +92,10 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--url', required=True)
     p.add_argument('--cache', required=True)
-    p.add_argument('--role', choices=['host', 'guest'], required=True)
+    p.add_argument('--role', required=True)
     p.add_argument('--device', default='cuda')
     p.add_argument('--log', default='/cache/worker.jsonl')
     p.add_argument('--stop-after', type=int)
+    p.add_argument('--smoke-only',action='store_true')
     a = p.parse_args()
-    run(a.url, a.cache, a.role, os.environ['PILOT_TOKEN'], a.device, a.log, a.stop_after)
+    run(a.url, a.cache, a.role, os.environ['PILOT_TOKEN'], a.device, a.log, a.stop_after,a.smoke_only)

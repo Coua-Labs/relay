@@ -1,0 +1,160 @@
+"""Durable adaptive authority; uses the pilot's CPU optimizer/checkpoint implementation."""
+import base64
+import json
+import os
+import time
+from pathlib import Path
+
+import scheduling
+import session
+import train
+
+
+class AdaptiveAuthority(session.Authority):
+    def __init__(self,directory):
+        super().__init__(directory)
+        self.workers=self.config['workers']
+        self.files={}
+        for row in self.byid.values():
+            name=session.sha(row['id'].encode())+'.json'
+            path=self.root/'examples'/name
+            blob=session.canonical(row)
+            self.files[row['id']]={'path':'examples/'+name,'sha256':session.sha(blob),'bytes':len(blob),'id':row['id']}
+        with self.db:
+            self.db.execute('CREATE TABLE IF NOT EXISTS plans(step INTEGER PRIMARY KEY,metadata BLOB)')
+            self.db.execute('CREATE TABLE IF NOT EXISTS previews(step INTEGER PRIMARY KEY,metadata BLOB)')
+            self.db.execute('CREATE TABLE IF NOT EXISTS telemetry(step INTEGER,worker TEXT,metadata BLOB,PRIMARY KEY(step,worker))')
+        self.state.setdefault('observed',{})
+        self.state.setdefault('split',{})
+        self.step_started=time.perf_counter()
+        self.recovered=bool(self.db.execute('SELECT 1 FROM plans WHERE step=?',(self.state['step'],)).fetchone())
+        with self.db:
+            self._plan(self.state['step'])
+
+    def _build(self,step):
+        rows=scheduling.global_rows(self.rows,step,self.config['global_batch'])
+        if len({r['id'] for r in rows})!=len(rows):
+            raise ValueError('global batch repeats an example; enlarge the dataset/pools')
+        plan=scheduling.choose(self.config,rows,self.state['observed'],self.files,self.state['split'])
+        plan.update(step=step,global_examples=[r['id'] for r in rows],created_unix=time.time())
+        plan['plan_id']=session.sha(session.canonical([step,plan['assignments']]))
+        return plan
+
+    def _plan(self,step,tentative=False):
+        table='previews' if tentative else 'plans'
+        row=self.db.execute('SELECT metadata FROM '+table+' WHERE step=?',(step,)).fetchone()
+        if row:
+            return json.loads(row[0])
+        plan=self._build(step)
+        preview=self.db.execute('SELECT metadata FROM previews WHERE step=?',(step,)).fetchone()
+        if preview and not tentative:
+            plan['preview_plan_id']=json.loads(preview[0])['plan_id']
+        self.db.execute('INSERT INTO '+table+' VALUES(?,?)',(step,session.canonical(plan)))
+        return plan
+
+    def manifest_for(self,role):
+        value=dict(self.manifest)
+        # Raw training shards remain host-only; guests receive only authorized example objects.
+        value['files']=[f for f in value['files'] if role in f['roles'] and not f['path'].startswith('data/')]
+        return value
+
+    def assignment(self,role):
+        if role not in self.workers:return {'waiting':True,'inactive':True,**self.status()}
+        plan=self._plan(self.state['step'])
+        ids=plan['assignments'][role]
+        adapter=train.pack(self.state['adapter'])
+        return {'job':self.manifest['job'],'step':self.state['step'],'version':self.state['version'],
+            'assignment':session.sha(session.canonical([plan['plan_id'],role,ids])),
+            'worker':role,'examples':ids,'inputs':[self.files[k] for k in ids],
+            'plan_id':plan['plan_id'],'provisional':False,
+            'adapter_sha256':session.sha(adapter),'adapter':base64.b64encode(adapter).decode()}
+
+    def next_assignment(self,role):
+        if role not in self.workers:return {'done':True}
+        if self.state['step']+1>=self.config['max_steps']:
+            return {'done':True}
+        with self.db:
+            plan=self._plan(self.state['step']+1,True)
+        ids=plan['assignments'][role]
+        return {'step':plan['step'],'plan_id':plan['plan_id'],'examples':ids,
+            'inputs':[self.files[k] for k in ids],'provisional':True}
+
+    def input_path(self,role,relative):
+        if role not in self.workers:return None
+        if self.state['step']>=self.config['max_steps']:return None
+        authorized=set(self._plan(self.state['step'])['assignments'][role])
+        preview=self.db.execute('SELECT metadata FROM previews WHERE step=?',(self.state['step']+1,)).fetchone()
+        if preview:
+            authorized.update(json.loads(preview[0])['assignments'][role])
+        for key in authorized:
+            if self.files[key]['path']==relative:
+                path=self.root/relative
+                if not path.exists():
+                    path.parent.mkdir(exist_ok=True)
+                    tmp=path.with_suffix('.tmp');tmp.write_bytes(session.canonical(self.byid[key]));os.replace(tmp,path)
+                return path
+        return None
+
+    def status(self):
+        value=super().status()
+        row=self.db.execute('SELECT metadata FROM plans WHERE step=?',(self.state['step'],)).fetchone()
+        value['plan']=json.loads(row[0]) if row and self.state['step']<self.config['max_steps'] else None
+        value['policy']=self.config['policy']
+        return value
+
+    def submit(self,role,payload,receive_seconds=0):
+        # The original receipt digest/key/schema/count/finite checks remain authoritative.
+        self.receiving_seconds=receive_seconds
+        if role not in self.workers:raise ValueError('inactive worker')
+        if self.state['step']>=self.config['max_steps'] and payload['step']>=self.state['step']:
+            raise ValueError('job complete')
+        return super().submit(role,payload,receive_seconds)
+
+    def commit(self,entries):
+        try:return self._commit(entries)
+        except Exception:
+            # A failed planner/SQL commit must not leave an advanced in-memory optimizer.
+            self.db.rollback()
+            self.state=session.deserialize(self.db.execute('SELECT blob FROM state WHERE id=1').fetchone()[0])
+            self.state.setdefault('observed',{});self.state.setdefault('split',{})
+            with train.torch.no_grad():
+                for k,p in self.p.items():p.copy_(self.state['adapter'][k]);p.grad=None
+            self.opt=train.optimizer(self.p.values(),self.config)
+            self.opt.load_state_dict(self.state['optimizer'])
+            raise
+
+    def _commit(self,entries):
+        start=time.perf_counter();step=self.state['step'];plan=self._plan(step)
+        mean=train.aggregate([(train.unpack(e[1]),e[2]) for e in entries])
+        if not all(train.torch.isfinite(v).all() for v in mean.values()):
+            raise ValueError('nonfinite global gradient')
+        aggregation=time.perf_counter()-start
+        for k,p in self.p.items():p.grad=mean[k]
+        t=time.perf_counter();self.opt.step();optimizer_seconds=time.perf_counter()-t
+        observed=json.loads(json.dumps(self.state['observed']))
+        workers=[]
+        for w,blob,count,metadata in entries:
+            item=json.loads(metadata)
+            scheduling.update(observed,w,item,plan['assignments'][w]);workers.append(item)
+        state={'step':step+1,'version':self.state['version']+1,'cursor':self.state['cursor']+self.config['global_batch']//2,
+            'adapter':{k:p.detach().clone() for k,p in self.p.items()},'optimizer':self.opt.state_dict(),
+            'observed':observed,'split':plan['split']}
+        details={'step':step,'version':self.state['version'],'plan':plan,'valid_targets':sum(e[2] for e in entries),
+            'workers':workers,'aggregation_seconds':aggregation,'optimizer_seconds':optimizer_seconds,
+            'gradient_bytes':sum(len(e[1]) for e in entries),'adapter_bytes_per_worker':len(train.pack(state['adapter'])),
+            'coordinator_step_seconds':time.perf_counter()-self.step_started,'recovered_step':self.recovered,
+            'commit_recorded_unix':time.time()}
+        old_state=self.state
+        with self.db:
+            self.db.execute('UPDATE state SET blob=? WHERE id=1',(session.serialize(state),))
+            self.db.execute('INSERT INTO commits VALUES(?,?)',(step,session.canonical(details)))
+            self.state=state
+            self._plan(step+1)  # Commit actual next plan atomically with optimizer/cursor/receipt visibility.
+            if os.environ.get('PILOT_CRASH')=='before_commit':os._exit(71)
+        self.state=state
+        if os.environ.get('PILOT_CRASH')=='after_commit':os._exit(72)
+        details['aggregation_optimizer_checkpoint_seconds']=time.perf_counter()-start
+        details['commit_ack_unix']=time.time()
+        details['coordinator_step_seconds']=time.perf_counter()-self.step_started
+        with open(self.root/'metrics.jsonl','a',encoding='utf-8') as f:f.write(json.dumps(details)+'\n')
+        self.step_started=time.perf_counter();self.recovered=False

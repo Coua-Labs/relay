@@ -1,0 +1,199 @@
+{
+    "phase":  "complete",
+    "driver":  "616.92",
+    "ready_seconds":  31.7872828,
+    "artifacts":  [
+                      {
+                          "path":  "model/LICENSE",
+                          "seconds":  0.0093934,
+                          "source":  "cache",
+                          "bytes":  11343
+                      },
+                      {
+                          "path":  "model/README.md",
+                          "seconds":  0.0035448,
+                          "source":  "cache",
+                          "bytes":  3850
+                      },
+                      {
+                          "path":  "model/config.json",
+                          "seconds":  0.0023301999999999997,
+                          "source":  "cache",
+                          "bytes":  681
+                      },
+                      {
+                          "path":  "model/generation_config.json",
+                          "seconds":  0.0024778,
+                          "source":  "cache",
+                          "bytes":  138
+                      },
+                      {
+                          "path":  "model/merges.txt",
+                          "seconds":  0.0059034,
+                          "source":  "cache",
+                          "bytes":  1671839
+                      },
+                      {
+                          "path":  "model/model.safetensors",
+                          "seconds":  2.6356126,
+                          "source":  "cache",
+                          "bytes":  988097824
+                      },
+                      {
+                          "path":  "model/tokenizer.json",
+                          "seconds":  0.0257428,
+                          "source":  "cache",
+                          "bytes":  7031645
+                      },
+                      {
+                          "path":  "model/tokenizer_config.json",
+                          "seconds":  0.0026872,
+                          "source":  "cache",
+                          "bytes":  7228
+                      },
+                      {
+                          "path":  "model/vocab.json",
+                          "seconds":  0.011781999999999999,
+                          "source":  "cache",
+                          "bytes":  2776833
+                      },
+                      {
+                          "path":  "source.json",
+                          "seconds":  0.0028363999999999998,
+                          "source":  "cache",
+                          "bytes":  1511
+                      }
+                  ],
+    "first_commit_seconds":  58.615197099999996,
+    "dynamic_preflight_input_bytes":  20788,
+    "gpu_name":  "NVIDIA GeForce RTX 5060 Ti",
+    "control_download_bytes":  451647,
+    "network_content_bytes":  {
+                                  "tokenizer":  0,
+                                  "metadata":  0,
+                                  "model":  0,
+                                  "dataset":  0,
+                                  "image":  0
+                              },
+    "role":  "host",
+    "control_upload_bytes":  12587,
+    "image_id":  "sha256:6daedc1ea027aa388a0de98372c8bfbba5d73fd6fe5ef5d1b5c64d2e8bb6ef6a",
+    "launcher_sha256":  "1d713b19489652d6ed47bfc5bba15358ce557f2a892affbedbca1564cb7d6ca8",
+    "invite_supplied_automatically":  true,
+    "wall_seconds":  139.4392058,
+    "image_load_seconds":  0,
+    "prerequisite_hands_on_seconds":  null,
+    "invite_prompt_seconds":  0,
+    "image_already_loaded":  true,
+    "static_manifest_bytes":  5011252346,
+    "probes":  [
+                   {
+                       "seconds":  0.0305135,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  35868189.489897914
+                   },
+                   {
+                       "seconds":  0.0079001,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  138537993.18995962
+                   },
+                   {
+                       "seconds":  0.0096174,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  113800403.43543993
+                   },
+                   {
+                       "seconds":  0.0069080999999999995,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  158431985.64004576
+                   },
+                   {
+                       "seconds":  0.0079357,
+                       "direction":  "download",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  137916503.900097
+                   },
+                   {
+                       "seconds":  0.0065379999999999995,
+                       "direction":  "upload",
+                       "bytes":  1094464,
+                       "payload_bytes_per_second":  167400428.26552463
+                   }
+               ],
+    "preloaded_bytes":  {
+                            "tokenizer":  0,
+                            "metadata":  0,
+                            "model":  0,
+                            "dataset":  0,
+                            "image":  0
+                        },
+    "free_vram_mib":  14519,
+    "attempt":  "20261115T182146740-b6a8d9c3",
+    "job":  "dc555c596ee7905ef8ae3d86",
+    "cache_condition":  "warm",
+    "actual_image_id":  "sha256:6daedc1ea027aa388a0de98372c8bfbba5d73fd6fe5ef5d1b5c64d2e8bb6ef6a",
+    "topology":  "one-host rehearsal; no WAN",
+    "final_status":  {
+                         "clients":  {
+                                         "guest":  {
+                                                       "cache_condition":  "partly cached",
+                                                       "driver":  "616.92",
+                                                       "error_code":  "CONNECTION_OR_PREREQUISITE_FAILED",
+                                                       "free_vram_mib":  14670,
+                                                       "gpu_name":  "NVIDIA GeForce RTX 5060 Ti",
+                                                       "image_id":  "sha256:6daedc1ea027aa388a0de98372c8bfbba5d73fd6fe5ef5d1b5c64d2e8bb6ef6a",
+                                                       "microbatch":  1,
+                                                       "observed_unix":  1794767015.5238857,
+                                                       "phase":  "complete",
+                                                       "precision":  "fp32",
+                                                       "ready_observed_unix":  1794766898.000025,
+                                                       "ready_seconds":  33.2420803,
+                                                       "static_bytes":  {
+                                                                            "dataset":  0,
+                                                                            "image":  0,
+                                                                            "metadata":  0,
+                                                                            "model":  0,
+                                                                            "tokenizer":  0
+                                                                        }
+                                                   },
+                                         "host":  {
+                                                      "cache_condition":  "warm",
+                                                      "driver":  "616.92",
+                                                      "free_vram_mib":  14519,
+                                                      "gpu_name":  "NVIDIA GeForce RTX 5060 Ti",
+                                                      "image_id":  "sha256:6daedc1ea027aa388a0de98372c8bfbba5d73fd6fe5ef5d1b5c64d2e8bb6ef6a",
+                                                      "microbatch":  1,
+                                                      "observed_unix":  1794767045.0092285,
+                                                      "phase":  "running",
+                                                      "precision":  "fp32",
+                                                      "ready_observed_unix":  1794766938.5467548,
+                                                      "ready_seconds":  31.7872828,
+                                                      "static_bytes":  {
+                                                                           "dataset":  0,
+                                                                           "image":  0,
+                                                                           "metadata":  0,
+                                                                           "model":  0,
+                                                                           "tokenizer":  0
+                                                                       }
+                                                  }
+                                     },
+                         "committed_steps":  [
+                                                 0,
+                                                 1
+                                             ],
+                         "cursor":  32,
+                         "job":  "dc555c596ee7905ef8ae3d86",
+                         "last_commit_recorded_unix":  1794767013.8439214,
+                         "pending":  [
+
+                                     ],
+                         "plan":  null,
+                         "policy":  "adaptive",
+                         "step":  2,
+                         "version":  2
+                     }
+}

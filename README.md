@@ -1,12 +1,27 @@
 # SE-315 distributed adapter pilot
 
-A host CPU process owns an optimizer and SQLite checkpoint. Two workers hold a frozen model and a trainable adapter, pull disjoint half-batches, and upload safetensors gradient **sums** plus shifted valid target counts. The host divides by the global count once and commits once. A receipt key is `(job, step, version, assignment)`; conflicting payload digests are rejected. Incomplete steps retain their version and persist receipts. Workers never own an optimizer.
+A host CPU process owns an optimizer and SQLite checkpoint. Workers hold a frozen model and a trainable adapter, pull disjoint example assignments (equal halves in the baseline), and upload safetensors gradient **sums** plus shifted valid target counts. The host divides by the global count once and commits once. A receipt key is `(job, step, version, assignment)`; conflicting payload digests are rejected. Incomplete steps retain their version and persist receipts. Workers never own an optimizer.
 
-This is a bounded two-trusted-user pilot. It has no scheduler, dynamic balancing or dashboard. SQLite is on the host local disk with `WAL` and `synchronous=FULL`; it is not on a network filesystem. Local hardware stays on Windows/Docker Desktop/WSL2. Large source files, immutable model snapshots, archives, state and independent worker caches are at `C:\sem5\Cloud\Project5\pilot\artifacts`. They are outside Git and outside the image. Code and sanitized evidence live in this directory.
+This is a bounded trusted-user pilot. The `feature/adaptive-scheduling` branch adds an optional measured-rate scheduler and one-batch input prefetch; `main` preserves the verified equal-split baseline. SQLite is on the host local disk with `WAL` and `synchronous=FULL`; it is not on a network filesystem. Local hardware stays on Windows/Docker Desktop/WSL2. Large source files, immutable model snapshots, archives, state and independent worker caches are at `C:\sem5\Cloud\Project5\pilot\artifacts`. They are outside Git and outside the image. Code and sanitized evidence live in this directory.
 
 Read `PILOT_REPORT.md` for observed outcomes and exact artifact IDs. Read `GUEST_HANDOFF.md` for the deferred owner/network action. No second-machine result is implied by local two-container runs.
 
 For the new P3 host preparation, read `P3_HOST_REPORT.md`. The friend uses `dist/se315-friend.zip`: open Join.cmd and paste one private invite. No Python/Git/pip setup is needed on the guest. `p3_host.py` provides fresh-job creation, status, resume and guest-only preload packaging; `HOST_NETWORK_SETUP.cmd` finishes owner Tailscale setup locally. The guest phase remains deferred until the owner says the second machine is available. The legacy numerical and baseline replay commands below are preserved.
+
+## Adaptive branch
+
+Read [ADAPTIVE_REPORT.md](ADAPTIVE_REPORT.md) for measured scope, limits and exact replay commands. Normal creation accepts `--policy equal|adaptive --global-batch 8|32|64 --prefetch off|on --workers host,guest`. Defaults are equal, batch 8, prefetch off. Both worker and reference use FP32/microbatch 1; only the host CPU steps AdamW. For example (proposed fresh replay):
+
+```powershell
+python p3_host.py create --name review-replay-new --steps 6 --policy adaptive --global-batch 32 --prefetch off
+python p3_host.py status --name review-replay-new
+# After local Tailscale sign-in / HTTPS approval:
+python p3_network.py --name review-replay-new
+```
+
+The private invites are under `private/p3/`. Run Join.cmd and paste one invite per worker. No training command is needed on the guest. Schema-2 workers download only current/one-tentative-assignment training objects; cached data grants no permission to train. Validation and raw host shards are inaccessible. The active worker list is fixed for a bounded job: a disconnect waits/retries its durable plan, rather than silently removing its examples.
+
+The adaptive image/archive is identified in `evidence/adaptive/image.json`; the baseline record `evidence/image.json` and archive `artifacts/worker.tar.gz` are retained. `git switch main` restores baseline launchers/source. Stop feature sessions first; use their own image and job state for resume. Do not mix schema-2 state with a baseline authority. Neither branch requires force pushes, model downloads on every join, or clearing Docker data.
 
 ## Replay numerical gates in PowerShell
 

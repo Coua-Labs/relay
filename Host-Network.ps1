@@ -1,3 +1,4 @@
+param([string]$Name = 'adaptive-final')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $ts = 'C:\Program Files\Tailscale\tailscale.exe'
@@ -16,6 +17,18 @@ if ($state.BackendState -ne 'Running') {
     Write-Host 'Complete Tailscale sign-in locally. Authentication links remain on this computer.'
     & $ts up
 }
-python p3_network.py --name staged
+python p3_network.py --name $Name
+if ($LASTEXITCODE -ne 0) {
+    $approvalLog=Join-Path $PSScriptRoot 'private\p3\tailscale-serve.log'
+    if (Test-Path -LiteralPath $approvalLog) {
+        $approval=[regex]::Match([IO.File]::ReadAllText($approvalLog),'https://login\.tailscale\.com/\S+').Value
+        if ($approval) {
+            Write-Host 'Approve Serve/HTTPS in your local browser. The approval link stays on this PC.'
+            Start-Process $approval
+            Read-Host 'After approving Serve, press Enter to verify HTTPS' | Out-Null
+            python p3_network.py --name $Name
+        }
+    }
+}
 Write-Host 'If HTTPS enablement is requested, enable HTTPS certificates in the tailnet DNS settings and reopen this shortcut.'
 Read-Host 'Press Enter to close' | Out-Null

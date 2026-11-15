@@ -6,6 +6,7 @@ import hmac
 import io
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import sqlite3
@@ -55,6 +56,7 @@ class Authority:
         self.p = {k: torch.nn.Parameter(v.clone()) for k, v in self.state['adapter'].items()}
         self.opt = train.optimizer(self.p.values(), self.config)
         self.opt.load_state_dict(self.state['optimizer'])
+        self.clients_live = {}  # Heartbeats are observability, not optimizer state.
 
     def assignment(self, role):
         n = self.config['global_batch'] // 2
@@ -76,9 +78,10 @@ class Authority:
             'last_commit_recorded_unix': json.loads(last[0])['commit_recorded_unix'] if last else None}
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='clients'").fetchone():
             result['clients'] = {r: json.loads(blob) for r, blob in self.db.execute('SELECT worker,metadata FROM clients')}
+            result['clients'].update(self.clients_live)
         return result
 
-    def submit(self, role, payload):
+    def submit(self, role, payload, receive_seconds=0):
         if payload.get('worker') != role:
             raise ValueError('worker mismatch')
         key = {k: payload[k] for k in ('job', 'step', 'version', 'assignment')}
@@ -92,7 +95,7 @@ class Authority:
                 raise ValueError('conflicting duplicate')
             entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
                                       (self.state['step'],)).fetchall()
-            if len(entries) == 2:
+            if len(entries) == len(self.config.get('workers', ['host', 'guest'])):
                 self.commit(entries)
             return dict(self.status(), duplicate=True)
         assignment = self.assignment(role)
@@ -101,6 +104,8 @@ class Authority:
         if payload['adapter_sha256'] != assignment['adapter_sha256']:
             raise ValueError('adapter digest mismatch')
         rows = [self.byid[k] for k in assignment['examples']]
+        if 'policy' in self.config and payload.get('examples') != assignment['examples']:
+            raise ValueError('example list does not match checkpointed assignment')
         if payload['count'] != train.count(rows):
             raise ValueError('shifted target count mismatch')
         gradients = train.unpack(raw)
@@ -109,12 +114,16 @@ class Authority:
         for k, v in gradients.items():
             if v.shape != self.p[k].shape or v.dtype != self.p[k].dtype or not torch.isfinite(v).all():
                 raise ValueError('invalid gradient tensor ' + k)
+        stored_metadata=dict(metadata)
+        if 'policy' in self.config:
+            stored_metadata.update(_receive_seconds=receive_seconds,
+                _arrival_elapsed_seconds=time.perf_counter()-self.step_started)
         with self.db:
             self.db.execute('INSERT INTO receipts VALUES(?,?,?,?,?,?,?)',
-                (keytext, payload_digest, key['step'], role, raw, payload['count'], canonical(metadata)))
+                (keytext, payload_digest, key['step'], role, raw, payload['count'], canonical(stored_metadata)))
         entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
                                   (self.state['step'],)).fetchall()
-        if len(entries) == 2:
+        if len(entries) == len(self.config.get('workers', ['host', 'guest'])):
             self.commit(entries)
         return dict(self.status(), duplicate=False)
 
@@ -150,7 +159,7 @@ class Authority:
             f.write(json.dumps(details) + '\n')
 
 
-def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None):
+def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None, options=None):
     root, artifacts = Path(root), Path(artifacts)
     root.mkdir(parents=True, exist_ok=False)
     # Local-only location record avoids symlink privileges and large source copies.
@@ -163,6 +172,14 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         'tf32': False, 'stochastic_operations': False}
     if optimizer_name:
         config['optimizer'] = optimizer_name
+    if options:
+        config.update(options)
+        if config['global_batch']%2 or config['global_batch']<len(config['workers']):
+            raise ValueError('global batch must be even and at least the worker count')
+        if not config['workers'] or len(set(config['workers']))!=len(config['workers']):
+            raise ValueError('active workers must be nonempty and distinct')
+        if not all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}',w) for w in config['workers']):
+            raise ValueError('unsafe worker identifier')
     pools = {role: json.loads((artifacts / f'data/{role}.json').read_text()) for role in ('host', 'guest')}
     idsets = [{r['id'] for r in pool} for pool in pools.values()]
     validation_ids = {r['id'] for r in json.loads((artifacts / 'data/validation.json').read_text())}
@@ -178,17 +195,17 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
             kind = 'dataset' if rel.startswith('data/') else 'model' if rel.startswith('model/') else 'metadata'
             if kind == 'model' and any(x in path.name for x in ('tokenizer', 'vocab', 'merges')):
                 kind = 'tokenizer'
-            roles = ['host', 'guest']
+            roles = config.get('workers', ['host', 'guest'])
             if rel.startswith('data/'):
                 roles = ['guest'] if rel == 'data/guest.json' else ['host']
             files.append({'path': rel, 'sha256': digest(path), 'bytes': path.stat().st_size,
                           'kind': kind, 'roles': roles})
     image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': digest(archive),
         'archive_bytes': Path(archive).stat().st_size, 'archive_path': 'worker.tar.gz'}
-    manifest = {'schema': 1, 'job': secrets.token_hex(12), 'image': image,
+    manifest = {'schema': 2 if options else 1, 'job': secrets.token_hex(12), 'image': image,
         'source': json.loads((artifacts / 'source.json').read_text()), 'files': files, 'training': config}
     write(root / 'manifest.json', manifest)
-    write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in ('host', 'guest')})
+    write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*config.get('workers',['host','guest'])])})
     model = train.build(config, str(artifacts / 'model'))
     adapter = train.snapshot(model)
     parameters = [torch.nn.Parameter(v) for v in adapter.values()]
@@ -206,7 +223,11 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
 
 
 def serve(root, bind, port, launcher_events=False):
-    authority = Authority(root)
+    if 'policy' in json.loads((Path(root)/'manifest.json').read_text())['training']:
+        from adaptive import AdaptiveAuthority
+        authority=AdaptiveAuthority(root)
+    else:
+        authority = Authority(root)
     secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
     if launcher_events:
         with authority.db:
@@ -234,10 +255,20 @@ def serve(root, bind, port, launcher_events=False):
                 return self.send(401, {'error': 'authentication required'})
             if launcher_events and self.path == '/probe':
                 return self.send(200, b'\0' * 1094464, binary=True)
+            if hasattr(authority,'next_assignment') and self.path=='/next':
+                with authority.lock:
+                    return self.send(200,authority.next_assignment(role))
+            if hasattr(authority,'input_path') and self.path.startswith('/examples/'):
+                with authority.lock:
+                    path=authority.input_path(role,self.path[1:])
+                if path is None:
+                    return self.send(403,{'error':'example is not in the current or one-batch tentative assignment'})
+                time.sleep(authority.config.get('data_latency_seconds',0))
+                return self.send(200,path.read_bytes(),binary=True)
             # Static transfers must not hold the optimizer/status lock on a slow WAN.
             if self.path.startswith('/artifact/'):
                 rel = self.path[len('/artifact/'):]
-                allowed = {f['path'] for f in authority.manifest['files'] if role in f['roles']}
+                allowed = {f['path'] for f in (authority.manifest_for(role) if hasattr(authority,'manifest_for') else authority.manifest)['files'] if role in f['roles']}
                 if rel == 'worker.tar.gz':
                     path = Path(authority.locations['archive'])
                 elif rel in allowed:
@@ -254,25 +285,32 @@ def serve(root, bind, port, launcher_events=False):
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # Interrupted downloads must not print the peer's private address.
                 return
+            if self.path == '/assignment':
+                queued=time.perf_counter()
+                with authority.lock:
+                    acquired=time.perf_counter()
+                    if role in authority.status()['pending']:
+                        entries=authority.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',(authority.state['step'],)).fetchall()
+                        if len(entries)==len(authority.config.get('workers',['host','guest'])):
+                            authority.commit(entries)
+                    if authority.state['step']>=authority.config['max_steps']:
+                        value={'done':True,**authority.status()}
+                    elif role in authority.status()['pending']:
+                        value={'waiting':True,**authority.status()}
+                    else:value=authority.assignment(role)
+                    if 'policy' in authority.config:
+                        value['_coordinator_queue_seconds']=acquired-queued
+                        value['_coordinator_service_seconds']=time.perf_counter()-acquired
+                return self.send(200,value)  # A slow adapter receiver must not hold the optimizer lock.
             with authority.lock:
                 if self.path == '/manifest':
+                    if hasattr(authority,'manifest_for'):
+                        return self.send(200,authority.manifest_for(role))
                     manifest = dict(authority.manifest)
                     manifest['files'] = [f for f in manifest['files'] if role in f['roles']]
                     return self.send(200, manifest)
                 if self.path == '/status':
                     return self.send(200, authority.status())
-                if self.path == '/assignment':
-                    if authority.state['step'] >= authority.config['max_steps']:
-                        return self.send(200, {'done': True, **authority.status()})
-                    # A reconnect need not regenerate an already accepted gradient payload.
-                    if role in authority.status()['pending']:
-                        entries = authority.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
-                                                       (authority.state['step'],)).fetchall()
-                        if len(entries) == 2:
-                            authority.commit(entries)
-                        else:
-                            return self.send(200, {'waiting': True, **authority.status()})
-                    return self.send(200, authority.assignment(role))
             self.send(404, {'error': 'unknown route'})
 
         def do_POST(self):
@@ -300,25 +338,45 @@ def serve(root, bind, port, launcher_events=False):
                     if value.get('phase') not in ('preflight', 'downloading', 'verifying', 'Ready', 'running', 'left', 'error', 'complete'):
                         raise ValueError('invalid client phase')
                     value['observed_unix'] = time.time()
-                    with authority.lock, authority.db:
+                    with authority.lock:
                         previous = authority.db.execute('SELECT metadata FROM clients WHERE worker=?', (role,)).fetchone()
-                        combined = json.loads(previous[0]) if previous else {}
+                        prior=authority.clients_live.get(role,json.loads(previous[0]) if previous else {})
+                        combined = dict(prior)
                         combined.update(value)
                         if value['phase'] == 'Ready':
                             combined['ready_observed_unix'] = value['observed_unix']
-                        authority.db.execute('INSERT OR REPLACE INTO clients VALUES(?,?)', (role, canonical(combined)))
+                        authority.clients_live[role]=combined
+                        if any(prior.get(k)!=v for k,v in value.items() if k!='observed_unix'):
+                            with authority.db:
+                                authority.db.execute('INSERT OR REPLACE INTO clients VALUES(?,?)', (role, canonical(combined)))
                     return self.send(200, {'observed': True})
                 except (ValueError, TypeError) as e:
                     return self.send(409, {'error': str(e)})
             if self.path != '/result':
+                if self.path=='/telemetry' and hasattr(authority,'next_assignment'):
+                    raw=json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))))
+                    if set(raw)-{'step','worker','adapter_download_seconds','gradient_upload_seconds','upload_rpc_seconds','coordinator_service_inside_rpc_seconds','coordinator_wait_seconds','data_ready_wait_seconds','peer_wait_seconds','compute_seconds','data_transfer_bytes','data_transfer_seconds','prefetch_overlap_seconds','client_step_seconds'} or raw.get('worker')!=role:
+                        return self.send(409,{'error':'telemetry schema'})
+                    # Timing receipts must not add one FULL-synchronous optimizer-DB commit
+                    # per worker and delay the next adapter. Critical receipts/state remain
+                    # in SQLite; this post-commit observability log is flushed, not fsynced.
+                    with authority.lock:
+                        with open(authority.root/'telemetry.jsonl','a',encoding='utf-8') as f:
+                            f.write(canonical(raw).decode()+'\n')
+                    return self.send(200,{'observed':True})
                 return self.send(404, {'error': 'unknown route'})
             try:
                 size = int(self.headers.get('Content-Length', 0))
                 if not 0 < size <= 32 * 1024 * 1024:
                     raise ValueError('payload size limit')
+                began=time.perf_counter()
                 payload = json.loads(self.rfile.read(size))
+                received=time.perf_counter()-began
+                began=time.perf_counter()
                 with authority.lock:
-                    result = authority.submit(role, payload)
+                    result = authority.submit(role, payload, received)
+                result['coordinator_service_seconds']=time.perf_counter()-began
+                result['server_receive_seconds']=received
                 self.send(200, result)
             except (ValueError, KeyError, RuntimeError, sqlite3.IntegrityError) as e:
                 self.send(409, {'error': str(e)})
@@ -339,6 +397,11 @@ if __name__ == '__main__':
     c.add_argument('--precision', choices=['fp32', 'fp64'], default='fp32')
     c.add_argument('--steps', type=int, default=5)
     c.add_argument('--optimizer', choices=['sgd', 'adamw'])
+    c.add_argument('--policy', choices=['equal','adaptive'])
+    c.add_argument('--global-batch',type=int,default=8)
+    c.add_argument('--workers',default='host,guest')
+    c.add_argument('--prefetch',choices=['off','on'],default='off')
+    c.add_argument('--data-latency',type=float,default=0)
     for name in ('serve', 'resume', 'status'):
         x = sub.add_parser(name)
         x.add_argument('--root', required=True)
@@ -348,7 +411,8 @@ if __name__ == '__main__':
             x.add_argument('--launcher-events', action='store_true')
     a = p.parse_args()
     if a.command == 'create':
-        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer)
+        options={'policy':a.policy,'global_batch':a.global_batch,'workers':a.workers.split(','),'prefetch':a.prefetch=='on','data_latency_seconds':a.data_latency} if a.policy else None
+        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))
     else:
