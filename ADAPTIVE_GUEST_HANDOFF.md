@@ -1,16 +1,16 @@
 # Adaptive branch: deferred two-computer join
 
-**HOST PARTIAL.** Engineering checks passed locally. Tailscale 1.104.5 is installed and signed in, but its CLI reports **Serve is not enabled on your tailnet**. No authenticated HTTPS endpoint or independent-network join has passed. The real guest is deferred. Do not treat the local two-worker rehearsal as P3.
+**HOST PREPARED.** Engineering checks passed locally. After the owner's Serve approval, private HTTPS authenticated successfully from Windows and the exact worker image. HTTPS invites are ready under ignored `private/p3/`. Independent-network reachability and the real guest remain untested/deferred; this does not complete P3.
 
 Fresh job: `artifacts/jobs/p3-adaptive-final`, CPU authority `se315-p3-authority-adaptive-final`, loopback port 8765, steps 0–5, FP32/microbatch 1, batch 8 split 4+4 with equal allocation, prefetch off. It is at version/step 0 with no receipts or GPU workers. Its full sanitized manifest is `evidence/adaptive/manifest.json`. The original batch-8 baseline remains on `main`.
 
-**One next owner command, from this directory:**
+Host network approval is complete. Optional status command, from this directory:
 
 ```powershell
-.\HOST_NETWORK_SETUP.cmd
+python p3_host.py status --name adaptive-final
 ```
 
-Approve Serve/HTTPS in the local browser it opens, then press Enter. The shortcut retries authenticated access from Windows and the exact worker image. Approval links, endpoint and invites stay under ignored `private/p3/`. If the tailnet administrator must approve it, send that person the link locally. Use private Serve, with access to this trusted friend on TCP 443. The device share and access policy must also be approved locally. [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) describes the approval flow.
+When the second physical GPU on another network is available, share this host device with that trusted owner, restrict access to TCP 443, and tell the implementation agent to begin P3. Approval links, endpoint and invites stay local under ignored `private/p3/`. No Funnel is enabled. To recheck the host endpoint later, run `python p3_network.py --name adaptive-final`. The initial Windows probe returned URLError; its repeat passed using the normal entry point without a proxy/configuration change. See `evidence/adaptive/network-after-approval*.log`.
 
 After the owner reports that the second physical GPU on another network is available, send `dist/se315-friend.zip` (current size and SHA-256 in `evidence/adaptive/friend-bundle.json`) and the guest invite through the trusted private channel. The zip contains four files and no credentials. The friend extracts it, opens **Join.cmd**, and pastes the invite. No Git, Python or pip is required. The launcher checks GPU, free space and connectivity, verifies files/image, runs a real CUDA backward, reports Ready and trains unattended. **Stop.cmd** or Ctrl+C leaves and retains caches. The one-screen prepared/fresh Windows paths and remedies are in **FRIEND_README.md**. [Docker's GPU setup](https://docs.docker.com/desktop/features/gpu/) requires Windows NVIDIA drivers and the WSL2 backend.
 

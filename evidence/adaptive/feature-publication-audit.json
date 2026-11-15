@@ -1,10 +1,10 @@
 {
   "pass": true,
-  "head_audited": "291606ef0f65dd4240644db4db6d454b813564f5",
-  "history_commits": 6,
-  "reachable_history_blobs_scanned": 207,
-  "candidate_files": 323,
-  "candidate_bytes": 6677064,
+  "head_audited": "bbaa181e9b71a5a28bb5d86a04aab139340645af",
+  "history_commits": 7,
+  "reachable_history_blobs_scanned": 375,
+  "candidate_files": 326,
+  "candidate_bytes": 6679656,
   "local_secret_values_checked_without_disclosure": 278,
   "findings": [],
   "records": [
@@ -25,18 +25,18 @@
     },
     {
       "path": "ADAPTIVE_COMMANDS.md",
-      "bytes": 9322,
-      "sha256": "b685b7ce4e6f493e3a8bde3dccf44134dc2c61c7f5ebf1f0766748f8d1800cd4"
+      "bytes": 9851,
+      "sha256": "b614ec5509d02c22e2b1452900a2f6d162175fb44c23f0a90b6fcf7930c9874a"
     },
     {
       "path": "ADAPTIVE_GUEST_HANDOFF.md",
-      "bytes": 5034,
-      "sha256": "fae8c51e792a01f04b270be59de654631125dbebdd942918b6f9df5d4c48d0a2"
+      "bytes": 5121,
+      "sha256": "a3121a3d4717d6804a4ce24c7c94c8d1942a0d2c7401e3b934c6a07840eb7113"
     },
     {
       "path": "ADAPTIVE_REPORT.md",
-      "bytes": 14703,
-      "sha256": "2c9a8f71e72ddac072f0795515463829cbab41d106a2c0b90c42f66825ae46e3"
+      "bytes": 14677,
+      "sha256": "23cc0321fc17b35400585e997b727729a29d8fa92823d821ef18bbf1374302cf"
     },
     {
       "path": "Dockerfile",
@@ -469,6 +469,11 @@
       "sha256": "f3a12d6e34fd88ed47e0c4c5c154291a0e5576159164073f20976f1670b4db8d"
     },
     {
+      "path": "evidence/adaptive/https-controls.json",
+      "bytes": 321,
+      "sha256": "28717d1394184b2fcae1cc2c197feddea82f71bd05dd139782dc83da94a76683"
+    },
+    {
       "path": "evidence/adaptive/image-export.log",
       "bytes": 421,
       "sha256": "5fe51fc89089f6692325d15f2578d5a624df2ff1c406ce65c0d34b1966f93a67"
@@ -632,6 +637,16 @@
       "path": "evidence/adaptive/manifest.json",
       "bytes": 5855,
       "sha256": "71c82a499ec74bce5742f135c3cf097c4af0b2df8602c016d976f304b687a6f1"
+    },
+    {
+      "path": "evidence/adaptive/network-after-approval-first-attempt.log",
+      "bytes": 496,
+      "sha256": "ef7a88291bbf84695deed53372c34dd9c7b5d78d42f050ddc4e85e7e449274f3"
+    },
+    {
+      "path": "evidence/adaptive/network-after-approval.log",
+      "bytes": 573,
+      "sha256": "a556636b52a86855aaafe4abc527ebf5c71a0dbc4d2aa5d3ed57b23560e3298a"
     },
     {
       "path": "evidence/adaptive/network-stage-final.log",
@@ -890,8 +905,8 @@
     },
     {
       "path": "evidence/adaptive/tailscale-stage.json",
-      "bytes": 533,
-      "sha256": "41bb33192eb47bdc75fecc58cb33a4a5cc8af87977538bc67172961908f39b4a"
+      "bytes": 482,
+      "sha256": "c1d1835cb76a37bdd129e5d6786de38a15a940a17cd24e4e462adaf638204af5"
     },
     {
       "path": "evidence/adaptive/two-host-plan.json",
@@ -1520,8 +1535,8 @@
     },
     {
       "path": "generate_adaptive_report.py",
-      "bytes": 18608,
-      "sha256": "34917bed5ae79dc36997dcc1b7b9469827fbad216887ee80d7f95343b4cba2f3"
+      "bytes": 19271,
+      "sha256": "4324a8968091c276b5c849dcf6a4e1bb59ffa23ea352f9e096a292a93e982171"
     },
     {
       "path": "guest_inventory.py",

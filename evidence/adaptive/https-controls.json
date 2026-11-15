@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "scope": "host-origin HTTPS only; independent network untested",
+  "checks": {
+    "unauthenticated_manifest": 401,
+    "guest_manifest": 200,
+    "guest_host_shard": 403,
+    "guest_validation": 403
+  },
+  "funnel_enabled": false,
+  "step": 0,
+  "version": 0,
+  "committed_steps": []
+}
