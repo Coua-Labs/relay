@@ -150,7 +150,8 @@ def main():
     if usage:
         lines += ['',f"Colab displayed {usage['account_start']:.2f} → {usage['account_end']:.2f} units, a {usage['account_debit']:.2f} account-wide debit over {usage['elapsed_hours']:.2f} h. Other account activity limits T4 attribution. Post-stop burn was {usage['post_stop_rate']:.2f}/h.", link('t4-cleanup.log')]
     if read('failure.json'):
-        lines += ['',f"The recorded stop condition is in {link('failure.json')}. Completed trials remain in the ledger."]
+        lines += ['',f"The recorded stop condition is in {link('failure.json')}. Completed trials remain in the ledger.",
+                  'To resume within the recorded budget, run python overnight_prepare.py, approve the new shortcut, then run python -u overnight.py. The runner skips completed cases and gives any interrupted case a new job ID. Next experiment is the first unfinished case in the declared priority order.']
     head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     lines += ['', 'For the instructor, run this on the experiment host with the saved traces:', '',
               '    python overnight_audit.py', '',

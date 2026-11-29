@@ -31,19 +31,19 @@ def validation():
         candidates=[r for r in distributed if r['batch']==batch and r['mode']=='fixed']
         if candidates:
             representative=max(candidates,key=lambda r:r['tps'])
-            jobs.append(representative['name'])
+            jobs.append(representative.get('job',representative['name']))
             ref=next((r for r in rows if r['batch']==batch and r['mode']=='solo' and r['block']==representative['block']),None)
             if ref:
-                jobs.append(ref['name'])
+                jobs.append(ref.get('job',ref['name']))
             adaptive=next((r for r in distributed if r['batch']==batch and r['mode']=='adaptive'
                            and r['block']==representative['block']),None)
             if adaptive:
-                jobs.append(adaptive['name'])
+                jobs.append(adaptive.get('job',adaptive['name']))
         adaptive=next((r for r in distributed if r['mode']=='adaptive'),None)
         if adaptive and not any('adaptive' in name for name in jobs):
-            jobs.append(adaptive['name'])
+            jobs.append(adaptive.get('job',adaptive['name']))
     if not jobs:
-        jobs=[rows[0]['name']] if rows else []
+        jobs=[rows[0].get('job',rows[0]['name'])] if rows else []
     if not jobs:
         return
     script=Path('overnight_validate.py').resolve()

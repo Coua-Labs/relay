@@ -1,10 +1,7 @@
 """Replay the three archived scheduler traces and a labeled controlled-delay model."""
 
-import copy
 import json
 from pathlib import Path
-import statistics
-import sys
 
 import scheduling
 

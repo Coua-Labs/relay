@@ -181,9 +181,17 @@ G.update(OUT=OUT, PRIVATE=PRIVATE, CLI=CLI, GUEST=RUNTIME, FIRST=PROBE, HOST_ROU
 BASELINE = None
 
 
+def unused_name(base):
+    n=1
+    name=base
+    while host.job(name).exists() or (OUT/name).exists():
+        n+=1
+        name=f'{base}-r{n}'
+    return name
+
+
 def case(name, batch, mode, share, warmup, measured, delay=False, block=None):
     global BASELINE
-    directory=OUT/name
     records=OUT/'completed.jsonl'
     if records.is_file():
         for line in records.read_text().splitlines():
@@ -191,6 +199,9 @@ def case(name, batch, mode, share, warmup, measured, delay=False, block=None):
             if found['name']==name:
                 return found
     budget(name,warmup+measured,share!=batch)
+    label=name
+    name=unused_name(label)
+    directory=OUT/name
     directory.mkdir()
     G['HOST_EXTRA_ENV'] = ({'PILOT_DELAY_PER_TARGET':str(PLAN['delay_per_target']), 'PILOT_SLOW_BEGIN':'6',
                             'PILOT_SLOW_END':'14','PILOT_SLOW_MULTIPLIER':str(PLAN['delay_multiplier'])}
@@ -212,7 +223,7 @@ def case(name, batch, mode, share, warmup, measured, delay=False, block=None):
     targets=sum(row['valid_targets'] for row in selection)
     elapsed=sum(row['coordinator_step_seconds'] for row in selection)
     timing=sum(row['coordinator_step_seconds'] for row in rows[1:])
-    report={'name':name,'block':block,'mode':mode,'batch':batch,'share':share,'optimizer':cfg['optimizer'],
+    report={'name':label,'job':name,'block':block,'mode':mode,'batch':batch,'share':share,'optimizer':cfg['optimizer'],
             'delay':delay,'warmup':warmup,'measured':measured,'initial_adapter_sha256':adapter,
             'adapter_bytes':rows[-1]['adapter_bytes_per_worker'],
             'gradient_bytes_per_worker':rows[-1]['gradient_bytes']//len(cfg['workers']),
@@ -255,6 +266,7 @@ def pairs(batch, share):
 
 
 def setup():
+    global PROBE
     for _ in range(160):
         address=approved_ip()
         if address:
@@ -262,6 +274,8 @@ def setup():
         time.sleep(3)
     else:
         raise RuntimeError('Temporary T4 approval was not observed. Release and repeat owner approval.')
+    PROBE=unused_name(PROBE)
+    G['FIRST']=PROBE
     (PRIVATE/'peer.txt').write_text(address)
     G['upload'](PRIVATE/'peer.txt','peer.txt')
     G['upload'](Path('evidence/adaptive/colab-wan-six/native.py'),'native.py')
