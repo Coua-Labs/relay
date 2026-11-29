@@ -1,6 +1,6 @@
 # Overnight WAN scheduler and crossover results
 
-**Verdict.** Historical scheduler replay verified. Fresh three-block results are pending.
+**Verdict.** The closest two-GPU median was 0.430× RTX-only at batch 128 (fixed). RTX-only led at every completed batch size.
 
 ## Original allocation diagnosis
 
@@ -28,6 +28,30 @@ Two warm-ups and four measured updates per split. The fastest two-worker calibra
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 32 | 32/0 | 1227.6 | 3.31 | 1.860 | — | 2.075 | — | 48.0 |
 | 32 | 31/1 | 206.0 | 19.73 | 1.849 | 0.167 | 2.063 | 18.397 | 152.4 |
+| 32 | 30/2 | 205.1 | 19.81 | 1.735 | 0.323 | 1.933 | 18.450 | 144.7 |
+| 32 | 28/4 | 201.0 | 20.22 | 1.620 | 0.660 | 1.815 | 18.791 | 146.9 |
+| 32 | 24/8 | 194.7 | 20.87 | 1.447 | 1.351 | 1.620 | 19.510 | 149.8 |
+| 32 | 16/16 | 180.9 | 22.46 | 1.016 | 2.634 | 1.142 | 20.826 | 161.3 |
+| 64 | 64/0 | 1645.5 | 4.94 | 3.335 | — | 3.717 | — | 55.2 |
+| 64 | 63/1 | 412.5 | 19.70 | 3.480 | 0.171 | 3.868 | 18.338 | 143.6 |
+| 64 | 60/4 | 402.9 | 20.17 | 3.390 | 0.645 | 3.766 | 18.763 | 146.7 |
+| 64 | 56/8 | 386.3 | 21.04 | 3.096 | 1.464 | 3.460 | 19.647 | 151.2 |
+| 64 | 48/16 | 366.6 | 22.17 | 2.652 | 2.524 | 2.959 | 20.703 | 164.4 |
+| 64 | 32/32 | 330.1 | 24.62 | 1.905 | 5.033 | 2.124 | 23.312 | 176.8 |
+| 128 | 128/0 | 1865.9 | 8.71 | 6.743 | — | 7.495 | — | 77.8 |
+| 128 | 127/1 | 803.3 | 20.24 | 6.843 | 0.210 | 7.595 | 18.651 | 145.4 |
+| 128 | 124/4 | 787.2 | 20.65 | 6.668 | 0.844 | 7.398 | 19.250 | 149.4 |
+| 128 | 112/16 | 713.5 | 22.78 | 6.048 | 2.971 | 6.703 | 21.445 | 170.4 |
+| 128 | 96/32 | 616.4 | 26.37 | 5.227 | 6.494 | 5.796 | 24.973 | 186.7 |
+| 128 | 64/64 | 514.2 | 31.61 | 3.461 | 11.675 | 3.852 | 30.275 | 214.0 |
+
+Batch 32 selected 31/1. It saved 0.011 s of RTX compute and -16.421 s end to end per step (positive is faster).
+
+Batch 64 selected 63/1. It saved -0.145 s of RTX compute and -14.764 s end to end per step (positive is faster).
+
+Batch 128 selected 127/1. It saved -0.100 s of RTX compute and -11.523 s end to end per step (positive is faster).
+
+One guest example still transferred a 1,094,464-byte adapter and a 1,094,464-byte gradient. The measured guest download plus upload took 17.07 s and its example took 0.167 s to compute. **Prediction:** under fixed transfer and linear RTX compute, perfect overlap and zero coordinator overhead would still require about 296 RTX examples per update to outrun that one-example guest branch. This is a necessary condition.
 
 ## Fresh paired throughput
 
@@ -35,13 +59,25 @@ Three warm-ups and seven measured updates per mode and block were declared befor
 
 | Batch | Mode | Final RTX/T4 per block | Targets/s per block | Median targets/s | Median wall s | Median paired / equal | Median paired / RTX |
 |---:|---|---|---|---:|---:|---:|---:|
+| 32 | solo | 32/0, 32/0, 32/0 | 1318.7, 1324.5, 1314.2 | 1318.7 | 56.6 | 7.247× | 1.000× |
+| 32 | equal | 16/16, 16/16, 16/16 | 181.9, 182.8, 181.9 | 181.9 | 249.9 | 1.000× | 0.138× |
+| 32 | fixed | 31/1, 31/1, 31/1 | 203.3, 206.7, 206.7 | 206.7 | 223.8 | 1.131× | 0.156× |
+| 32 | adaptive | 31/1, 31/1, 31/1 | 200.1, 201.6, 199.8 | 200.1 | 234.3 | 1.100× | 0.152× |
+| 64 | solo | 64/0, 64/0, 64/0 | 1647.0, 1649.9, 1648.5 | 1648.5 | 75.0 | 5.013× | 1.000× |
+| 64 | equal | 32/32, 32/32, 32/32 | 328.5, 330.7, 319.5 | 328.5 | 274.7 | 1.000× | 0.199× |
+| 64 | fixed | 63/1, 63/1, 63/1 | 413.6, 413.7, 413.8 | 413.7 | 223.2 | 1.259× | 0.251× |
+| 64 | adaptive | 63/1, 63/1, 63/1 | 391.4, 390.5, 392.7 | 391.4 | 245.7 | 1.191× | 0.238× |
+| 128 | solo | 128/0, 128/0, 128/0 | 1914.5, 1904.5, 1914.4 | 1914.4 | 110.7 | 3.702× | 1.000× |
+| 128 | equal | 64/64, 64/64, 64/64 | 515.8, 521.4, 517.1 | 517.1 | 341.0 | 1.000× | 0.270× |
+| 128 | fixed | 127/1, 127/1, 127/1 | 822.8, 823.1, 822.6 | 822.8 | 223.8 | 1.591× | 0.430× |
+| 128 | adaptive | 127/1, 127/1, 127/1 | 726.8, 726.6, 727.8 | 726.8 | 276.5 | 1.408× | 0.380× |
 
 ![Throughput plot](evidence/adaptive/overnight/throughput.png)
 
 ## Changing availability
 
-The dashed lines are a modeled controlled-rate replay. No complete measured changing-load pair was available.
-[controlled-model-replay.json](evidence/adaptive/overnight/controlled-model-replay.json)
+Real WAN controlled post-backward delay used six normal, eight delayed and six restored updates. Both began at 31/1. Whole-job wall was 695.7 s fixed and 633.2 s adaptive (1.099×).
+Adaptive RTX allocation by phase was [31, 31, 31, 31, 31, 31], [31, 31, 31, 31, 27, 23, 19, 16], and [12, 16, 20, 24, 28, 31]. All transition steps are included.
 
 ![Allocation plot](evidence/adaptive/overnight/allocation.png)
 
@@ -49,7 +85,17 @@ The dashed lines are a modeled controlled-rate replay. No complete measured chan
 
 Completed trials checked disjoint membership, matching versions, valid target counts, finite losses and one commit per step. The original six-step protocol pass and strict parity failure at atol 1e-5 and rtol 1e-4 are unchanged. Its initial / RTX final / WAN final held-out losses remain 3.073161001280537 / 3.064788870924101 / 3.0647888521509845.
 
-Fresh receipt replay and validation are pending.
+on-b128-1-fixed reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0468093279.
+
+on-b128-1-solo reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0468092303.
+
+on-b128-1-adaptive reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0468093767.
+
+These are short-run losses on the same 64 validation windows.
+[receipt-validation.json](evidence/adaptive/overnight/receipt-validation.json)
+
+Colab displayed 393.53 → 389.09 units, a 4.44 account-wide debit over 3.53 h. Other account activity limits T4 attribution. Post-stop burn was 0.00/h.
+[t4-cleanup.log](evidence/adaptive/overnight/t4-cleanup.log)
 
 For the instructor, run this on the experiment host with the saved traces:
 
@@ -57,6 +103,6 @@ For the instructor, run this on the experiment host with the saved traces:
 
 It replays all 105 decisions. Block 1 prints original 31/1 to 27/5 and revised 31/1. The saved trace and plots provide an offline demo.
 
-Branch experiment/wan-scheduler-crossover, source snapshot 57a6a178b64babe2534310a0802b0931199f737f. The detached run used python -u overnight.py. Run python overnight_report.py to regenerate this report from finished records.
+Branch experiment/wan-scheduler-crossover, source snapshot 941936f9476030f94927dd28aa29ce7a950ab7cb. The detached run used python -u overnight.py. Run python overnight_report.py to regenerate this report from finished records.
 
 [plan.json](evidence/adaptive/overnight/plan.json) · [local trial ledger](evidence/adaptive/overnight/completed.jsonl) · [guest HTTPS proof](evidence/adaptive/overnight/t4-https.log) · [runner](overnight.py)

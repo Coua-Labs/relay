@@ -1,0 +1,298 @@
+[
+  {
+    "job": "on-b128-1-fixed",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 6,
+        "version": 6,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 7,
+        "version": 7,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 8,
+        "version": 8,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 9,
+        "version": 9,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.046809327883983,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "on-b128-1-solo",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 6,
+        "version": 6,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 7,
+        "version": 7,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 8,
+        "version": 8,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      },
+      {
+        "step": 9,
+        "version": 9,
+        "valid_targets": 16256,
+        "split": {
+          "host": 128
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.0468092302637775,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "on-b128-1-adaptive",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 64,
+          "host": 64
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 64,
+          "host": 64
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 64,
+          "host": 64
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 48,
+          "host": 80
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 32,
+          "host": 96
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 16,
+          "host": 112
+        }
+      },
+      {
+        "step": 6,
+        "version": 6,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 7,
+        "version": 7,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 8,
+        "version": 8,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      },
+      {
+        "step": 9,
+        "version": 9,
+        "valid_targets": 16256,
+        "split": {
+          "guest": 1,
+          "host": 127
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.0468093766940862,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  }
+]
