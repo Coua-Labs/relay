@@ -1,5 +1,6 @@
 """Bounded integer split search; no optimizer or model logic lives here."""
 import math
+import statistics
 
 
 def global_rows(pools, step, batch):
@@ -33,10 +34,16 @@ def allocation(rows, workers, counts):
 def choose(config, rows, observed, files, previous=None):
     workers=config['workers']; batch=len(rows)
     equal=tuple(batch//len(workers)+(i < batch%len(workers)) for i in range(len(workers)))
-    old=tuple(previous.get(w, equal[i]) for i,w in enumerate(workers)) if previous else equal
+    initial=tuple(config.get('initial_split', {}).get(w, equal[i]) for i,w in enumerate(workers))
+    fixed=tuple(config['fixed_split'][w] for w in workers) if 'fixed_split' in config else equal
+    if any(min(s) <= 0 or sum(s) != batch for s in (initial, fixed)):
+        raise ValueError('allocation must cover the global batch and keep each active worker nonempty')
+    old=tuple(previous.get(w, initial[i]) for i,w in enumerate(workers)) if previous else initial
     limit=max(1,math.ceil(batch/8))
     known=all(observed.get(w,{}).get('tokens_per_second',0)>0 for w in workers)
-    search = compositions(batch,len(workers)) if config['policy']=='adaptive' and known else [equal]
+    if config.get('robust_scheduler'):
+        known=known and all(len(observed[w]['transfer_samples']) >= 3 for w in workers)
+    search = compositions(batch,len(workers)) if config['policy']=='adaptive' and known else [initial if config['policy']=='adaptive' else fixed]
     best=None;old_finish=None
     for counts in search:
         if any(abs(a-b)>limit for a,b in zip(counts,old)) and config['policy']=='adaptive' and known:
@@ -71,18 +78,30 @@ def choose(config, rows, observed, files, previous=None):
             'exposed_transfer_seconds_ema':observed.get(w,{}).get('transfer_seconds'),
             'fetch_seconds_per_file_ema':observed.get(w,{}).get('fetch_seconds_per_file'),
             'known_cached_examples':len(observed.get(w,{}).get('cached_ids',[]))} for w in workers},
-        'reason':'equal policy' if config['policy']=='equal' else 'equal bootstrap: rates unknown' if not known else 'minimize slowest predicted finish with EMA rates, exposed transfers, cache misses, bounded changes and no single-step reversal across equal'}
+        'reason':('explicit fixed split' if 'fixed_split' in config else 'equal policy')
+        if config['policy']=='equal' else 'bootstrap allocation: rates warming' if not known
+        else 'minimize slowest predicted finish with measured rates, transfers, cache misses and bounded changes'}
 
 
-def update(observed, worker, metadata, current_ids):
+def update(observed, worker, metadata, current_ids, *, robust=False):
     before=observed.get(worker,{})
     seconds=max(metadata.get('compute_service_wall_seconds',metadata['compute_seconds']),1e-9)
     rate=metadata['count']/seconds
     transfer=metadata.get('adapter_download_seconds',0)+metadata.get('upload_previous_seconds',metadata.get('_receive_seconds',0))
+    if robust:
+        seconds=max(metadata['actual_compute_seconds']+metadata.get('injected_compute_delay_seconds',0),1e-9)
+        rate=metadata['count']/seconds
+        # Pair this assignment RPC with its own upload ingress. A short median resists
+        # isolated stalled RPCs, while sustained changes still enter the finish model.
+        transfer=metadata.get('adapter_download_seconds',0)+metadata.get('_receive_seconds',0)
+        samples=(*before.get('transfer_samples',[]),transfer)[-5:]
+        transfer=statistics.median(samples)
     fetched=metadata.get('data_files_fetched',0)
     fetch=metadata.get('data_transfer_seconds',0)/fetched if fetched else before.get('fetch_seconds_per_file',0)
     alpha=.5
     observed[worker]={'tokens_per_second':alpha*rate+(1-alpha)*before.get('tokens_per_second',rate),
-        'transfer_seconds':alpha*transfer+(1-alpha)*before.get('transfer_seconds',transfer),
+        'transfer_seconds':transfer if robust else alpha*transfer+(1-alpha)*before.get('transfer_seconds',transfer),
         'fetch_seconds_per_file':alpha*fetch+(1-alpha)*before.get('fetch_seconds_per_file',fetch),
         'cached_ids':sorted(set(before.get('cached_ids',[]))|set(metadata.get('cached_ids',[]))|set(current_ids))}
+    if robust:
+        observed[worker]['transfer_samples']=samples

@@ -1,0 +1,464 @@
+{
+  "scope": "Synthetic planning replay with trace-informed service rates; no measured speedup",
+  "phase_lengths": [
+    6,
+    8,
+    12
+  ],
+  "host_targets_per_second": [
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150,
+    2150
+  ],
+  "results": {
+    "fixed": {
+      "predicted_seconds": 579.1587795765877,
+      "trace": [
+        {
+          "step": 0,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 3,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 4,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 5,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 6,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 7,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 8,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 9,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 10,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 11,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 12,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 13,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 14,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 15,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 16,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 17,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 18,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 19,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 20,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 21,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 22,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 23,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 24,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 25,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        }
+      ]
+    },
+    "adaptive": {
+      "predicted_seconds": 552.3986301369863,
+      "trace": [
+        {
+          "step": 0,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 3,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 4,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 5,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 6,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 7,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 8,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 9,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 35.89090909090909
+        },
+        {
+          "step": 10,
+          "split": {
+            "host": 30,
+            "guest": 2
+          },
+          "predicted_step_seconds": 34.736363636363635
+        },
+        {
+          "step": 11,
+          "split": {
+            "host": 26,
+            "guest": 6
+          },
+          "predicted_step_seconds": 30.118181818181817
+        },
+        {
+          "step": 12,
+          "split": {
+            "host": 22,
+            "guest": 10
+          },
+          "predicted_step_seconds": 25.499999999999996
+        },
+        {
+          "step": 13,
+          "split": {
+            "host": 18,
+            "guest": 14
+          },
+          "predicted_step_seconds": 20.88181818181818
+        },
+        {
+          "step": 14,
+          "split": {
+            "host": 17,
+            "guest": 15
+          },
+          "predicted_step_seconds": 18.65958904109589
+        },
+        {
+          "step": 15,
+          "split": {
+            "host": 21,
+            "guest": 11
+          },
+          "predicted_step_seconds": 17.963698630136985
+        },
+        {
+          "step": 16,
+          "split": {
+            "host": 25,
+            "guest": 7
+          },
+          "predicted_step_seconds": 17.267808219178082
+        },
+        {
+          "step": 17,
+          "split": {
+            "host": 29,
+            "guest": 3
+          },
+          "predicted_step_seconds": 16.571917808219176
+        },
+        {
+          "step": 18,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 19,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 20,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 21,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 22,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 23,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 24,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        },
+        {
+          "step": 25,
+          "split": {
+            "host": 31,
+            "guest": 1
+          },
+          "predicted_step_seconds": 16.223972602739725
+        }
+      ]
+    }
+  }
+}

@@ -135,7 +135,7 @@ class AdaptiveAuthority(session.Authority):
         workers=[]
         for w,blob,count,metadata in entries:
             item=json.loads(metadata)
-            scheduling.update(observed,w,item,plan['assignments'][w]);workers.append(item)
+            scheduling.update(observed,w,item,plan['assignments'][w],robust=self.config.get('robust_scheduler',False));workers.append(item)
         state={'step':step+1,'version':self.state['version']+1,'cursor':self.state['cursor']+self.config['global_batch']//2,
             'adapter':{k:p.detach().clone() for k,p in self.p.items()},'optimizer':self.opt.state_dict(),
             'observed':observed,'split':plan['split']}
