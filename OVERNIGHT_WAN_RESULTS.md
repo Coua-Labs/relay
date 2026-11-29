@@ -14,11 +14,19 @@ All 105 historical assignments replayed exactly. Host and guest worker logs agre
 
 In block 1, the controller interpreted a 67.82 s RTX assignment-request residual as transfer service. Its EMA reached 38.27 s for RTX versus 19.95 s for T4 despite estimated compute rates of 1,967 versus 716 valid targets/s. It moved 31/1 to 27/5 because its model reduced the predicted slowest finish from 40.27 s to 40.01 s. The revised replay kept 31/1.
 
+The first measured splits after warm-up were 27/5, 16/16, and 16/16 across the three historical blocks. The audit records both the state that selected those splits and the subsequent uneven decisions.
+
 The original compute-service clock includes adapter installation, synchronized backward, result serialization and deliberate delay. Barrier polling is tracked separately after submission. The accepted assignment RPC excludes queue and service time measured inside the handler. Its residual can include delays outside the handler. The traces show receipt order and worker-local durations, but do not establish overlapping CUDA intervals or the precise cause of the 68 s spikes. The legacy transfer estimator also combined the current download with the prior upload. The revised opt-in policy pairs current assignment with current ingress, uses a five-sample median and a three-sample bootstrap, and bases compute on synchronized gradient time plus deliberate delay. An isolated 68 s spike now passes the focused regression. Sustained latency still enters the estimate.
 
 The earlier 2,252.65 targets/s measured in-process model work and CPU AdamW. The WAN-suite RTX-only result of 1,221.47 included assignment and receipt handling, serialization, durable commits and its worker route. GPU compute was similar, about 1.75 s in the WAN suite versus a 1.78 s earlier in-process update. Overnight ratios use only contemporaneous same-path baselines.
 
 [105-step replay and timing evidence](evidence/adaptive/overnight/historical-replay.json)
+
+The RTX request residuals exceeded the coordinator's full current-step time to result receipt in all three worked decisions. An assignment must finish before its result can arrive, so at least 10.1, 19.7, 11.4 seconds respectively lay before the current commit interval. This uses elapsed durations and causal ordering without aligning machine clocks.
+
+The timing diagnostic also compares the unchanged equal split at warm batch 32. RTX assignment p95 was 69.61 s through the earlier Windows-published port (39 of 90 samples over 1 s) and 4.1 ms over the overnight Docker bridge (0 of 21 over 1 s). This before/after comparison identifies a path where the spikes did not recur. It does not identify the underlying subsystem or exact GPU overlap.
+
+[Elapsed-clock diagnostic](evidence/adaptive/overnight/timing-diagnostic.json)
 
 ## Fixed calibration
 
@@ -53,9 +61,13 @@ Batch 128 selected 127/1. It saved -0.100 s of RTX compute and -11.523 s end to 
 
 One guest example still transferred a 1,094,464-byte adapter and a 1,094,464-byte gradient. The measured guest download plus upload took 17.07 s and its example took 0.167 s to compute. **Prediction:** under fixed transfer and linear RTX compute, perfect overlap and zero coordinator overhead would still require about 296 RTX examples per update to outrun that one-example guest branch. This is a necessary condition.
 
+**Network prediction for batch 128:** the solo update took 8.49 s. After reserving 0.21 s for one T4 example, an optimistic guest exchange budget is 8.28 s, versus 17.17 s observed. This requires at least 2.07× faster application exchange before extra coordinator work.
+
 ## Fresh paired throughput
 
 Three warm-ups and seven measured updates per mode and block were declared before running. Global batches, initialization and prefetch-off warm-cache state match within a batch size. RTX used the same Docker bridge path in all overnight modes. T4 used private HTTPS. Whole-job wall includes startup, warm-up and log retrieval. Calibration costs are above.
+
+Cold onboarding is separate. The earlier Colab smoke fetched 999,602,892 bytes of pinned model, tokenizer and metadata from the host over private HTTPS. Overnight used the same pinned files, verified in a preloaded cache, and placed only the benchmark’s training examples in the guest cache before timing. Each completed trial recorded zero training-object misses. No cold WAN time is included in the tables.
 
 | Batch | Mode | Final RTX/T4 per block | Targets/s per block | Median targets/s | Median wall s | Median paired / equal | Median paired / RTX |
 |---:|---|---|---|---:|---:|---:|---:|
@@ -78,6 +90,7 @@ Three warm-ups and seven measured updates per mode and block were declared befor
 
 Real WAN controlled post-backward delay used six normal, eight delayed and six restored updates. Both began at 31/1. Whole-job wall was 695.7 s fixed and 633.2 s adaptive (1.099×).
 Adaptive RTX allocation by phase was [31, 31, 31, 31, 31, 31], [31, 31, 31, 31, 27, 23, 19, 16], and [12, 16, 20, 24, 28, 31]. All transition steps are included.
+Adaptive RTX service rate was 1697 → 76 → 1614 valid targets/s including the injected delay. The first shift came at zero-based step 10 after four delayed commits. It first shifted work back at step 15 after one restored commit, and returned to 31/1 at step 19. This is one fixed/adaptive pair.
 
 ![Allocation plot](evidence/adaptive/overnight/allocation.png)
 
@@ -91,6 +104,12 @@ on-b128-1-solo reproduced its CPU AdamW checkpoint bit for bit. RTX held-out los
 
 on-b128-1-adaptive reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0468093767.
 
+on-b128-1-equal reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0468093166.
+
+on-delay-fixed reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0245129968.
+
+on-delay-adaptive reproduced its CPU AdamW checkpoint bit for bit. RTX held-out loss over 8,128 targets was 3.0731610013 → 3.0245130982.
+
 These are short-run losses on the same 64 validation windows.
 [receipt-validation.json](evidence/adaptive/overnight/receipt-validation.json)
 
@@ -103,6 +122,8 @@ For the instructor, run this on the experiment host with the saved traces:
 
 It replays all 105 decisions. Block 1 prints original 31/1 to 27/5 and revised 31/1. The saved trace and plots provide an offline demo.
 
-Branch experiment/wan-scheduler-crossover, source snapshot 941936f9476030f94927dd28aa29ce7a950ab7cb. The detached run used python -u overnight.py. Run python overnight_report.py to regenerate this report from finished records.
+On a checkout without the original host logs or model, open the linked historical-replay JSON and inspect worked_transition for each block. The two PNGs and completed trial ledger are already included in the branch.
+
+Branch experiment/wan-scheduler-crossover, source snapshot 5210a3381832a867f37922c95886efb1243f1acf. The detached run used python -u overnight.py. Run python overnight_report.py to regenerate this report from finished records.
 
 [plan.json](evidence/adaptive/overnight/plan.json) · [local trial ledger](evidence/adaptive/overnight/completed.jsonl) · [guest HTTPS proof](evidence/adaptive/overnight/t4-https.log) · [runner](overnight.py)

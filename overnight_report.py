@@ -36,7 +36,7 @@ def plots(headline, dynamic):
             x,y=zip(*pts)
             ax.plot(x,y,'o-',label=labels[mode],color=palette[mode])
     ax.set(title='Warm Qwen LoRA throughput | three completed blocks per point',
-           xlabel='Global batch (microbatch 1)',ylabel='Valid targets per second',xticks=[32,64,128])
+           xlabel='Global batch (microbatch 1)',ylabel='Valid targets per second',xticks=[32,64,128],ylim=(0,None))
     if headline:
         ax.legend()
     else:
@@ -54,6 +54,8 @@ def plots(headline, dynamic):
                 linestyle='-' if measured else '--',color=palette[mode])
     ax.set(title='Changing availability | '+('measured WAN controlled delay' if measured else 'modeled replay'),
            xlabel='Update',ylabel='RTX examples (T4 gets the remainder)',ylim=(0,33))
+    if measured:
+        ax.set_xticks(range(0,20,2))
     ax.legend()
     ax.grid(axis='y',alpha=.25)
     fig.savefig(OUT/'allocation.png',dpi=170)
@@ -62,6 +64,7 @@ def plots(headline, dynamic):
 
 def main():
     audit=read('historical-replay.json')
+    diagnostic=read('timing-diagnostic.json')
     ledger=OUT/'completed.jsonl'
     trials=[json.loads(r) for r in ledger.read_bytes().splitlines()] if ledger.exists() else []
     dynamic={r['mode']:r for r in trials if r['delay']}
@@ -94,10 +97,18 @@ def main():
         w=block['worked_transition']; h=w['measured']['host']; ema=w['original_ema']
         lines.append(f"| {block['block']}, {w['observed_step']} | {split(w['old_split'])} | {h['adapter_download_seconds']:.2f} s | {ema['host']['exposed_transfer_seconds_ema']:.2f} / {ema['guest']['exposed_transfer_seconds_ema']:.2f} s | {split(w['next_split'])} | {split(w['robust_counterfactual_split'])} |")
     lines += ['', 'In block 1, the controller interpreted a 67.82 s RTX assignment-request residual as transfer service. Its EMA reached 38.27 s for RTX versus 19.95 s for T4 despite estimated compute rates of 1,967 versus 716 valid targets/s. It moved 31/1 to 27/5 because its model reduced the predicted slowest finish from 40.27 s to 40.01 s. The revised replay kept 31/1.',
+              '', 'The first measured splits after warm-up were 27/5, 16/16, and 16/16 across the three historical blocks. The audit records both the state that selected those splits and the subsequent uneven decisions.',
               '', 'The original compute-service clock includes adapter installation, synchronized backward, result serialization and deliberate delay. Barrier polling is tracked separately after submission. The accepted assignment RPC excludes queue and service time measured inside the handler. Its residual can include delays outside the handler. The traces show receipt order and worker-local durations, but do not establish overlapping CUDA intervals or the precise cause of the 68 s spikes. The legacy transfer estimator also combined the current download with the prior upload. The revised opt-in policy pairs current assignment with current ingress, uses a five-sample median and a three-sample bootstrap, and bases compute on synchronized gradient time plus deliberate delay. An isolated 68 s spike now passes the focused regression. Sustained latency still enters the estimate.',
               '', 'The earlier 2,252.65 targets/s measured in-process model work and CPU AdamW. The WAN-suite RTX-only result of 1,221.47 included assignment and receipt handling, serialization, durable commits and its worker route. GPU compute was similar, about 1.75 s in the WAN suite versus a 1.78 s earlier in-process update. Overnight ratios use only contemporaneous same-path baselines.',
-              '',link('historical-replay.json','105-step replay and timing evidence'),'',
-              '## Fixed calibration','',
+              '',link('historical-replay.json','105-step replay and timing evidence'),'']
+    if diagnostic:
+        bounds=', '.join(f"{r['minimum_seconds_outside_current_commit_interval']:.1f}" for r in diagnostic['historical_causal_bounds'])
+        previous=diagnostic['historical_windows_published_port_rtx_assignment']
+        local=diagnostic['overnight_docker_bridge_rtx_assignment']
+        lines+= [f"The RTX request residuals exceeded the coordinator's full current-step time to result receipt in all three worked decisions. An assignment must finish before its result can arrive, so at least {bounds} seconds respectively lay before the current commit interval. This uses elapsed durations and causal ordering without aligning machine clocks.",
+                 '', f"The timing diagnostic also compares the unchanged equal split at warm batch 32. RTX assignment p95 was {previous['p95']:.2f} s through the earlier Windows-published port ({previous['over_one_second']} of {previous['samples']} samples over 1 s) and {local['p95']*1000:.1f} ms over the overnight Docker bridge ({local['over_one_second']} of {local['samples']} over 1 s). This before/after comparison identifies a path where the spikes did not recur. It does not identify the underlying subsystem or exact GPU overlap.",
+                 '',link('timing-diagnostic.json','Elapsed-clock diagnostic'),'']
+    lines += ['## Fixed calibration','',
               'Two warm-ups and four measured updates per split. The fastest two-worker calibration is selected, with ties favoring more RTX work. Receipt offsets use the coordinator clock and include data sent before the receipt. They are not raw cross-machine timestamp differences.','',
               '| Batch | RTX/T4 | Targets/s | s/update | RTX compute s | T4 compute s | RTX receipt s | T4 receipt s | Whole job s |',
               '|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
@@ -123,8 +134,12 @@ def main():
         transfer=t['adapter_download_seconds']+t['gradient_upload_seconds']
         minimum=(transfer+t['actual_compute_seconds'])/(solo['worker_median']['host']['actual_compute_seconds']/32)
         lines+=['',f"One guest example still transferred a {tiny['adapter_bytes']:,}-byte adapter and a {tiny['gradient_bytes_per_worker']:,}-byte gradient. The measured guest download plus upload took {transfer:.2f} s and its example took {t['actual_compute_seconds']:.3f} s to compute. **Prediction:** under fixed transfer and linear RTX compute, perfect overlap and zero coordinator overhead would still require about {minimum:.0f} RTX examples per update to outrun that one-example guest branch. This is a necessary condition."]
+    if diagnostic:
+        b=diagnostic['batch_128']
+        lines+=['',f"**Network prediction for batch 128:** the solo update took {b['solo_step_seconds']:.2f} s. After reserving {b['observed_guest_compute_seconds']:.2f} s for one T4 example, an optimistic guest exchange budget is {b['optimistic_max_guest_exchange_seconds']:.2f} s, versus {b['observed_guest_exchange_seconds']:.2f} s observed. This requires at least {b['optimistic_exchange_speedup_required']:.2f}× faster application exchange before extra coordinator work."]
     lines += ['', '## Fresh paired throughput','',
               'Three warm-ups and seven measured updates per mode and block were declared before running. Global batches, initialization and prefetch-off warm-cache state match within a batch size. RTX used the same Docker bridge path in all overnight modes. T4 used private HTTPS. Whole-job wall includes startup, warm-up and log retrieval. Calibration costs are above.','',
+              'Cold onboarding is separate. The earlier Colab smoke fetched 999,602,892 bytes of pinned model, tokenizer and metadata from the host over private HTTPS. Overnight used the same pinned files, verified in a preloaded cache, and placed only the benchmark’s training examples in the guest cache before timing. Each completed trial recorded zero training-object misses. No cold WAN time is included in the tables.','',
               '| Batch | Mode | Final RTX/T4 per block | Targets/s per block | Median targets/s | Median wall s | Median paired / equal | Median paired / RTX |',
               '|---:|---|---|---|---:|---:|---:|---:|']
     for b,rows in headline.items():
@@ -135,6 +150,9 @@ def main():
         f,a=(dynamic[k] for k in ('fixed','adaptive'))
         lines += [f"Real WAN controlled post-backward delay used six normal, eight delayed and six restored updates. Both began at {split(f['splits'][0])}. Whole-job wall was {f['whole_job_wall_seconds']:.1f} s fixed and {a['whole_job_wall_seconds']:.1f} s adaptive ({f['whole_job_wall_seconds']/a['whole_job_wall_seconds']:.3f}×).",
                   f"Adaptive RTX allocation by phase was {[x['host'] for x in a['splits'][:6]]}, {[x['host'] for x in a['splits'][6:14]]}, and {[x['host'] for x in a['splits'][14:]]}. All transition steps are included."]
+        if diagnostic:
+            rate=diagnostic['delay_adaptive']['completed_rtx_targets_per_service_second']
+            lines+= [f"Adaptive RTX service rate was {rate[0]:.0f} → {rate[1]:.0f} → {rate[2]:.0f} valid targets/s including the injected delay. The first shift came at zero-based step 10 after four delayed commits. It first shifted work back at step 15 after one restored commit, and returned to 31/1 at step 19. This is one fixed/adaptive pair."]
     else:
         lines += ['The dashed lines are a modeled controlled-rate replay. No complete measured changing-load pair was available.',link('controlled-model-replay.json')]
     lines += ['',f'![Allocation plot]({OUT.as_posix()}/allocation.png)','', '## Correctness, budget and demo','',
@@ -156,6 +174,7 @@ def main():
     lines += ['', 'For the instructor, run this on the experiment host with the saved traces:', '',
               '    python overnight_audit.py', '',
               'It replays all 105 decisions. Block 1 prints original 31/1 to 27/5 and revised 31/1. The saved trace and plots provide an offline demo.',
+              '', 'On a checkout without the original host logs or model, open the linked historical-replay JSON and inspect worked_transition for each block. The two PNGs and completed trial ledger are already included in the branch.',
               '', f"Branch experiment/wan-scheduler-crossover, source snapshot {head}. The detached run used python -u overnight.py. Run python overnight_report.py to regenerate this report from finished records.",
               '', f"{link('plan.json')} · {link('completed.jsonl','local trial ledger')} · {link('t4-https.log','guest HTTPS proof')} · [runner](overnight.py)",'']
     Path('OVERNIGHT_WAN_RESULTS.md').write_text('\n'.join(lines),encoding='utf-8')
