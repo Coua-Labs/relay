@@ -1,0 +1,332 @@
+[
+  {
+    "job": "fs-b2-1024-0",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 130048,
+        "split": {
+          "host": 1024
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.0561161566907025,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "fs-b2-1024-168",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.056116288102518,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "fs-final-fixed-1024-168",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 6,
+        "version": 6,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 7,
+        "version": 7,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 8,
+        "version": 8,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 9,
+        "version": 9,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.0426292869988387,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "fs-final-adaptive-1024",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 512,
+          "host": 512
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 512,
+          "host": 512
+        }
+      },
+      {
+        "step": 2,
+        "version": 2,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 512,
+          "host": 512
+        }
+      },
+      {
+        "step": 3,
+        "version": 3,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 384,
+          "host": 640
+        }
+      },
+      {
+        "step": 4,
+        "version": 4,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 256,
+          "host": 768
+        }
+      },
+      {
+        "step": 5,
+        "version": 5,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 172,
+          "host": 852
+        }
+      },
+      {
+        "step": 6,
+        "version": 6,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 170,
+          "host": 854
+        }
+      },
+      {
+        "step": 7,
+        "version": 7,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 8,
+        "version": 8,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 168,
+          "host": 856
+        }
+      },
+      {
+        "step": 9,
+        "version": 9,
+        "valid_targets": 130048,
+        "split": {
+          "guest": 167,
+          "host": 857
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.042629478484627,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  }
+]

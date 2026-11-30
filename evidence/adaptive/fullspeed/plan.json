@@ -1,0 +1,32 @@
+{
+  "candidates_guest_examples": {
+    "256": [
+      0,
+      1,
+      16
+    ],
+    "512": [
+      0,
+      24,
+      48,
+      72
+    ],
+    "1024": [
+      0,
+      96,
+      168,
+      224
+    ]
+  },
+  "calibration": [
+    1,
+    2
+  ],
+  "confirmation": [
+    2,
+    4
+  ],
+  "selection": "Highest calibrated same-batch warm speedup, confirm three fresh paired blocks",
+  "adaptive_condition": "Run only if fixed wins warm in all three fresh pairs. Record search updates.",
+  "primary": "full-speed RTX, no contention and no injected delay"
+}

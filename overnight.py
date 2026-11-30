@@ -95,7 +95,7 @@ def enforce_deadline():
         raise RuntimeError('Stopped at the overnight elapsed-time or burn-rate limit')
 
 
-def fresh(name, batch, steps, n_host, mode, start=None):
+def fresh(name, batch, steps, n_host, mode, start=None, trace_coordinator=False):
     root = host.job(name)
     root.mkdir()
     source = host.job('adaptive-final')
@@ -106,6 +106,8 @@ def fresh(name, batch, steps, n_host, mode, start=None):
     workers = ['host'] if n_host == batch else ['host', 'guest']
     cfg.update(global_batch=batch, max_steps=steps, policy='adaptive' if mode=='adaptive' else 'equal',
                workers=workers, prefetch=False)
+    if trace_coordinator:
+        cfg['trace_coordinator'] = True
     if mode == 'adaptive':
         cfg['robust_scheduler'] = True
         if start is not None:

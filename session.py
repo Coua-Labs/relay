@@ -232,6 +232,15 @@ def serve(root, bind, port, launcher_events=False):
     if launcher_events:
         with authority.db:
             authority.db.execute('CREATE TABLE IF NOT EXISTS clients(worker TEXT PRIMARY KEY,metadata BLOB)')
+    trace_path = Path(root) / 'coordinator-events.jsonl'
+    tracing = authority.config.get('trace_coordinator', False)
+    trace_lock = threading.Lock()
+
+    def trace(event, role, step, stamp, **fields):
+        if tracing:
+            with trace_lock, trace_path.open('ab') as stream:
+                stream.write(canonical(dict(event=event, worker=role, step=step,
+                                            monotonic_seconds=stamp, **fields)) + b'\n')
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -301,7 +310,13 @@ def serve(root, bind, port, launcher_events=False):
                     if 'policy' in authority.config:
                         value['_coordinator_queue_seconds']=acquired-queued
                         value['_coordinator_service_seconds']=time.perf_counter()-acquired
-                return self.send(200,value)  # A slow adapter receiver must not hold the optimizer lock.
+                assigned = 'adapter' in value
+                if assigned:
+                    trace('dispatch_begin', role, value['step'], time.perf_counter())
+                self.send(200,value)  # A slow adapter receiver must not hold the optimizer lock.
+                if assigned:
+                    trace('dispatch_write_end', role, value['step'], time.perf_counter())
+                return
             with authority.lock:
                 if self.path == '/manifest':
                     if hasattr(authority,'manifest_for'):
@@ -370,13 +385,20 @@ def serve(root, bind, port, launcher_events=False):
                 if not 0 < size <= 32 * 1024 * 1024:
                     raise ValueError('payload size limit')
                 began=time.perf_counter()
+                headers_at=began
                 payload = json.loads(self.rfile.read(size))
-                received=time.perf_counter()-began
                 began=time.perf_counter()
+                received=began-headers_at
                 with authority.lock:
                     result = authority.submit(role, payload, received)
-                result['coordinator_service_seconds']=time.perf_counter()-began
+                submitted_at=time.perf_counter()
+                result['coordinator_service_seconds']=submitted_at-began
                 result['server_receive_seconds']=received
+                if tracing:
+                    trace('result_headers', role, payload['step'], headers_at, body_bytes=size)
+                    trace('receipt_body_ready', role, payload['step'], began)
+                    trace('result_accepted', role, payload['step'], submitted_at,
+                          committed_version=result['version'], duplicate=result['duplicate'])
                 self.send(200, result)
             except (ValueError, KeyError, RuntimeError, sqlite3.IntegrityError) as e:
                 self.send(409, {'error': str(e)})
