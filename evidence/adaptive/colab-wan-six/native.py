@@ -63,7 +63,7 @@ def run(name):
     cfg = manifest['training']
     expected = read(ROOT / 'expected.json')
     assert manifest['schema'] == 2 and cfg == expected and 'guest' in cfg['workers']
-    assert cfg['precision'] == 'fp32' and cfg['microbatch'] == 1 and not cfg['prefetch']
+    assert cfg['precision'] == 'fp32' and cfg['microbatch'] == 1
     assert cfg['optimizer'] == 'adamw' and cfg['lr'] == 1e-4 and cfg['weight_decay'] == 0
     gpu = subprocess.check_output(['nvidia-smi', '--query-gpu=name,driver_version,memory.total',
                                    '--format=csv,noheader'], text=True).strip()

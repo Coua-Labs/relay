@@ -1,0 +1,26 @@
+{
+  "runtime": "Colab CPU",
+  "examples": 420,
+  "order": [
+    "bundle",
+    "individual"
+  ],
+  "assignment_examples_sha256": "9d6b531dbe94497d7c2633365fb89c9e853b8fdd90dcf402751531d58bd24876",
+  "individual": {
+    "requests": 420,
+    "body_bytes": 531906,
+    "seconds": 385.541467582
+  },
+  "bundle": {
+    "requests": 1,
+    "body_bytes": 532327,
+    "seconds": 2.2975790949999464
+  },
+  "identical_verified_objects": true,
+  "invalid_credentials_http": 401,
+  "unknown_plan_http": 403,
+  "tampered_object_rejected": true,
+  "host_role_bundle_http": 403,
+  "optimizer_commits": 0,
+  "speedup": 167.80334936935392
+}

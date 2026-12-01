@@ -1,0 +1,9 @@
+{
+  "modes": [
+    "rtx-only",
+    "individual-off",
+    "bundle-off",
+    "bundle-on"
+  ],
+  "steps_per_mode": 3
+}

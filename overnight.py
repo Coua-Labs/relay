@@ -95,7 +95,8 @@ def enforce_deadline():
         raise RuntimeError('Stopped at the overnight elapsed-time or burn-rate limit')
 
 
-def fresh(name, batch, steps, n_host, mode, start=None, trace_coordinator=False):
+def fresh(name, batch, steps, n_host, mode, start=None, trace_coordinator=False,
+          expanded_manifest=None, prefetch=False, input_bundle=False, allow_input_bundle=False):
     root = host.job(name)
     root.mkdir()
     source = host.job('adaptive-final')
@@ -103,26 +104,37 @@ def fresh(name, batch, steps, n_host, mode, start=None, trace_coordinator=False)
     assert original['step'] == original['version'] == 0 and not original['pending']
     manifest = read(source/'manifest.json')
     cfg = manifest['training']
-    workers = ['host'] if n_host == batch else ['host', 'guest']
+    workers = ['host'] if n_host == batch else ['guest'] if n_host == 0 else ['host', 'guest']
     cfg.update(global_batch=batch, max_steps=steps, policy='adaptive' if mode=='adaptive' else 'equal',
-               workers=workers, prefetch=False)
+               workers=workers, prefetch=prefetch)
     if trace_coordinator:
         cfg['trace_coordinator'] = True
+    if input_bundle or allow_input_bundle:
+        cfg['allow_input_bundle'] = True
+        cfg['input_bundle'] = input_bundle
     if mode == 'adaptive':
         cfg['robust_scheduler'] = True
         if start is not None:
             cfg['initial_split'] = {'host': start, 'guest': batch-start}
-    elif n_host != batch and n_host != batch//2:
+    elif len(workers)==2 and n_host != batch//2:
         cfg['fixed_split'] = {'host': n_host, 'guest': batch-n_host}
     manifest['job'] = uuid.uuid4().hex
+    locations=read(source/'locations.json')
+    if expanded_manifest:
+        manifest['source']=expanded_manifest['source']
+        for item in manifest['files']:
+            if item['path'] in expanded_manifest['files']:
+                item.update(expanded_manifest['files'][item['path']])
+        manifest['training_manifest_sha256']=host.sha(OUT/'training-manifest.json')
+        locations['artifacts']='/large/qwen-2048'
     manifest['experiment_module_sha256'] = {f:host.sha(Path(f)) for f in ('session.py','adaptive.py','scheduling.py')}
     for entry in manifest['files']:
         if not entry['path'].startswith('data/'):
             entry['roles'] = workers
     host.write(root/'manifest.json',manifest)
-    host.write(root/'locations.json',read(source/'locations.json'))
+    host.write(root/'locations.json',locations)
     import secrets
-    host.write(root/'secrets.json',{role:secrets.token_urlsafe(32) for role in workers})
+    host.write(root/'secrets.json',{role:secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*workers])})
     with sqlite3.connect(f'file:{source.joinpath("state.sqlite").as_posix()}?mode=ro',uri=True) as old:
         state,=old.execute('SELECT blob FROM state WHERE id=1').fetchone()
         schema=[sql for table,sql in old.execute("SELECT name,sql FROM sqlite_master WHERE type='table'")
@@ -267,7 +279,7 @@ def pairs(batch, share):
         host.write(OUT/f'pairs-{batch}.json',results)
 
 
-def setup():
+def setup(prime=True):
     global PROBE
     for _ in range(160):
         address=approved_ip()
@@ -294,7 +306,8 @@ def setup():
         proof=G['colab']('exec','--timeout','60',input=code,capture_output=True).stdout.decode()
         assert '"authenticated": true' in proof and '"invalid_auth_status": 401' in proof
         (OUT/'t4-https.log').write_text(proof)
-        G['prime']([{'mode':'guest-solo','warmup':5,'measured':30}])
+        if prime:
+            G['prime']([{'mode':'guest-solo','warmup':5,'measured':30}])
     finally:
         G['stop_job'](PROBE)
 

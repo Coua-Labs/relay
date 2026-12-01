@@ -16,7 +16,7 @@ def validate(name):
     root=Path('/large/jobs')/('p3-'+name)
     manifest=json.loads((root/'manifest.json').read_bytes())
     cfg=manifest['training']
-    qwen=Path('/large/qwen')
+    qwen=Path(json.loads((root/'locations.json').read_bytes())['artifacts'])
     pools={role:json.loads((qwen/'data'/f'{role}.json').read_bytes()) for role in ('host','guest')}
     val=json.loads((qwen/'data/validation.json').read_bytes())
     m=train.build(cfg,str(qwen/'model'),'cuda')

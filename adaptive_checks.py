@@ -23,7 +23,8 @@ def run(root,output):
     for n in (2,3):
         workers=['host','guest','guest2'][:n]
         job=root/('workers-'+str(n))
-        options={'policy':'adaptive','global_batch':8,'workers':workers,'prefetch':True,'data_latency_seconds':0}
+        options={'policy':'adaptive','global_batch':8,'workers':workers,'prefetch':True,
+                 'data_latency_seconds':0,'allow_input_bundle':True}
         session.create(job,source,archive,'fixture-image-check-only','fixture','fp64',6,'adamw',options)
         authority=adaptive.AdaptiveAuthority(job)
         model=train.build(authority.config)
@@ -37,6 +38,17 @@ def run(root,output):
                 assert h[0]['id'] in plan['assignments']['host']
             assignments={w:authority.assignment(w) for w in workers}
             if step==0:assert authority.input_path('guest',authority.files[h[0]['id']]['path']) is None
+            bundle_id=plan['plan_id']
+            assert authority.input_bundle_rows('host',bundle_id) is None
+            assert authority.input_bundle_rows('guest','0'*64) is None
+            for role in workers[1:]:
+                rows=authority.input_bundle_rows(role,bundle_id)
+                assert [r['id'] for r in rows]==assignments[role]['examples']
+                assert [session.sha(session.canonical(r)) for r in rows]==[x['sha256'] for x in assignments[role]['inputs']]
+                if step+1<authority.config['max_steps']:
+                    provisional=authority.next_assignment(role)
+                    preview=authority.input_bundle_rows(role,provisional['plan_id'])
+                    assert [r['id'] for r in preview]==provisional['examples']
             payloads={w:worker.result(model,[authority.byid[k] for k in a['examples']],a,1) for w,a in assignments.items()}
             for w,payload in payloads.items():
                 payload.update(examples=assignments[w]['examples'],adapter_download_seconds=.001,
@@ -70,6 +82,7 @@ def run(root,output):
                 authority.submit(w,payloads[w])
             before=authority.state['step'];authority.submit(workers[-1],payloads[workers[-1]])
             assert authority.state['step']==before==step+1
+            assert authority.input_bundle_rows('guest',bundle_id) is None
             batch=[authority.byid[k] for k in ids]
             grads,count,_,_=train.gradients(reference,batch,1)
             for k,p in train.params(reference).items():p.grad=grads[k]/count
@@ -104,7 +117,8 @@ def run(root,output):
         authority.db.close()
         events.append('single active '+only+' accepted full global batch with host-resident authority')
     result={'pass':True,'scope':'CPU FP64 AdamW fixture; two and three logical workers; injected reported compute cost',
-        'events':events,'tests':tests}
+        'events':events+['bundle hashes, exact role assignment, authorized tentative plan and stale-plan rejection kept intact'],
+        'tests':tests}
     Path(output).write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps({'pass':True,'tests':len(tests),'events':events}))
 

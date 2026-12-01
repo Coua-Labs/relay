@@ -1,5 +1,7 @@
 # SE-315 distributed adapter pilot
 
+The [course submission](submission/README.md) contains the final report, slides and offline replay. The independent Windows guest test is an optional follow-up. Its [host checklist](FRIEND_HOST_CHECKLIST.md) and [guest instructions](FRIEND_README.md) use the verified Windows launcher.
+
 A host CPU process owns an optimizer and SQLite checkpoint. Workers hold a frozen model and a trainable adapter, pull disjoint example assignments (equal halves in the baseline), and upload safetensors gradient **sums** plus shifted valid target counts. The host divides by the global count once and commits once. A receipt key is `(job, step, version, assignment)`; conflicting payload digests are rejected. Incomplete steps retain their version and persist receipts. Workers never own an optimizer.
 
 This is a bounded trusted-user pilot. The `feature/adaptive-scheduling` branch adds an optional measured-rate scheduler and one-batch input prefetch; `main` preserves the verified equal-split baseline. SQLite is on the host local disk with `WAL` and `synchronous=FULL`; it is not on a network filesystem. Local hardware stays on Windows/Docker Desktop/WSL2. Large source files, immutable model snapshots, archives, state and independent worker caches are at `C:\sem5\Cloud\Project5\pilot\artifacts`. They are outside Git and outside the image. Code and sanitized evidence live in this directory.

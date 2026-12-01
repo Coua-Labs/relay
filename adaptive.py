@@ -95,6 +95,22 @@ class AdaptiveAuthority(session.Authority):
                 return path
         return None
 
+    def input_bundle_rows(self, role, plan_id):
+        if (role == 'host' or role not in self.workers or not self.config.get('allow_input_bundle')
+                or self.state['step'] >= self.config['max_steps']):
+            return None
+        current = self._plan(self.state['step'])
+        if current['plan_id'] == plan_id:
+            return tuple(self.byid[key] for key in current['assignments'][role])
+        if self.config.get('prefetch'):
+            stored = self.db.execute('SELECT metadata FROM previews WHERE step=?',
+                                     (self.state['step']+1,)).fetchone()
+            if stored:
+                preview = json.loads(stored[0])
+                if preview['plan_id'] == plan_id:
+                    return tuple(self.byid[key] for key in preview['assignments'][role])
+        return None
+
     def status(self):
         value=super().status()
         row=self.db.execute('SELECT metadata FROM plans WHERE step=?',(self.state['step'],)).fetchone()

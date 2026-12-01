@@ -267,6 +267,12 @@ def serve(root, bind, port, launcher_events=False):
             if hasattr(authority,'next_assignment') and self.path=='/next':
                 with authority.lock:
                     return self.send(200,authority.next_assignment(role))
+            if hasattr(authority,'input_bundle_rows') and self.path.startswith('/input-bundle/'):
+                with authority.lock:
+                    rows = authority.input_bundle_rows(role, self.path.removeprefix('/input-bundle/'))
+                if rows is None:
+                    return self.send(403, {'error': 'bundle is not authorized for this role and plan'})
+                return self.send(200, rows)
             if hasattr(authority,'input_path') and self.path.startswith('/examples/'):
                 with authority.lock:
                     path=authority.input_path(role,self.path[1:])

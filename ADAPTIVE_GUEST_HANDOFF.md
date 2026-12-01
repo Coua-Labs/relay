@@ -1,5 +1,7 @@
 # Adaptive branch: deferred two-computer join
 
+The current operator steps are in [the friend host checklist](FRIEND_HOST_CHECKLIST.md). The preparation below records the earlier rehearsal. Generate the next invite when the independent guest is available.
+
 **HOST PREPARED.** Engineering checks passed locally. After the owner's Serve approval, private HTTPS authenticated successfully from Windows and the exact worker image. HTTPS invites are ready under ignored `private/p3/`. Independent-network reachability and the real guest remain untested/deferred; this does not complete P3.
 
 Fresh job: `artifacts/jobs/p3-adaptive-final`, CPU authority `se315-p3-authority-adaptive-final`, loopback port 8765, steps 0–5, FP32/microbatch 1, batch 8 split 4+4 with equal allocation, prefetch off. It is at version/step 0 with no receipts or GPU workers. Its full sanitized manifest is `evidence/adaptive/manifest.json`. The original batch-8 baseline remains on `main`.

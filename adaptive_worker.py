@@ -23,11 +23,15 @@ def request(url,route,token,payload=None):
 
 
 class Inputs:
-    def __init__(self,url,token,cache):
+    def __init__(self,url,token,cache,bundle=False):
         self.url=url.rstrip('/');self.token=token;self.cache=Path(cache)
         self.lock=threading.Lock();self.bytes=0;self.seconds=0.;self.fetched=0;self.verified=set();self.intervals=[]
+        self.bundle=bundle
+        self.requests=0
 
     def prepare(self,assignment):
+        if self.bundle:
+            self.prepare_bundle(assignment)
         rows=[]
         for f in assignment['inputs']:
             if not f['path'].startswith('examples/') or '..' in f['path']:
@@ -43,6 +47,7 @@ class Inputs:
                     raise ValueError('input hash mismatch')
                 tmp=path.with_suffix('.tmp');tmp.write_bytes(blob);os.replace(tmp,path)
                 with self.lock:
+                    self.requests+=1
                     self.bytes+=len(blob);self.seconds+=time.perf_counter()-begin;self.fetched+=1
                     self.intervals.append((begin,time.perf_counter()))
                     self.intervals=self.intervals[-256:]
@@ -53,6 +58,34 @@ class Inputs:
         if [r['id'] for r in rows]!=assignment['examples']:raise ValueError('staged eligibility mismatch')
         return rows
 
+    def prepare_bundle(self, assignment):
+        from input_bundle import fetch
+
+        items=assignment['inputs']
+        paths=[]
+        for item in items:
+            if not item['path'].startswith('examples/') or '..' in item['path']:
+                raise ValueError('unsafe input path')
+            paths.append(self.cache/item['path'])
+        if all(path.is_file() and path.stat().st_size==item['bytes'] and digest(path)==item['sha256']
+               for path,item in zip(paths,items)):
+            return
+        begin=time.perf_counter()
+        blobs,wire_bytes=fetch(self.url,self.token,assignment)
+        for path,blob in zip(paths,blobs):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            tmp=path.with_suffix('.tmp')
+            tmp.write_bytes(blob)
+            os.replace(tmp,path)
+        end=time.perf_counter()
+        with self.lock:
+            self.requests+=1
+            self.bytes+=wire_bytes
+            self.seconds+=end-begin
+            self.fetched+=len(items)
+            self.intervals.append((begin,end))
+            self.intervals=self.intervals[-256:]
+
     def stats(self):
         with self.lock:return self.bytes,self.seconds,self.fetched,sorted(self.verified)
 
@@ -62,7 +95,7 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
     for f in manifest['files']:
         if digest(cache/f['path'])!=f['sha256']:raise ValueError('static file hash mismatch')
     model=train.build(c,str(cache/'model'),device)
-    inputs=Inputs(url,token,cache)
+    inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False))
     pool=ThreadPoolExecutor(max_workers=1)
     future=None;previous=None;previous_upload=0.;pending=None;previous_queue=0.
     counters={'adapter_bytes':0,'gradient_bytes':0,'control_body_bytes':manifest_bytes,'upload_body_bytes':0,'download_body_bytes':manifest_bytes}
@@ -173,4 +206,5 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
             pending=None
     finally:
         pool.shutdown(wait=True,cancel_futures=True)
-    print(json.dumps({'worker':role,'done':True,'traffic':counters,'input_bytes':inputs.bytes}),flush=True)
+    print(json.dumps({'worker':role,'done':True,'traffic':counters,'input_bytes':inputs.bytes,
+                      'input_requests':inputs.requests}),flush=True)

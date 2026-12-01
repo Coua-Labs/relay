@@ -1,0 +1,21 @@
+{
+  "small-batch.json": "overnight/pairs-128.json",
+  "calibration-32.json": "overnight/calibration-32.json",
+  "calibration.json": "fullspeed/calibration.json",
+  "confirmation.json": "fullspeed/confirmation.json",
+  "overlap.json": "fullspeed/overlap-diagnostic.json",
+  "scheduler-replay.json": "overnight/historical-replay.json",
+  "timing-diagnostic.json": "overnight/timing-diagnostic.json",
+  "changing-load.json": "overnight/completed.jsonl",
+  "cached-auto.json": "batch2048/primary.json",
+  "fixed-2048-calibration.json": "batch2048/fixed-calibration.json",
+  "training-manifest.json": "batch2048/training-manifest.json",
+  "cpu-delivery.json": "input-bundle/cpu-comparison.json",
+  "fresh-training.json": "input-bundle/t4-comparison.json",
+  "original-parity.json": "colab-one-step/joint-reference.json",
+  "parity-diagnosis.json": "colab-one-step/parity-diagnosis.json",
+  "six-update-audit.json": "colab-wan-six/six-update-audit.json",
+  "local-replay-checks.json": "input-bundle/local-replay-checks.json",
+  "a100-allocation.json": "input-bundle/a100-allocation.json",
+  "l4-t4-allocation.json": "bundle-scheduler/allocation.json"
+}

@@ -171,7 +171,7 @@ def bundle():
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
         for name in names:
             z.write(ROOT/name,name)
-    write(EVIDENCE/'friend-bundle.json',{'path':str(output),'bytes':output.stat().st_size,'sha256':sha(output),
+    write(EVIDENCE/'friend-bundle.json',{'path':output.relative_to(ROOT).as_posix(),'bytes':output.stat().st_size,'sha256':sha(output),
         'files':{name:sha(ROOT/name) for name in names},'contains_invite':False})
     print('Created dist/se315-friend.zip; send its checksum through your trusted channel.')
 

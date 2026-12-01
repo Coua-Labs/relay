@@ -1,0 +1,13 @@
+{
+  "accelerator_requested": "A100",
+  "attempts": 6,
+  "observed_retry_error": "Service Unavailable",
+  "approval_url_created": false,
+  "resume_attempts": [
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind a100", "shape": "standard", "result": "Service Unavailable"},
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind a100 -HighMemory", "shape": "high memory", "result": "Service Unavailable"},
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind a100", "shape": "standard", "result": "Service Unavailable"},
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind a100 -HighMemory", "shape": "high memory", "result": "Service Unavailable"}
+  ],
+  "summary": "The initial A100 request returned without an approval link. The retry after CPU teardown and both rounds of standard and high-memory resume attempts were rejected by Colab as Service Unavailable. No A100 session or approval link was created, so A100 timing remains pending."
+}

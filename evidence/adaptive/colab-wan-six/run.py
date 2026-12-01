@@ -27,6 +27,10 @@ HOST_CACHE = ROOT / 'artifacts/p3-cache/host'
 HOST_ROUTE = None
 HOST_EXTRA_ENV = {}
 WATCHDOG = None
+FIRST_COMMIT_TIMEOUT = 180
+COMMIT_TIMEOUT = 125
+GUEST_HEARTBEAT_SECONDS = 0
+SOLO_KEEPALIVE_SECONDS = 0
 POOLS = {role: json.loads((ROOT / f'artifacts/qwen/data/{role}.json').read_bytes())
          for role in ('host', 'guest')}
 host.EVIDENCE = OUT
@@ -110,11 +114,17 @@ def run_job(name, directory):
             with log.open('wb') as output:
                 if role == 'guest':
                     code = (
-                        'import os, subprocess\n'
+                        'import os, subprocess, threading, time\n'
                         'os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"\n'
                         'cmd = ["/content/se315/venv/bin/python","-u","/content/se315/native.py",'
                         + repr(name) + ']\n'
                         'p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)\n'
+                        f'heartbeat_seconds = {GUEST_HEARTBEAT_SECONDS}\n'
+                        'def heartbeat():\n'
+                        '    while p.poll() is None:\n'
+                        '        time.sleep(heartbeat_seconds)\n'
+                        '        if p.poll() is None: print("Guest process active", flush=True)\n'
+                        'if heartbeat_seconds: threading.Thread(target=heartbeat, daemon=True).start()\n'
                         'for line in p.stdout:\n'
                         '    print(line, end="", flush=True)\n'
                         'if p.wait():\n'
@@ -138,10 +148,17 @@ def run_job(name, directory):
                          '--role', 'host', '--device', 'cuda', '--log', '/cache/' + name + '.jsonl'],
                         stdout=output, stderr=subprocess.STDOUT, cwd=ROOT)
 
-        deadline = time.monotonic() + 180
+        deadline = time.monotonic() + FIRST_COMMIT_TIMEOUT
+        next_keepalive = time.monotonic() + SOLO_KEEPALIVE_SECONDS
         while True:
             if WATCHDOG:
                 WATCHDOG()
+            if 'guest' not in cfg['workers'] and SOLO_KEEPALIVE_SECONDS and time.monotonic() >= next_keepalive:
+                try:
+                    colab('exec','--timeout','20',input=b"print('Warm T4 idle check')\n",capture_output=True)
+                except subprocess.SubprocessError:
+                    print('T4 idle check failed; continuing the RTX-only job',flush=True)
+                next_keepalive = time.monotonic() + SOLO_KEEPALIVE_SECONDS
             for role, process in processes.items():
                 status = process.poll()
                 if status not in (None, 0):
@@ -149,7 +166,7 @@ def run_job(name, directory):
             for row in records(job / 'metrics.jsonl')[done:]:
                 check_commit(row, done, cfg)
                 done += 1
-                deadline = time.monotonic() + 125
+                deadline = time.monotonic() + COMMIT_TIMEOUT
                 print(f'{name}: verified {done}/{cfg["max_steps"]} commits, split {row["plan"]["split"]}',
                       flush=True)
             if done == cfg['max_steps'] and all(p.poll() == 0 for p in processes.values()):

@@ -1,0 +1,23 @@
+{
+  "scope": "Windows/Docker loopback HTTP; no Colab or WAN claim",
+  "examples": 420,
+  "bundle": {
+    "requests": 1,
+    "body_bytes": 532327,
+    "seconds": 0.05239630000141915
+  },
+  "individual": {
+    "requests": 420,
+    "body_bytes": 531906,
+    "seconds": 7.421787600003881
+  },
+  "identical_verified_bytes": true,
+  "repeat_read_identical": true,
+  "tentative_plan_verified": true,
+  "optimizer_commits": 0,
+  "http_status": {
+    "invalid_credential": 401,
+    "host_role": 403,
+    "wrong_plan": 403
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "guest_candidate_tail_per_batch": 1024,
+  "batches": 9,
+  "compressed_preload_bytes": 5403187,
+  "scope": "Only the possible guest tail of each benchmark batch, preloaded outside timed jobs. Measured trials assert zero cache misses."
+}

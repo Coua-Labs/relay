@@ -1,0 +1,21 @@
+{
+  "launcher_sha256": "1d713b19489652d6ed47bfc5bba15358ce557f2a892affbedbca1564cb7d6ca8",
+  "image_id": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d",
+  "archive_sha256": "80176677300d64341c6cc67ea9fc690a57da641b570223f545dcb2349fa2300b",
+  "static_manifest_bytes": 5011251743,
+  "host_gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "driver": "616.92",
+  "existing_host_job_prepare_only": "Ready after FP32 microbatch-1 CUDA forward/backward using verified preload",
+  "existing_host_job_used_existing_invite": true,
+  "ready_seconds": 37.1704849,
+  "latest_coordinator_module_sha256": "fabacc142bd510c3768b3adc69e08f1759f2e81b0a5121a4602fe1a00b3aae06",
+  "latest_coordinator_checks": [
+    "started via normal p3_host.py create",
+    "authenticated manifest and status",
+    "launcher image and static manifest match pinned prepared job",
+    "FP32 microbatch 1 batch 8",
+    "zero commits"
+  ],
+  "fresh_invite_generated": false,
+  "independent_windows_guest": "pending"
+}

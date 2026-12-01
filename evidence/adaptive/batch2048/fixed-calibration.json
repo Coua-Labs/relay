@@ -1,0 +1,165 @@
+{
+  "trials": [
+    {
+      "label": "b48-cal-320",
+      "job": "b48-cal-320",
+      "mode": "fixed",
+      "steps": 2,
+      "batch": 2048,
+      "prefetch": false,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "guest_input_bytes": 0,
+      "guest_data_wait_seconds": [
+        0.03765098199994554,
+        0.03617046299996218
+      ],
+      "guest_prefetch_overlap_seconds": [
+        0,
+        0
+      ],
+      "guest_prefetch_invalidated": [
+        false,
+        false
+      ],
+      "whole_job_seconds": 256.57104389999586,
+      "work_targets": 520192,
+      "step_seconds": [
+        137.020469916999,
+        109.66635826400307
+      ],
+      "warm_targets_per_second": 2371.702718292726,
+      "last_worker_timing": {
+        "host": {
+          "count": 219456,
+          "actual_compute_seconds": 93.47284331799892,
+          "adapter_download_seconds": 0.0067938020001747645,
+          "gradient_upload_seconds": 0.004246755001076963
+        },
+        "guest": {
+          "count": 40640,
+          "actual_compute_seconds": 54.25159126599999,
+          "adapter_download_seconds": 2.95589986900427,
+          "gradient_upload_seconds": 15.420008523998831
+        }
+      },
+      "splits": [
+        {
+          "guest": 320,
+          "host": 1728
+        },
+        {
+          "guest": 320,
+          "host": 1728
+        }
+      ]
+    },
+    {
+      "label": "b48-cal-416",
+      "job": "b48-cal-416",
+      "mode": "fixed",
+      "steps": 2,
+      "batch": 2048,
+      "prefetch": false,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "guest_input_bytes": 0,
+      "guest_data_wait_seconds": [
+        0.06746345600004133,
+        0.04524588300000687
+      ],
+      "guest_prefetch_overlap_seconds": [
+        0,
+        0
+      ],
+      "guest_prefetch_invalidated": [
+        false,
+        false
+      ],
+      "whole_job_seconds": 231.420815999998,
+      "work_targets": 520192,
+      "step_seconds": [
+        125.07327860299847,
+        98.61486788499315
+      ],
+      "warm_targets_per_second": 2637.4927592392028,
+      "last_worker_timing": {
+        "host": {
+          "count": 207264,
+          "actual_compute_seconds": 88.06384203099879,
+          "adapter_download_seconds": 0.006930666997504886,
+          "gradient_upload_seconds": 0.00416674799635075
+        },
+        "guest": {
+          "count": 52832,
+          "actual_compute_seconds": 70.55452153300007,
+          "adapter_download_seconds": 2.9502405999958228,
+          "gradient_upload_seconds": 15.56168047000574
+        }
+      },
+      "splits": [
+        {
+          "guest": 416,
+          "host": 1632
+        },
+        {
+          "guest": 416,
+          "host": 1632
+        }
+      ]
+    },
+    {
+      "label": "b48-cal-512",
+      "job": "b48-cal-512",
+      "mode": "fixed",
+      "steps": 2,
+      "batch": 2048,
+      "prefetch": false,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "guest_input_bytes": 0,
+      "guest_data_wait_seconds": [
+        0.05863287500005754,
+        0.053519549999919036
+      ],
+      "guest_prefetch_overlap_seconds": [
+        0,
+        0
+      ],
+      "guest_prefetch_invalidated": [
+        false,
+        false
+      ],
+      "whole_job_seconds": 243.76836300000286,
+      "work_targets": 520192,
+      "step_seconds": [
+        124.75598263299617,
+        110.23440631099947
+      ],
+      "warm_targets_per_second": 2359.481115779792,
+      "last_worker_timing": {
+        "host": {
+          "count": 195072,
+          "actual_compute_seconds": 79.25458947999869,
+          "adapter_download_seconds": 0.0050836489972425625,
+          "gradient_upload_seconds": 0.004691821995947976
+        },
+        "guest": {
+          "count": 65024,
+          "actual_compute_seconds": 88.28521419100002,
+          "adapter_download_seconds": 2.7201152559996444,
+          "gradient_upload_seconds": 15.418058085005214
+        }
+      },
+      "splits": [
+        {
+          "guest": 512,
+          "host": 1536
+        },
+        {
+          "guest": 512,
+          "host": 1536
+        }
+      ]
+    }
+  ],
+  "selected_guest": 416,
+  "total_whole_job_seconds": 731.7602228999967
+}
