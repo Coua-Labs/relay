@@ -1,0 +1,251 @@
+{
+  "global_batch": 8192,
+  "steps": 2,
+  "ordered_batch_digests": [
+    "330aca8f468280f2722fc0dbc515cf5305cc9c845d49612bfdd1b5548e89472e",
+    "c3fa4f0ff0db5df7398418da9872cd8a34fcea01eca49fcf4abc0993bcf82a26"
+  ],
+  "system": "One RTX 5060 Ti shared by both Ubuntu VMs via App Sandbox GPU-PV",
+  "network": "Private authenticated HTTPS in one SSH reverse tunnel per VM; one Windows PC",
+  "containers": "Docker Engine 29.1.3 in both guests, using the pinned Project5 image",
+  "input_condition": "Fresh example caches; previously loaded image and model; individual requests; no injected latency",
+  "cases": {
+    "solo": {
+      "job": "vm8192-solo",
+      "prefetch": false,
+      "wall_seconds": 1873.6227762999988,
+      "valid_targets": 2080768,
+      "whole_job_targets_per_second": 1110.558660110371,
+      "seconds_per_commit": [
+        1014.2432162761688,
+        839.555579662323
+      ],
+      "roles": {
+        "host": {
+          "examples_per_update": [
+            8192,
+            8192
+          ],
+          "successful_example_responses": 16384,
+          "example_response_body_bytes": 20816754,
+          "second_update_responses_before_own_first_result": 0,
+          "second_update_responses_before_first_commit": 0,
+          "next_requests": 0,
+          "input_ready_wait_seconds": [
+            375.76904890500003,
+            387.04092960799994
+          ],
+          "compute_seconds": [
+            490.3513518389999,
+            450.6387289869999
+          ],
+          "worker_reported_prefetch_overlap_seconds": [
+            0,
+            0
+          ],
+          "worker_reported_prefetch_invalidations": [
+            false,
+            false
+          ]
+        }
+      }
+    },
+    "off": {
+      "job": "vm8192-off",
+      "prefetch": false,
+      "wall_seconds": 1338.184183100002,
+      "valid_targets": 2080768,
+      "whole_job_targets_per_second": 1554.9189911808314,
+      "seconds_per_commit": [
+        694.0851185321808,
+        626.6874611377716
+      ],
+      "roles": {
+        "host": {
+          "examples_per_update": [
+            4096,
+            4096
+          ],
+          "successful_example_responses": 8192,
+          "example_response_body_bytes": 10406580,
+          "second_update_responses_before_own_first_result": 0,
+          "second_update_responses_before_first_commit": 0,
+          "next_requests": 0,
+          "input_ready_wait_seconds": [
+            188.6562972089996,
+            191.2923796949999
+          ],
+          "compute_seconds": [
+            442.3087985379998,
+            433.60846537999987
+          ],
+          "worker_reported_prefetch_overlap_seconds": [
+            0,
+            0
+          ],
+          "worker_reported_prefetch_invalidations": [
+            false,
+            false
+          ]
+        },
+        "guest": {
+          "examples_per_update": [
+            4096,
+            4096
+          ],
+          "successful_example_responses": 8192,
+          "example_response_body_bytes": 10410174,
+          "second_update_responses_before_own_first_result": 0,
+          "second_update_responses_before_first_commit": 0,
+          "next_requests": 0,
+          "input_ready_wait_seconds": [
+            185.21703598800013,
+            188.42017355200005
+          ],
+          "compute_seconds": [
+            438.231149233,
+            433.77679352799987
+          ],
+          "worker_reported_prefetch_overlap_seconds": [
+            0,
+            0
+          ],
+          "worker_reported_prefetch_invalidations": [
+            false,
+            false
+          ]
+        }
+      }
+    },
+    "on": {
+      "job": "vm8192-on",
+      "prefetch": true,
+      "wall_seconds": 1116.0593555999985,
+      "valid_targets": 2080768,
+      "whole_job_targets_per_second": 1864.3882958011402,
+      "seconds_per_commit": [
+        670.1950314044952,
+        437.4377477169037
+      ],
+      "roles": {
+        "host": {
+          "examples_per_update": [
+            4096,
+            4096
+          ],
+          "successful_example_responses": 8192,
+          "example_response_body_bytes": 10406580,
+          "second_update_responses_before_own_first_result": 4096,
+          "second_update_responses_before_first_commit": 4096,
+          "next_requests": 2,
+          "input_ready_wait_seconds": [
+            187.2384972550003,
+            0.007712233999882301
+          ],
+          "compute_seconds": [
+            452.1612729340004,
+            435.3747394049997
+          ],
+          "worker_reported_prefetch_overlap_seconds": [
+            12.18558755200047,
+            0
+          ],
+          "worker_reported_prefetch_invalidations": [
+            false,
+            false
+          ]
+        },
+        "guest": {
+          "examples_per_update": [
+            4096,
+            4096
+          ],
+          "successful_example_responses": 8192,
+          "example_response_body_bytes": 10410174,
+          "second_update_responses_before_own_first_result": 4096,
+          "second_update_responses_before_first_commit": 4096,
+          "next_requests": 2,
+          "input_ready_wait_seconds": [
+            185.88831271499976,
+            0.007718056000157958
+          ],
+          "compute_seconds": [
+            449.6994651690002,
+            435.25948740999956
+          ],
+          "worker_reported_prefetch_overlap_seconds": [
+            11.99283964900087,
+            0
+          ],
+          "worker_reported_prefetch_invalidations": [
+            false,
+            false
+          ]
+        }
+      }
+    }
+  },
+  "numerical_comparisons": {
+    "solo-v-off": {
+      "pass": true,
+      "tolerances": {
+        "atol": 1e-05,
+        "rtol": 0.0001
+      },
+      "checks": {
+        "first_gradient": {
+          "pass": true,
+          "max_abs": 5.587935447692871e-08,
+          "max_relative_l2": 1.7683705991234337e-06
+        },
+        "first_adapter_delta": {
+          "pass": true,
+          "max_abs": 2.136648618034087e-07,
+          "max_relative_l2": 3.890929925410763e-05
+        },
+        "final_adapter": {
+          "pass": true,
+          "max_abs": 2.137894625775516e-07,
+          "max_relative_l2": 2.0161468914953232e-05
+        },
+        "final_adapter_delta": {
+          "pass": true,
+          "max_abs": 2.137894625775516e-07,
+          "max_relative_l2": 6.294863390214702e-05
+        }
+      }
+    },
+    "off-v-on": {
+      "pass": true,
+      "tolerances": {
+        "atol": 1e-05,
+        "rtol": 0.0001
+      },
+      "checks": {
+        "first_gradient": {
+          "pass": true,
+          "max_abs": 0.0,
+          "max_relative_l2": 0.0
+        },
+        "first_adapter_delta": {
+          "pass": true,
+          "max_abs": 0.0,
+          "max_relative_l2": 0.0
+        },
+        "final_adapter": {
+          "pass": true,
+          "max_abs": 0.0,
+          "max_relative_l2": 0.0
+        },
+        "final_adapter_delta": {
+          "pass": true,
+          "max_abs": 0.0,
+          "max_relative_l2": 0.0
+        }
+      }
+    }
+  },
+  "wall_speedup_solo_over_2vm_off": 1.4001232416001317,
+  "wall_speedup_solo_over_2vm_on": 1.6787841676151094,
+  "wall_speedup_prefetch_off_over_on": 1.1990259983803353
+}

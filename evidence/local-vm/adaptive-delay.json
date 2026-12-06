@@ -1,0 +1,376 @@
+{
+  "equal": {
+    "job": "vm-delay-equal",
+    "workers": [
+      "host",
+      "guest"
+    ],
+    "steps": 16,
+    "wall_seconds": 113.61038059999919,
+    "seconds_to_last_commit": 110.00157523155212,
+    "whole_job_valid_targets_per_second": 143.08551660639463,
+    "seconds_per_commit": [
+      45.383355140686035,
+      1.4667284488677979,
+      2.073452949523926,
+      1.9559175968170166,
+      7.000461101531982,
+      7.117438793182373,
+      7.080488920211792,
+      7.034298658370972,
+      7.059653282165527,
+      7.029886484146118,
+      6.997013568878174,
+      2.0292603969573975,
+      1.9355285167694092,
+      1.9249327182769775,
+      1.9917271137237549,
+      1.921431541442871
+    ],
+    "median_commit_seconds_after_first": 2.073452949523926,
+    "guest_launch_delay_seconds": 22.614699125289917,
+    "input_application_bytes": {
+      "host": 81196,
+      "guest": 81114
+    },
+    "peak_shared_card_mib": 7909,
+    "peak_gpu_utilization_percent": 87,
+    "gpu_samples": 224
+  },
+  "adaptive": {
+    "job": "vm-delay-adaptive",
+    "workers": [
+      "host",
+      "guest"
+    ],
+    "steps": 16,
+    "wall_seconds": 95.19884300000012,
+    "seconds_to_last_commit": 91.67530679702759,
+    "whole_job_valid_targets_per_second": 170.7583778092763,
+    "seconds_per_commit": [
+      48.47331476211548,
+      1.5061821937561035,
+      1.9392342567443848,
+      1.9431402683258057,
+      6.983976125717163,
+      5.691078186035156,
+      4.183867931365967,
+      2.7776453495025635,
+      2.7568912506103516,
+      2.8393304347991943,
+      2.785341262817383,
+      2.0046374797821045,
+      1.999687910079956,
+      1.948725938796997,
+      1.9150145053863525,
+      1.927238941192627
+    ],
+    "median_commit_seconds_after_first": 2.0046374797821045,
+    "guest_launch_delay_seconds": 25.878618955612183,
+    "input_application_bytes": {
+      "host": 108740,
+      "guest": 53570
+    },
+    "peak_shared_card_mib": 7823,
+    "peak_gpu_utilization_percent": 100,
+    "gpu_samples": 187
+  },
+  "delay_window_zero_based": [
+    4,
+    11
+  ],
+  "delay_window_end_exclusive": true,
+  "delay_guest_seconds_per_valid_target": 0.01,
+  "step_allocations": {
+    "equal": [
+      {
+        "step": 0,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 1,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 2,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 3,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 4,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 5,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 6,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 7,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 8,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 9,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 10,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 11,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 12,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 13,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 14,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 15,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      }
+    ],
+    "adaptive": [
+      {
+        "step": 0,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 1,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 2,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 3,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      },
+      {
+        "step": 4,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 5.08
+      },
+      {
+        "step": 5,
+        "split": {
+          "guest": 3,
+          "host": 5
+        },
+        "injected_guest_seconds": 3.81
+      },
+      {
+        "step": 6,
+        "split": {
+          "guest": 2,
+          "host": 6
+        },
+        "injected_guest_seconds": 2.54
+      },
+      {
+        "step": 7,
+        "split": {
+          "guest": 1,
+          "host": 7
+        },
+        "injected_guest_seconds": 1.27
+      },
+      {
+        "step": 8,
+        "split": {
+          "guest": 1,
+          "host": 7
+        },
+        "injected_guest_seconds": 1.27
+      },
+      {
+        "step": 9,
+        "split": {
+          "guest": 1,
+          "host": 7
+        },
+        "injected_guest_seconds": 1.27
+      },
+      {
+        "step": 10,
+        "split": {
+          "guest": 1,
+          "host": 7
+        },
+        "injected_guest_seconds": 1.27
+      },
+      {
+        "step": 11,
+        "split": {
+          "guest": 1,
+          "host": 7
+        },
+        "injected_guest_seconds": 0.000127
+      },
+      {
+        "step": 12,
+        "split": {
+          "guest": 2,
+          "host": 6
+        },
+        "injected_guest_seconds": 0.000254
+      },
+      {
+        "step": 13,
+        "split": {
+          "guest": 3,
+          "host": 5
+        },
+        "injected_guest_seconds": 0.000381
+      },
+      {
+        "step": 14,
+        "split": {
+          "guest": 3,
+          "host": 5
+        },
+        "injected_guest_seconds": 0.000381
+      },
+      {
+        "step": 15,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "injected_guest_seconds": 0.000508
+      }
+    ]
+  },
+  "numerical_comparison": {
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 4.6167406253516674e-07,
+        "max_relative_l2": 2.481834569636e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 4.6167406253516674e-07,
+        "max_relative_l2": 2.481834569636e-05
+      }
+    }
+  },
+  "observed_wall_speedup_equal_over_adaptive": 1.1934008546721417
+}
