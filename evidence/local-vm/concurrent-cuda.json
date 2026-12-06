@@ -1,0 +1,62 @@
+{
+  "pass": true,
+  "corrected_overlap_seconds": 39.05752635002136,
+  "overlap_started_unix": 1796579569.339492,
+  "overlap_ended_unix": 1796579608.3970184,
+  "clock_alignment": {
+    "p5-worker-a": {
+      "offset": -1.0937039852142334,
+      "round_trip_seconds": 0.23743748664855957
+    },
+    "p5-worker-b": {
+      "offset": -1.1167569160461426,
+      "round_trip_seconds": 0.24395489692687988
+    }
+  },
+  "guests": {
+    "p5-worker-a": {
+      "summary": {
+        "pass": true,
+        "role": "host",
+        "worker_hostname": "ubuntu",
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "torch": "2.7.1+cu128",
+        "cuda": "12.8",
+        "started_unix": 1796579568.245788,
+        "ended_unix": 1796579608.2848752,
+        "passes": 90,
+        "peak_allocated_bytes": 2632845824,
+        "peak_reserved_bytes": 2917138432
+      },
+      "passes_while_peer_active": 85
+    },
+    "p5-worker-b": {
+      "summary": {
+        "pass": true,
+        "role": "guest",
+        "worker_hostname": "p5-worker-b",
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "torch": "2.7.1+cu128",
+        "cuda": "12.8",
+        "started_unix": 1796579567.0704913,
+        "ended_unix": 1796579607.2802615,
+        "passes": 91,
+        "peak_allocated_bytes": 2632845824,
+        "peak_reserved_bytes": 2917138432
+      },
+      "passes_while_peer_active": 86
+    }
+  },
+  "host_card_telemetry": {
+    "sample_scope": "Whole physical GPU, sampled every 500 ms",
+    "samples": 77,
+    "peak_memory_used_mib": 8060,
+    "peak_gpu_utilization_percent": 86
+  },
+  "preflight": {
+    "worker_image_id": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d",
+    "first_overlap_attempt": "The workers completed their runs, but A completed fewer than three passes within the measured overlap.",
+    "second_overlap_attempt": "Concurrent warmup produced a CUDA 2 MiB allocation failure on A despite 12.52 GiB reported free.",
+    "recorded_run": "A warmed first. Both guests then started further CUDA passes from a common barrier."
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "pass": true,
+  "global_batch": 8,
+  "microbatch": 1,
+  "precision": "fp32",
+  "optimizer": "CPU AdamW",
+  "solo_reference": {
+    "pass": true,
+    "job": "p3-vm-solo-reference",
+    "workers": [
+      "host"
+    ],
+    "steps": [
+      {
+        "step": 0,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "743819ac8fb8c8f4a57b92fb62c7a5bfa154c7deaccbf88e4a529ecb1f84813b",
+        "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+      },
+      {
+        "step": 1,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "6abc020fed9459a39dc137e08a0926235fcb431549c9d73970301d026c3a310b",
+        "adapter_sha256": "432dbc07052c78e523996593f717b1e9f5b973822c4f2d53362a493515a5c4cc"
+      },
+      {
+        "step": 2,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "fe1d3b88868cdddaf0ab213359ee99522928d2800ff18b2f2d3643b2b1d6aa6a",
+        "adapter_sha256": "099a34244bd82120f691a20ec23a9be01451d31813fab64b93461ce9a0764e22"
+      },
+      {
+        "step": 3,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "66c080ead098722ed2da1806524b4b66d559f01df6b558b938f6d8f7be0cb8e4",
+        "adapter_sha256": "6f99444f1e6309ad5e93e59abdd72c86b007edf29a605781d9bc01c1facac9d9"
+      },
+      {
+        "step": 4,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "b5cc9aa7648b195bf728a69485e207d0b599cda327289f9960a86cc85ae5e142",
+        "adapter_sha256": "680dcd34591a58a959560cafd043983188c47792a8a4397f282db8ecad2d6fdc"
+      },
+      {
+        "step": 5,
+        "split": {
+          "host": 8
+        },
+        "targets": {
+          "host": 1016
+        },
+        "ordered_batch_sha256": "959f631063980e06ec7a0bd09736a4c6a4be53d4de4546444a7c33e3f75b086f",
+        "adapter_sha256": "9461671a2197d71bddfc07c5aa090e11a157173ae636de5dcce6c506002842a7"
+      }
+    ]
+  },
+  "uninterrupted_pair": {
+    "pass": true,
+    "job": "p3-vm-pair-correctness",
+    "workers": [
+      "host",
+      "guest"
+    ],
+    "steps": [
+      {
+        "step": 0,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "743819ac8fb8c8f4a57b92fb62c7a5bfa154c7deaccbf88e4a529ecb1f84813b",
+        "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+      },
+      {
+        "step": 1,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "6abc020fed9459a39dc137e08a0926235fcb431549c9d73970301d026c3a310b",
+        "adapter_sha256": "a0e32a28d691746b40f9931c2d71f0912e782e4ef48209f0949e2567962b64e5"
+      },
+      {
+        "step": 2,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "fe1d3b88868cdddaf0ab213359ee99522928d2800ff18b2f2d3643b2b1d6aa6a",
+        "adapter_sha256": "078c342ba88db35c1135b8476395b0e05a817c8fd72a6a02e107d8561376ebee"
+      },
+      {
+        "step": 3,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "66c080ead098722ed2da1806524b4b66d559f01df6b558b938f6d8f7be0cb8e4",
+        "adapter_sha256": "237ce19b7bf3cd8d88eb897b5291966718448df0ecf39b13463efbce6c4f4a72"
+      },
+      {
+        "step": 4,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "b5cc9aa7648b195bf728a69485e207d0b599cda327289f9960a86cc85ae5e142",
+        "adapter_sha256": "b40df70a433a31be61cbec126bf323510b64d65d81e9ab23a8f33f436b4a1f3d"
+      },
+      {
+        "step": 5,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": {
+          "guest": 508,
+          "host": 508
+        },
+        "ordered_batch_sha256": "959f631063980e06ec7a0bd09736a4c6a4be53d4de4546444a7c33e3f75b086f",
+        "adapter_sha256": "9615f077a70c17aeb00391a7efa1323a8c4ed51d1e3cb76c12e059e6f9c20e36"
+      }
+    ]
+  },
+  "solo_vs_pair_parity": {
+    "reference": "vm-solo-reference",
+    "candidate": "vm-pair-correctness",
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 3.725290298461914e-09,
+        "max_relative_l2": 6.955296592668633e-08
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 7.743983587715775e-08,
+        "max_relative_l2": 1.3727142263183992e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 5.667679943144321e-07,
+        "max_relative_l2": 5.51665308095988e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 5.667679943144321e-07,
+        "max_relative_l2": 5.51665308095988e-05
+      }
+    }
+  },
+  "recovery": {
+    "pass": true,
+    "before_stop": {
+      "step": 2,
+      "version": 2,
+      "committed_steps": [
+        0,
+        1
+      ],
+      "pending": [
+        "host"
+      ]
+    },
+    "while_offline": {
+      "step": 2,
+      "version": 2,
+      "committed_steps": [
+        0,
+        1
+      ],
+      "pending": [
+        "host"
+      ]
+    },
+    "after_rejoin": {
+      "step": 6,
+      "version": 6,
+      "committed_steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "pending": []
+    },
+    "guest_boot_id_changed": true,
+    "first_rejoin_error": "CUBLAS_STATUS_ALLOC_FAILED",
+    "successful_retry_reused_job_role_and_cache": true,
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-vm-pair-recovery",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "743819ac8fb8c8f4a57b92fb62c7a5bfa154c7deaccbf88e4a529ecb1f84813b",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "6abc020fed9459a39dc137e08a0926235fcb431549c9d73970301d026c3a310b",
+          "adapter_sha256": "a0e32a28d691746b40f9931c2d71f0912e782e4ef48209f0949e2567962b64e5"
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "fe1d3b88868cdddaf0ab213359ee99522928d2800ff18b2f2d3643b2b1d6aa6a",
+          "adapter_sha256": "078c342ba88db35c1135b8476395b0e05a817c8fd72a6a02e107d8561376ebee"
+        },
+        {
+          "step": 3,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "66c080ead098722ed2da1806524b4b66d559f01df6b558b938f6d8f7be0cb8e4",
+          "adapter_sha256": "237ce19b7bf3cd8d88eb897b5291966718448df0ecf39b13463efbce6c4f4a72"
+        },
+        {
+          "step": 4,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "b5cc9aa7648b195bf728a69485e207d0b599cda327289f9960a86cc85ae5e142",
+          "adapter_sha256": "b40df70a433a31be61cbec126bf323510b64d65d81e9ab23a8f33f436b4a1f3d"
+        },
+        {
+          "step": 5,
+          "split": {
+            "guest": 4,
+            "host": 4
+          },
+          "targets": {
+            "guest": 508,
+            "host": 508
+          },
+          "ordered_batch_sha256": "959f631063980e06ec7a0bd09736a4c6a4be53d4de4546444a7c33e3f75b086f",
+          "adapter_sha256": "9615f077a70c17aeb00391a7efa1323a8c4ed51d1e3cb76c12e059e6f9c20e36"
+        }
+      ]
+    }
+  },
+  "uninterrupted_vs_recovery_parity": {
+    "reference": "vm-pair-correctness",
+    "candidate": "vm-pair-recovery",
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      }
+    }
+  }
+}
