@@ -116,6 +116,21 @@ class AdaptiveAuthority(session.Authority):
         row=self.db.execute('SELECT metadata FROM plans WHERE step=?',(self.state['step'],)).fetchone()
         value['plan']=json.loads(row[0]) if row and self.state['step']<self.config['max_steps'] else None
         value['policy']=self.config['policy']
+        if self.config.get('release_smoke'):
+            commits = [json.loads(blob) for (blob,) in self.db.execute(
+                'SELECT metadata FROM commits ORDER BY step DESC LIMIT 6')]
+            value['allocation_history'] = [
+                {'step': commit['step'] + 1, 'split': commit['plan']['split'],
+                 'decision': commit['plan'].get('decision'), 'reason': commit['plan']['reason']}
+                for commit in reversed(commits)]
+            value['scheduler_decision'] = (
+                {key: value['plan'].get(key) for key in ('decision', 'reason', 'split')} if value['plan'] else None)
+            value['last_inputs'] = {worker['worker']: dict(worker.get('input_delivery', {}),
+                wait_seconds=worker.get('data_ready_wait_seconds', 0),
+                injected_seconds=worker.get('injected_compute_delay_seconds', 0))
+                for worker in commits[0]['workers']} if commits else {}
+            value['prefetched'] = {role: phase for role, phase in self.clients_live.items()
+                                   if phase.get('prefetch_step') is not None}
         return value
 
     def submit(self,role,payload,receive_seconds=0):

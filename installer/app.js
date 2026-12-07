@@ -9,7 +9,8 @@ const stages = {
   waiting: "Waiting for worker", disconnected: "Host unreachable", stopping: "Stopping",
   stopped: "Stopped", error: "Needs attention", complete: "Completed"
 };
-const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs"];
+const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs",
+  "policy", "delivery", "prefetch"];
 let role = "solo";
 let state = {};
 let initialized = false;
@@ -61,7 +62,7 @@ function copyNotice() {
 function settings() {
   const fields = configKeys.filter(field => {
     if (field === "host_assets") return role !== "guest";
-    if (field === "endpoint" || field === "port") return role === "shared";
+    if (["endpoint", "port", "policy", "delivery", "prefetch"].includes(field)) return role === "shared";
     if (field === "steps" || field === "batch" || field === "jobs") return role !== "guest";
     if (field === "ca" || field === "preload") return role === "guest";
     return true;
@@ -70,7 +71,8 @@ function settings() {
 }
 
 function applySettings() {
-  const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871"};
+  const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871",
+    policy: "adaptive", delivery: "bundle", prefetch: "on"};
   const saved = state.settings?.[role] || {};
   for (const field of configKeys) byId(field).value = saved[field] ?? defaults[field] ?? "";
   if (role !== "solo" && byId("batch").value === "512") byId("batch").value = "8";
@@ -89,6 +91,9 @@ function facts(...values) {
 }
 
 function fixed(batch) { return batch ? `Fixed ${batch / 2} + ${batch / 2}` : "Fixed equal split"; }
+function deliveryLabel(mode) {
+  return {bundle: "Verified bundles", individual: "Individual requests", legacy: "Individual requests (legacy runtime)"}[mode] || "";
+}
 
 function renderHome() {
   document.querySelectorAll(".role").forEach(card => {
@@ -101,6 +106,7 @@ function renderHome() {
   visible("tailscale", state.windows);
   visible("invite-fields", role === "guest");
   visible("port-field", role === "shared");
+  for (const field of ["policy", "delivery", "prefetch"]) visible(`${field}-field`, role === "shared");
   visible("batch-field", role !== "guest");
   visible("steps-field", role !== "guest");
   visible("jobs-field", role !== "guest");
@@ -111,9 +117,13 @@ function renderHome() {
   const guestStatus = state.role === "guest" && role === "guest" && isCheck();
   const guestStage = guestStatus && stages[state.stage];
   const guestBatch = guestStatus && state.stage === "invite_ready" ? state.batch : null;
-  if (role === "guest") facts(guestBatch ? "Qwen 2.5 0.5B · LoRA" : "Workload supplied by the host", guestBatch && `Batch ${guestBatch}`);
+  if (role === "guest") facts(guestBatch ? "Qwen 2.5 0.5B · LoRA" : "Workload supplied by the host",
+    guestBatch && `Batch ${guestBatch}`, guestBatch && deliveryLabel(state.delivery));
   else facts("Qwen 2.5 0.5B · LoRA", `Batch ${byId("batch").value}`,
-             role === "solo" ? "1 worker · Prefetch on" : fixed(Number(byId("batch").value)));
+    role === "solo" ? "1 worker · Prefetch on" :
+      byId("policy").value === "adaptive" ? "Automatic split" : fixed(Number(byId("batch").value)),
+    role === "shared" && deliveryLabel(byId("delivery").value),
+    role === "shared" && (byId("prefetch").value === "on" ? "Prefetch one batch" : "Prefetch off"));
   visible("home-status", Boolean(guestStage));
   text("home-status", guestStage || "");
   byId("home-status").dataset.kind = state.stage || "";
@@ -132,8 +142,10 @@ function renderJob() {
   const jobRole = state.role || role;
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
   text("job-title", titles[jobRole]);
-  const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Adaptive scheduler", fixed: "Fixed allocation"}[state.policy];
-  text("job-subline", ["Qwen 2.5 0.5B · LoRA", state.batch && `Batch ${state.batch}`, policy].filter(Boolean).join("  ·  "));
+  const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Automatic split", fixed: "Fixed allocation"}[state.policy];
+  text("job-subline", ["Qwen 2.5 0.5B · LoRA", state.batch && `Batch ${state.batch}`, policy,
+    deliveryLabel(state.delivery), jobRole !== "solo" && state.delivery && (state.prefetch ? "Prefetch one batch" : "Prefetch off")]
+    .filter(Boolean).join("  ·  "));
   byId("stage").dataset.kind = state.stage || "";
   text("stage", stages[state.stage] || "Opening job");
   text("commit-label", "Committed updates");
@@ -170,6 +182,30 @@ function renderJob() {
     container.append(title, count, detail);
     return container;
   }));
+  const history = state.allocation_history || [];
+  const decision = state.scheduler_decision || history.at(-1);
+  const historyShown = jobRole === "shared" && (decision || history.length);
+  visible("history", Boolean(historyShown));
+  if (historyShown) {
+    text("decision", {warming: "Warming up on committed updates", kept: "Kept the previous split",
+      changed: "Adjusted the split using measured work", fixed: "Fixed equal split"}[decision?.decision] || decision?.reason || "");
+    byId("history-list").replaceChildren(...history.map(entry => {
+      const item = document.createElement("li");
+      item.textContent = `Step ${entry.step} · host ${entry.split.host} · guest ${entry.split.guest}`;
+      return item;
+    }));
+  }
+  const last = state.last_inputs?.guest;
+  const preview = state.prefetched?.guest;
+  visible("input-source", jobRole === "guest" && Boolean(state.delivery));
+  if (jobRole === "guest" && state.delivery) {
+    const name = {bundle: "Verified bundle", individual: "Individual requests", cache: "Verified cache"}[last?.mode];
+    text("input-method", name ? `Last committed update · ${name}` :
+      state.delivery === "legacy" ? "Individual requests · legacy runtime" :
+      preview ? `Prefetched step ${preview.prefetch_step} · awaiting commit` : "Delivery appears after the first committed update.");
+    visible("input-details", Boolean(last?.mode));
+    if (last?.mode) text("input-metrics", `${last.requests} input request(s) · ${bytes(last.bytes)} · ${(last.wait_seconds || 0).toFixed(3)} s exposed input wait`);
+  }
   let message = state.message || "";
   if (state.stage === "waiting") {
     if (jobRole === "guest") message = "Your receipt was accepted. Waiting for the host or the other receipt.";
@@ -179,6 +215,9 @@ function renderJob() {
   if (state.stage === "training") message = jobRole === "solo" ? "The local worker is processing the current update."
     : "The worker is processing the current update.";
   if (state.stage === "gpu_ready") message = "CUDA smoke passed. Connecting the worker.";
+  const injected = Object.entries(state.last_inputs || {}).filter(([, data]) => data.injected_seconds > 0);
+  if (injected.length) message += " Injected test slowdown: " +
+    injected.map(([role, data]) => `${role} ${data.injected_seconds.toFixed(2)} s`).join(", ") + ".";
   text("message", message);
   const loading = state.stage === "downloading" && state.total_assets;
   visible("download", Boolean(loading));
@@ -266,7 +305,7 @@ byId("job-form").addEventListener("submit", event => {
         state.stage === "invite_ready") ? "preview" : "start");
 });
 byId("invite").addEventListener("input", render);
-byId("batch").addEventListener("change", render);
+for (const field of ["batch", "policy", "delivery", "prefetch"]) byId(field).addEventListener("change", render);
 byId("check").addEventListener("click", () => start("check"));
 byId("resume").addEventListener("click", () => start("resume"));
 byId("tailscale").addEventListener("click", () => { byId("endpoint").value = "T"; });

@@ -25,6 +25,11 @@ DOCKER = ['docker']
 JOB_ROOT = None
 
 
+def shared_release():
+    path = ROOT / 'worker-release.json'
+    return json.loads(path.read_bytes()) if path.is_file() else None
+
+
 def job_mounts():
     mounts = ['--mount', f'type=bind,source={ARTIFACTS},target=/large']
     if JOB_ROOT is not None:
@@ -90,22 +95,30 @@ def invites(name, endpoint, local=False):
     print('Private host/guest invites written under private/p3; not printed or included in evidence.')
 
 
-def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest'):
+def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
-    actual = json.loads(docker('image','inspect', IMAGE['image_id']))[0]
-    assert actual['Id'] == IMAGE['image_id'] and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
+    release = shared_release() if delivery else None
+    if delivery and (not release or workers != 'host,guest'):
+        raise ValueError('Shared input delivery requires the packaged two-worker runtime.')
+    image_id = release['image_id'] if release else IMAGE['image_id']
+    actual = json.loads(docker('image','inspect', image_id))[0]
+    assert actual['Id'] == image_id and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
     archive = Path(IMAGE['archive_path'])
     assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
     for item in BASELINE['files']:
         path = ARTIFACTS/'qwen'/item['path']
         assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
     relative = '/large/jobs/'+target.name
-    command = ['run', '--rm', *container_owner(), *job_mounts(), IMAGE['image_id'],
+    command = ['run', '--rm', *container_owner(), *job_mounts(), image_id,
         'python','session.py','create','--root',relative,'--artifacts','/large/qwen',
-        '--archive','/large/'+archive.name,'--image-id',IMAGE['image_id'],'--workload','qwen','--steps',str(steps),
+        '--archive','/large/'+archive.name,'--image-id',image_id,'--workload','qwen','--steps',str(steps),
         '--policy',policy,'--global-batch',str(batch),'--prefetch',prefetch,'--workers',workers]
+    if release:
+        command.extend(['--input-delivery', delivery])
+        if policy == 'adaptive':
+            command.append('--robust-scheduler')
     started = time.perf_counter()
     output = docker(*command)
     new = json.loads((target/'manifest.json').read_text())
@@ -113,16 +126,21 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
     signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
     assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
-    new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
+    if release:
+        new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
+                            release_sha256=release['delta_sha256'])
+        new['host_coordinator_module_sha256']=release['modules']['session.py']
+    else:
+        new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
+        shutil.copyfile(ROOT/'session.py',target/'coordinator.py')
     write(target/'manifest.json',new)
-    shutil.copyfile(ROOT/'session.py',target/'coordinator.py')
     write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
-        'image_id':IMAGE['image_id'],'coordinator_module_sha256':sha(ROOT/'session.py')})
+        'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256']})
     write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
         'seconds':time.perf_counter()-started,'result':json.loads(output.splitlines()[-1]),
         'image_id':actual['Id'],'archive_sha256':IMAGE['archive_sha256'],
         'training':new['training'],'files_equal_pilot':True,'source_equal_pilot':True,
-        'coordinator_module_sha256':sha(ROOT/'session.py')})
+        'coordinator_module_sha256':new['host_coordinator_module_sha256']})
     start(name)
     if local:
         invites(name,'http://127.0.0.1:'+str(port),True)
@@ -131,26 +149,32 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
 
 def start(name):
     c = config(name)
-    if c['image_id']!=IMAGE['image_id']:
-        raise ValueError('job belongs to another release; switch to its matching branch/image record before resume')
     manifest=json.loads((job(name)/'manifest.json').read_text())
-    module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
-    if manifest.get('host_coordinator_module_sha256') not in (None,sha(module)):
-        raise ValueError('coordinator snapshot differs from this job manifest; restore its pinned source before resume')
-    c['coordinator_module_sha256']=sha(module)
+    release = shared_release()
+    mount = []
+    if release and c['image_id'] == release['image_id']:
+        module_hash = release['modules']['session.py']
+    elif c['image_id'] == IMAGE['image_id']:
+        module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
+        module_hash=sha(module)
+        mount=['--mount',f'type=bind,source={module},target=/app/session.py,readonly']
+    else:
+        raise ValueError('job belongs to another release; install its matching SE-315 launcher before resuming')
+    if manifest['image']['id'] != c['image_id'] or manifest.get('host_coordinator_module_sha256') not in (None,module_hash):
+        raise ValueError('coordinator runtime differs from this job manifest; restore its pinned release before resume')
+    c['coordinator_module_sha256']=module_hash
     write(job(name)/'host.json',c)
     existing=subprocess.run([*DOCKER,'inspect',c['container']],capture_output=True,text=True)
     if existing.returncode==0:
         container=json.loads(existing.stdout)[0]
-        assert container['Image']==IMAGE['image_id'] and container['Config']['Labels'].get('se315.p3.host')=='true', 'container name belongs to another service'
+        assert container['Image']==c['image_id'] and container['Config']['Labels'].get('se315.p3.host')=='true', 'container name belongs to another service'
         assert '/large/jobs/'+job(name).name in container['Config']['Cmd'], 'container belongs to another job'
         if not container['State']['Running']:docker('start',c['container'])
     else:
         docker('run','-d','--name',c['container'],'--label','se315.p3.host=true', *container_owner(),
             '-p','127.0.0.1:'+str(c['port'])+':8765',
-            *job_mounts(),
-            '--mount',f'type=bind,source={module},target=/app/session.py,readonly',
-            IMAGE['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
+            *job_mounts(), *mount,
+            c['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
     deadline=time.monotonic()+60
     while time.monotonic()<deadline:
         try:

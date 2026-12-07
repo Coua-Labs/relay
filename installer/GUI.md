@@ -5,7 +5,7 @@ Open **SE-315** from the Windows Start menu or Ubuntu Applications after install
 ## What Annan clicks
 
 - **Train on this PC** → **Browse** to the prepared workspace or pinned host artifacts → **Start training**. The default runs two batch-8 updates with one worker and prefetch on. Use **Advanced settings** to select an alternate cache or checkpoint drive. Use **Open folder** on the job screen to find the checkpoint.
-- **Host a shared session** → select the host artifacts and the existing private HTTPS route → **Start shared session** → **Copy guest invite**. Use **Use Tailscale Serve** for the Windows Tailscale route. Send the invite privately, along with the Tailscale device share if needed. **Stop job** retains commits. **Resume job** reuses that checkpoint and guest invitation.
+- **Host a shared session** → select the host artifacts and the existing private HTTPS route → **Start shared session** → **Copy guest invite**. Automatic split, verified guest bundles and one-batch prefetch are selected by default. **Advanced settings** offers Fixed equal split and individual requests for comparison. Use **Use Tailscale Serve** for the Windows route and send the device share if needed. **Stop job** retains commits. **Resume job** reuses the saved settings, checkpoint and guest invitation.
 
 ## What the friend clicks
 
@@ -17,10 +17,14 @@ The app reports hardware readiness before authentication and CUDA smoke status a
 
 The solo path ships `train_on_pc.py` from Feature 1 and invokes its pinned, network-disabled Docker workflow with one local worker and prefetch enabled. The shared and guest GUI paths and the CLI use the same installer operations. The verified host folder and the existing guest asset service remain separate file sources.
 
+Shared jobs warm up by measuring committed updates. The scheduler considers a new split after three observations per worker. The measured-start experiment in `batch2048.py` runs two separate probe updates. The installed app uses the actual bounded job for those observations. The guest job screen reports the delivery method and successful input requests for the last committed batch. A discarded preview is accounted for separately in the worker receipt. A fully cached assignment still receives a fresh authorized plan.
+
+Both downloads include the pinned shared worker OCI layer and its metadata. The worker runs the resulting image by exact ID. On a machine with the verified base already available, the installer reuses its layers. A cold guest fetches the base archive and static files through the authenticated asset service after verifying the invite. Legacy jobs keep their original image and manifest settings. The 20 GiB cold storage budget still applies.
+
 The supported first image-import budget remains **20 GiB** on the Docker storage volume. The **Checkpoint directory** option can move new host checkpoints to another drive. Reuse of an already-present worker image requires much less storage. The setup code shows the measured free space and shortfall if a check fails.
 
 ## Automation and rebuild
 
 - The Ubuntu command `~/.local/bin/se315 --role guest --setup-only --noninteractive` runs the existing CLI. The Windows executable accepts the same arguments. When scripting Windows, wait for its process exit code.
 - The optimized solo CLI remains available through `python p3_host.py train --artifacts PATH`. Use `--name NAME --resume` with the original settings to resume a stopped solo checkpoint.
-- Rebuild both packages with `python installer/build.py --out PATH`. Generate only the Ubuntu package with `--linux-only`.
+- Rebuild both packages with `python installer/build.py --out PATH --base-archive PATH_TO_ADAPTIVE_WORKER_FINAL_TAR_GZ`. Generate only the Ubuntu package with `--linux-only`.

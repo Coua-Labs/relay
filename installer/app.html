@@ -51,6 +51,9 @@
               <div id="batch-field"><label for="batch">Global batch</label><select id="batch"><option>8</option><option>32</option><option>64</option><option id="solo-batch">512</option></select></div>
               <div id="steps-field"><label for="steps">Updates</label><input type="number" min="1" max="6" id="steps" value="2"></div>
               <div id="port-field"><label for="port">Coordinator port</label><input type="number" min="1024" max="65535" id="port" value="8871"></div>
+              <div id="policy-field"><label for="policy">Work split</label><select id="policy"><option value="adaptive">Automatic split</option><option value="equal">Fixed equal split</option></select></div>
+              <div id="delivery-field"><label for="delivery">Guest input delivery</label><select id="delivery"><option value="bundle">Verified bundle</option><option value="individual">Individual requests</option></select></div>
+              <div id="prefetch-field"><label for="prefetch">Lookahead prefetch</label><select id="prefetch"><option value="on">One batch ahead</option><option value="off">Off</option></select></div>
               <div id="jobs-field" class="wide"><label for="jobs">Checkpoint directory</label><input id="jobs" placeholder="Save under the host artifact folder"></div>
               <div class="wide"><label for="cache">Cache directory</label><input id="cache" placeholder="Use the default cache"></div>
               <div id="ca-field" class="wide"><label for="ca">Trusted tunnel certificate (PEM)</label><input id="ca" placeholder="Path supplied by your host"></div>
@@ -79,6 +82,10 @@
         <section class="panel" aria-labelledby="worker-title">
           <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>
           <div class="workers" id="workers"></div>
+          <div class="checkpoint" id="history" hidden><h3>Allocation history</h3><p id="decision"></p><ul id="history-list"></ul></div>
+          <div class="checkpoint" id="input-source" hidden><h3>Guest training inputs</h3><p id="input-method"></p>
+            <details id="input-details"><summary>Delivery details</summary><p id="input-metrics"></p></details>
+          </div>
           <div class="checkpoint" id="checkpoint" hidden><h3>Checkpoint</h3><p id="checkpoint-path"></p><button id="open-checkpoint" class="quiet" type="button">Open folder</button></div>
         </section>
       </div>

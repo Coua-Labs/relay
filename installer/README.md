@@ -72,4 +72,4 @@ Runtime references: [Python embedded package](https://www.python.org/downloads/r
 
 ## Rebuild
 
-On Windows, run `python installer/build.py --out PATH`. To regenerate Ubuntu only, run `python installer/build.py --linux-only --out PATH`. Run `python -X utf8 installer/check_assets.py` for the resume regression check.
+Run `python installer/build.py --out PATH --base-archive PATH_TO_ADAPTIVE_WORKER_FINAL_TAR_GZ` on Windows. Add `--linux-only` to build Ubuntu only. The build verifies the existing worker archive against the pinned size and SHA-256 before assembling the shared worker layer. Run `python -X utf8 installer/check_assets.py` for the resume regression check.

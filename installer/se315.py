@@ -17,10 +17,36 @@ import p3_host as host
 from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtain, origin, parse_invite, verified
 from events import Cancelled, cancelled, check_cancel, emit, graphical
 from runtime import WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
+from worker_release import stream_image
 
 HOME = (Path(os.environ["LOCALAPPDATA"]) / "SE315" if WINDOWS else
         Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "se315")
 IMAGE = host.IMAGE["image_id"]
+SHARED = host.shared_release()
+SHARED_IMAGE = SHARED["image_id"] if SHARED else None
+
+
+def ensure_worker(runtime, image, archive=None):
+    if runtime.loaded(image):
+        runtime.verify_image(image)
+        return
+    if not runtime.loaded(IMAGE):
+        if archive is None:
+            raise SetupError("The verified base worker archive is missing. Select the prepared host assets or retry the authorized download.")
+        emit("Loading the verified base image.", stage="starting")
+        runtime.load(archive, IMAGE)
+    if image == IMAGE:
+        return
+    if image != SHARED_IMAGE:
+        raise SetupError("This job uses a different worker release. Ask the host for its matching installer.")
+    delta = Path(__file__).resolve().with_name("worker-release.tar")
+    if not verified(delta, SHARED["delta_bytes"], SHARED["delta_sha256"]):
+        raise SetupError("The shared worker package failed verification. Reopen a fresh installer download.")
+    emit("Installing the verified adaptive worker layer.", stage="starting")
+    runtime.call("image", "load", "--input", str(delta), timeout=120)
+    if not runtime.loaded(image) and not stream_image(runtime.command, IMAGE, delta, SHARED["base_layers"]):
+        raise SetupError("Docker could not combine the verified worker layer with the local base. Check Docker storage and retry.")
+    runtime.verify_image(image)
 
 
 def save_json(path, value):
@@ -64,9 +90,9 @@ def select_role(state, explicit):
             return role
 
 
-def choose_storage(runtime, cache, preload, archive, files):
+def choose_storage(runtime, cache, preload, archive, files, image=IMAGE):
     same = free_volume(cache)[0] == free_volume(runtime.storage)[0]
-    cold = not runtime.loaded(IMAGE)
+    cold = not runtime.loaded(IMAGE) and not runtime.loaded(image)
     if preload and not preload.is_dir():
         raise SetupError("The preload folder is unavailable. Reconnect that drive or select another folder.")
     archive_on_preload = cold and preload and (preload / archive["path"]).is_file() and verified(
@@ -117,7 +143,16 @@ def job_update(status, maximum):
         for role, value in status.get("clients", {}).items() if role in ("host", "guest")
     }
     emit(step=status["step"], maximum=maximum, clients=clients,
-         last_allocation=status.get("last_allocation", {}), pending=status.get("pending", []))
+         last_allocation=status.get("last_allocation", {}), pending=status.get("pending", []),
+         allocation_history=status.get("allocation_history", []), last_inputs=status.get("last_inputs", {}),
+         scheduler_decision=status.get("scheduler_decision"), prefetched=status.get("prefetched", {}))
+
+
+def training_settings(training, release):
+    return {"batch": training["global_batch"], "prefetch": training.get("prefetch", False),
+            "policy": training.get("policy", "fixed"),
+            "delivery": ("bundle" if training.get("input_bundle") else "individual") if release else "legacy",
+            "workload": training.get("workload", "qwen")}
 
 
 def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=None,
@@ -127,6 +162,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         raise SetupError("This job already completed. Ask the host for a fresh invite.")
     attempt = uuid4().hex[:10]
     job, role = invite["job"], invite["role"]
+    image = invite["image_id"]
     name = f"se315-install-{job[:8]}-{role}-{attempt}"
     log = f"/cache/p3-worker-{job}-{role}-{attempt}.jsonl"
     environment = dict(os.environ, PILOT_TOKEN=invite["token"], PILOT_URL=worker_url or invite["url"],
@@ -145,6 +181,11 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                   "--env", "SSL_CERT_FILE=/se315-ca.pem"]
     for key in ("PILOT_TOKEN", "PILOT_URL", "PILOT_ROLE", "PILOT_LOG"):
         flags += ["--env", key]
+    # Explicit test harness hooks. The invite cannot enable an injected service delay.
+    if image == SHARED_IMAGE and os.environ.get("SE315_TEST_DELAY_ROLE") == role:
+        for key in ("PILOT_DELAY_PER_TARGET", "PILOT_SLOW_BEGIN", "PILOT_SLOW_END", "PILOT_SLOW_MULTIPLIER"):
+            if key in environment:
+                flags += ["--env", key]
     code = (
         "import json,os,sys,worker\n"
         "try:\n"
@@ -154,14 +195,14 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         "except Exception as error:\n"
         " print('SE-315 worker failure: '+type(error).__name__,flush=True); sys.exit(1)\n"
     )
-    base = [*runtime.command, "run", "--rm", "--name", name, *flags, IMAGE, "python", "-c", code]
-    record = {"job": job, "role": role, "gpu": runtime.gpu, "image": IMAGE,
+    base = [*runtime.command, "run", "--rm", "--name", name, *flags, image, "python", "-c", code]
+    record = {"job": job, "role": role, "gpu": runtime.gpu, "image": image,
               "initial_step": initial["step"], **(telemetry or {})}
     record_path = state_dir / f"attempt-{attempt}.json"
     start = time.monotonic()
 
     def announce(phase):
-        info = {"phase": phase, "image_id": IMAGE, "gpu_name": runtime.gpu["name"],
+        info = {"phase": phase, "image_id": image, "gpu_name": runtime.gpu["name"],
                 "driver": runtime.gpu["driver"], "free_vram_mib": runtime.gpu["free_mib"]}
         try:
             authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"]))
@@ -265,7 +306,8 @@ def guest(runtime, args, state, save, state_dir):
     if invite_text is None:
         invite_text = args.invite_file.read_text(encoding="utf-8-sig") if args.invite_file else getpass("SE-315 invite (hidden): ")
     invite = parse_invite(invite_text.strip())
-    if invite["role"] != "guest" or invite["image_id"] != IMAGE:
+    image = invite["image_id"]
+    if invite["role"] != "guest" or image not in (IMAGE, SHARED_IMAGE):
         raise SetupError("Request a guest invite for this SE-315 installer release.")
     began = time.monotonic()
     try:
@@ -277,8 +319,12 @@ def guest(runtime, args, state, save, state_dir):
         save(tunnel_ca=str(ca))
     archive, files = manifest_files(manifest, invite)
     training = manifest["training"]
-    emit(workload=training.get("workload", "qwen"), batch=training["global_batch"],
-         prefetch=training.get("prefetch", False), policy=training.get("policy", "fixed"), job=manifest["job"])
+    if image == SHARED_IMAGE and (manifest["image"].get("archive_kind") != "verified-base"
+            or manifest["image"].get("base_id") != IMAGE
+            or manifest["image"].get("release_sha256") != SHARED["delta_sha256"]
+            or archive["sha256"] != host.IMAGE["archive_sha256"] or archive["bytes"] != host.IMAGE["archive_bytes"]):
+        raise SetupError("The shared runtime pin differs from this installer. Ask for the host's matching installer.")
+    emit(**training_settings(training, image == SHARED_IMAGE), job=manifest["job"])
     status = authority.json("/status")
     max_steps = manifest["training"]["max_steps"]
     if status["step"] >= max_steps:
@@ -287,7 +333,8 @@ def guest(runtime, args, state, save, state_dir):
         emit("Invite verified. Review the workload and click Join.", stage="invite_ready",
              maximum=max_steps, step=status["step"])
         return
-    cold = not runtime.loaded(IMAGE)
+    image_reused = runtime.loaded(image)
+    cold = not image_reused and not runtime.loaded(IMAGE)
     size = sum(item["bytes"] for item in files) + (archive["bytes"] if cold else 0)
     emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
          stage="downloading", total_assets=size)
@@ -298,18 +345,19 @@ def guest(runtime, args, state, save, state_dir):
     cache.mkdir(parents=True, exist_ok=True)
     save(guest_cache=str(cache), preload=str(preload) if preload else None)
     with app_lock(cache / ".se315.lock"):
-        choose_storage(runtime, cache, preload, archive, files)
+        choose_storage(runtime, cache, preload, archive, files, image)
         records = []
+        base_path = None
         for item in ([archive] if cold else []) + files:
             path, source, moved = obtain(authority, item, cache, preload)
             records.append({"file": item["path"], "source": source, "downloaded_bytes": moved})
             if item is archive:
-                runtime.load(path, IMAGE)
+                base_path = path
         if not cold:
-            emit("Reused the already-loaded worker image.")
-        runtime.verify_image(IMAGE)
+            emit("Reused the pinned worker image." if image_reused else "Reused the existing verified base image.")
+        ensure_worker(runtime, image, base_path)
         worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only, max_steps=max_steps,
-               telemetry={"assets": records, "image_reused": not cold,
+               telemetry={"assets": records, "image_reused": image_reused,
                           "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
 
 
@@ -389,12 +437,6 @@ def host_setup(runtime, args, state, save, state_dir):
         cache = path_prompt("Host cache directory", cache)
     cache.mkdir(parents=True, exist_ok=True)
     save(host_cache=str(cache))
-    if not runtime.loaded(IMAGE):
-        runtime.import_space(20 * GIB)
-        if not verified(archive, host.IMAGE["archive_bytes"], host.IMAGE["archive_sha256"]):
-            raise SetupError("The host worker archive failed verification. Copy the exact export from the project owner.")
-        runtime.load(archive, IMAGE)
-    runtime.verify_image(IMAGE)
     for item in host.BASELINE["files"]:
         if item["path"].startswith("data/"):
             continue
@@ -408,6 +450,16 @@ def host_setup(runtime, args, state, save, state_dir):
     with app_lock(cache / ".se315.lock"):
         check_cancel()
         save(**{job_key: name})
+        existing = (host.job(name) / "host.json").is_file()
+        use_shared = bool(endpoint and SHARED)
+        image = host.config(name)["image_id"] if existing else (SHARED_IMAGE if use_shared else IMAGE)
+        if image not in (IMAGE, SHARED_IMAGE):
+            raise SetupError("This retained job requires its matching SE-315 worker release.")
+        if not runtime.loaded(image) and not runtime.loaded(IMAGE):
+            runtime.import_space(20 * GIB)
+            if not verified(archive, host.IMAGE["archive_bytes"], host.IMAGE["archive_sha256"]):
+                raise SetupError("The host worker archive failed verification. Copy the exact export from the project owner.")
+        ensure_worker(runtime, image, archive)
         if (host.job(name) / "host.json").is_file():
             host.start(name)
             past = json.loads((host.job(name) / "manifest.json").read_text())
@@ -418,16 +470,22 @@ def host_setup(runtime, args, state, save, state_dir):
                 save(**{job_key: name})
         if not (host.job(name) / "host.json").is_file():
             emit("Preparing the bounded job from the verified host assets.", stage="starting")
-            host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
-                        workers="host,guest" if endpoint else "host")
+            if use_shared:
+                ensure_worker(runtime, SHARED_IMAGE, archive)
+                host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
+                            workers="host,guest", policy=getattr(args, "policy", "adaptive"),
+                            prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"))
+            else:
+                host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
+                            workers="host,guest" if endpoint else "host")
         config = host.config(name)
         manifest = json.loads((host.job(name) / "manifest.json").read_text())
         emit(checkpoint=str(host.job(name) / "state.sqlite"), job=name, maximum=manifest["training"]["max_steps"],
-             batch=manifest["training"]["global_batch"], policy=manifest["training"]["policy"], prefetch=False)
+             **training_settings(manifest["training"], manifest["image"]["id"] == SHARED_IMAGE))
         local_url = f"http://127.0.0.1:{config['port']}"
         secrets = json.loads((host.job(name) / "secrets.json").read_text())
         invite = {"url": local_url, "token": secrets["host"], "role": "host",
-                  "job": manifest["job"], "image_id": IMAGE}
+                  "job": manifest["job"], "image_id": manifest["image"]["id"]}
         authority = Authority(invite)
         try:
             if endpoint:
@@ -466,6 +524,9 @@ def main():
         parser.add_argument("--" + option, type=lambda path: Path(path).expanduser().resolve())
     parser.add_argument("--job-name")
     parser.add_argument("--host-endpoint")
+    parser.add_argument("--policy", choices=("adaptive", "equal"), default="adaptive")
+    parser.add_argument("--delivery", choices=("bundle", "individual"), default="bundle")
+    parser.add_argument("--prefetch", choices=("on", "off"), default="on")
     parser.add_argument("--steps", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--port", type=int, default=8871)
     parser.add_argument("--setup-only", action="store_true")

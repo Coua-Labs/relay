@@ -270,10 +270,18 @@ def serve(root, bind, port, launcher_events=False):
                 with authority.lock:
                     return self.send(200,authority.next_assignment(role))
             if hasattr(authority,'input_bundle_rows') and self.path.startswith('/input-bundle/'):
+                plan_id, _, query = self.path.removeprefix('/input-bundle/').partition('?')
                 with authority.lock:
-                    rows = authority.input_bundle_rows(role, self.path.removeprefix('/input-bundle/'))
+                    rows = authority.input_bundle_rows(role, plan_id)
                 if rows is None:
                     return self.send(403, {'error': 'bundle is not authorized for this role and plan'})
+                if query:
+                    if not authority.config.get('bundle_subset') or not re.fullmatch(r'missing=\d{1,5}(,\d{1,5})*', query):
+                        return self.send(400, {'error': 'invalid bundle subset'})
+                    selected = [int(value) for value in query.removeprefix('missing=').split(',')]
+                    if selected != sorted(set(selected)) or selected[-1] >= len(rows):
+                        return self.send(400, {'error': 'subset must use ordered indexes in the authorized plan'})
+                    rows = [rows[i] for i in selected]
                 return self.send(200, rows)
             if hasattr(authority,'input_path') and self.path.startswith('/examples/'):
                 with authority.lock:
@@ -373,7 +381,8 @@ def serve(root, bind, port, launcher_events=False):
                             'server_receive_seconds': time.perf_counter() - begin})
                     value = json.loads(raw)
                     allowed = {'phase', 'gpu_name', 'gpu_uuid', 'driver', 'free_vram_mib', 'image_id', 'cache_condition',
-                        'ready_seconds', 'static_bytes', 'error_code', 'precision', 'microbatch'}
+                        'ready_seconds', 'static_bytes', 'error_code', 'precision', 'microbatch',
+                        'prefetch_step', 'prefetch_inputs'}
                     if not isinstance(value, dict) or value.keys() - allowed:
                         raise ValueError('unsupported client fields')
                     if value.get('phase') not in ('preflight', 'downloading', 'verifying', 'Ready', 'running', 'left', 'error', 'complete'):
@@ -450,6 +459,8 @@ if __name__ == '__main__':
     c.add_argument('--workers',default='host,guest')
     c.add_argument('--prefetch',choices=['off','on'],default='off')
     c.add_argument('--data-latency',type=float,default=0)
+    c.add_argument('--input-delivery', choices=['bundle','individual'])
+    c.add_argument('--robust-scheduler', action='store_true')
     for name in ('serve', 'resume', 'status'):
         x = sub.add_parser(name)
         x.add_argument('--root', required=True)
@@ -460,6 +471,10 @@ if __name__ == '__main__':
     a = p.parse_args()
     if a.command == 'create':
         options={'policy':a.policy,'global_batch':a.global_batch,'workers':a.workers.split(','),'prefetch':a.prefetch=='on','data_latency_seconds':a.data_latency} if a.policy else None
+        if options is not None and a.input_delivery:
+            bundled = a.input_delivery == 'bundle'
+            options.update(input_bundle=bundled, allow_input_bundle=bundled, bundle_subset=bundled,
+                           robust_scheduler=a.robust_scheduler, release_smoke=True)
         create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))

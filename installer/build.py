@@ -11,6 +11,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
+import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
@@ -18,25 +19,25 @@ PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
     **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
-                                     "gui.py", "app.html", "app.css", "app.js")},
+                                     "gui.py", "app.html", "app.css", "app.js", "worker_release.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "train_on_pc.py", "evidence/manifest.json",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 
 
-def build_linux(output):
+def build_linux(output, files):
     with output.open("wb") as file:
         file.write((HERE / "ubuntu.run.sh").read_text(encoding="utf-8").encode())
         with gzip.GzipFile(fileobj=file, mode="wb", mtime=0) as compressed, tarfile.open(fileobj=compressed, mode="w") as archive:
-            for name, path in FILES.items():
-                data = path.read_text(encoding="utf-8").encode()
+            for name, path in files.items():
+                data = path.read_bytes() if path.suffix == ".tar" else path.read_text(encoding="utf-8").encode()
                 item = tarfile.TarInfo(name)
                 item.size, item.mode = len(data), 0o600
                 archive.addfile(item, BytesIO(data))
     output.chmod(0o755)
 
 
-def build_windows(output, python_zip):
+def build_windows(output, python_zip, files):
     if python_zip:
         embedded = python_zip.read_bytes()
     else:
@@ -48,7 +49,7 @@ def build_windows(output, python_zip):
     with TemporaryDirectory() as temporary:
         payload = Path(temporary) / "payload.zip"
         with ZipFile(payload, "w", ZIP_DEFLATED) as archive, ZipFile(BytesIO(embedded)) as python:
-            for name, path in FILES.items():
+            for name, path in files.items():
                 archive.write(path, name)
             for name in python.namelist():
                 data = python.read(name)
@@ -65,17 +66,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--python-zip", type=Path)
+    parser.add_argument("--base-archive", type=Path, required=True)
     parser.add_argument("--linux-only", action="store_true")
     args = parser.parse_args()
     folder = args.out.resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    linux = folder / "SE315-Ubuntu-x64.run"
-    build_linux(linux)
-    artifacts = [linux]
-    if not args.linux_only:
-        windows = folder / "SE315-Setup.exe"
-        build_windows(windows, args.python_zip)
-        artifacts.append(windows)
+    with TemporaryDirectory(dir=folder) as temporary:
+        built = Path(temporary)
+        record = worker_release.build(args.base_archive, built)
+        print("Pinned shared worker " + record["image_id"])
+        files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json")}}
+        linux = folder / "SE315-Ubuntu-x64.run"
+        build_linux(linux, files)
+        artifacts = [linux]
+        if not args.linux_only:
+            windows = folder / "SE315-Setup.exe"
+            build_windows(windows, args.python_zip, files)
+            artifacts.append(windows)
     report = []
     for path in artifacts:
         report.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")

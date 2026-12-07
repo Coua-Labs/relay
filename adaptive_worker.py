@@ -4,14 +4,15 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import threading
 import time
-import urllib.request
 import urllib.error
 
 import train
 from prepare import digest
 from worker import request as base_request, result
+from input_bundle import fetch, get, validate
 
 
 def request(url,route,token,payload=None):
@@ -23,68 +24,54 @@ def request(url,route,token,payload=None):
 
 
 class Inputs:
-    def __init__(self,url,token,cache,bundle=False):
+    def __init__(self,url,token,cache,bundle=False,subset=False):
         self.url=url.rstrip('/');self.token=token;self.cache=Path(cache)
         self.lock=threading.Lock();self.bytes=0;self.seconds=0.;self.fetched=0;self.verified=set();self.intervals=[]
         self.bundle=bundle
+        self.subset=subset
         self.requests=0
+        self.last_delivery={}
 
     def prepare(self,assignment):
-        if self.bundle:
-            self.prepare_bundle(assignment)
-        rows=[]
-        for f in assignment['inputs']:
-            if not f['path'].startswith('examples/') or '..' in f['path']:
-                raise ValueError('unsafe input path')
-            path=self.cache/f['path'];path.parent.mkdir(parents=True,exist_ok=True)
-            # The single lookahead future is joined before any current-batch preparation:
-            # there is one in-flight fetch per object, no duplicate requests or unbounded queue.
-            if not path.exists() or path.stat().st_size!=f['bytes'] or digest(path)!=f['sha256']:
-                begin=time.perf_counter()
-                req=urllib.request.Request(self.url+'/'+f['path'],headers={'Authorization':'Bearer '+self.token})
-                with urllib.request.urlopen(req,timeout=120) as response:blob=response.read()
-                if len(blob)!=f['bytes'] or __import__('hashlib').sha256(blob).hexdigest()!=f['sha256']:
-                    raise ValueError('input hash mismatch')
-                tmp=path.with_suffix('.tmp');tmp.write_bytes(blob);os.replace(tmp,path)
-                with self.lock:
-                    self.requests+=1
-                    self.bytes+=len(blob);self.seconds+=time.perf_counter()-begin;self.fetched+=1
-                    self.intervals.append((begin,time.perf_counter()))
-                    self.intervals=self.intervals[-256:]
-            row=json.loads(path.read_text())
-            if row['id']!=f['id']:raise ValueError('input ID mismatch')
-            rows.append(row)
-            with self.lock:self.verified.add(row['id'])
-        if [r['id'] for r in rows]!=assignment['examples']:raise ValueError('staged eligibility mismatch')
-        return rows
-
-    def prepare_bundle(self, assignment):
-        from input_bundle import fetch
-
         items=assignment['inputs']
-        paths=[]
-        for item in items:
-            if not item['path'].startswith('examples/') or '..' in item['path']:
+        if [item['id'] for item in items]!=assignment['examples']:
+            raise ValueError('input order does not match assignment')
+        paths=[];rows=[None]*len(items);missing=[]
+        for i,item in enumerate(items):
+            if not re.fullmatch(r'examples/[a-f0-9]{64}\.json',item['path']):
                 raise ValueError('unsafe input path')
-            paths.append(self.cache/item['path'])
-        if all(path.is_file() and path.stat().st_size==item['bytes'] and digest(path)==item['sha256']
-               for path,item in zip(paths,items)):
-            return
+            path=self.cache/item['path']
+            paths.append(path)
+            if path.is_file() and path.stat().st_size==item['bytes']:
+                try:
+                    rows[i]=validate(item,path.read_bytes())
+                except ValueError:
+                    pass
+            if rows[i] is None:missing.append(i)
         begin=time.perf_counter()
-        blobs,wire_bytes=fetch(self.url,self.token,assignment)
-        for path,blob in zip(paths,blobs):
-            path.parent.mkdir(parents=True,exist_ok=True)
-            tmp=path.with_suffix('.tmp')
-            tmp.write_bytes(blob)
-            os.replace(tmp,path)
+        requests=0;wire_bytes=0;received=[]
+        if missing and self.bundle:
+            partial = missing if self.subset and len(missing) < len(items) else None
+            blobs,wire_bytes=fetch(self.url,self.token,assignment,partial)
+            received=blobs if partial is not None else [blobs[i] for i in missing]
+            requests=1
+        elif missing:
+            received=[get(self.url,self.token,items[i]['path'],items[i]['bytes']) for i in missing]
+            requests=len(received);wire_bytes=sum(map(len,received))
+        for i,blob in zip(missing,received):
+            rows[i]=validate(items[i],blob)
+        for i,blob in zip(missing,received):
+            path=paths[i];path.parent.mkdir(parents=True,exist_ok=True)
+            temp=path.with_suffix('.tmp');temp.write_bytes(blob);os.replace(temp,path)
         end=time.perf_counter()
+        mode = ('bundle' if self.bundle else 'individual') if requests else 'cache'
+        self.last_delivery={'mode':mode,'requests':requests,'bytes':wire_bytes,'cached_examples':len(items)-len(missing)}
         with self.lock:
-            self.requests+=1
-            self.bytes+=wire_bytes
-            self.seconds+=end-begin
-            self.fetched+=len(items)
-            self.intervals.append((begin,end))
-            self.intervals=self.intervals[-256:]
+            self.verified.update(row['id'] for row in rows)
+            if requests:
+                self.requests+=requests;self.bytes+=wire_bytes;self.seconds+=end-begin;self.fetched+=len(missing)
+                self.intervals.append((begin,end));self.intervals=self.intervals[-256:]
+        return rows
 
     def stats(self):
         with self.lock:return self.bytes,self.seconds,self.fetched,sorted(self.verified)
@@ -95,7 +82,15 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
     for f in manifest['files']:
         if digest(cache/f['path'])!=f['sha256']:raise ValueError('static file hash mismatch')
     model=train.build(c,str(cache/'model'),device)
-    inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False))
+    if smoke_only and c.get('release_smoke'):
+        # CUDA readiness neither spends a job assignment nor primes its measured input cache.
+        tokens=[1,2,3,4,5,6,7,8]
+        gradients,count,_,_=train.gradients(model,[{'tokens':tokens,'labels':tokens}],1)
+        if count != 7 or not all(train.torch.isfinite(value).all() for value in gradients.values()):
+            raise ValueError('nonfinite CUDA smoke gradient')
+        return {'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,
+                'valid_targets':count,'data_transfer_bytes':0,'input_requests':0}
+    inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False),subset=c.get('bundle_subset',False))
     pool=ThreadPoolExecutor(max_workers=1)
     future=None;previous=None;previous_upload=0.;pending=None;previous_queue=0.
     counters={'adapter_bytes':0,'gradient_bytes':0,'control_body_bytes':manifest_bytes,'upload_body_bytes':0,'download_body_bytes':manifest_bytes}
@@ -125,7 +120,14 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
             counters['control_body_bytes']+=up+down
             counters['upload_body_bytes']+=up;counters['download_body_bytes']+=down
         if preview.get('done') or preview['step']!=expected:return None
-        return preview,inputs.prepare(preview)
+        rows=inputs.prepare(preview)
+        delivery=inputs.last_delivery
+        if c.get('release_smoke'):
+            try:
+                base_request(url,'/client',token,{'phase':'running','prefetch_step':expected+1,'prefetch_inputs':delivery})
+            except (OSError,ValueError):
+                pass  # Observability never grants authority to use tentative inputs.
+        return preview,rows,delivery
 
     try:
         while True:
@@ -148,16 +150,21 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
             if a.get('provisional') or a['version']!=a['step']:
                 raise ValueError('cannot train a tentative or wrong-version assignment')
             started=t+queue;before=inputs.stats();ready=time.perf_counter();staged=None;invalidated=False
+            delivery=None;discarded=None
             rows=None;saved=None  # Release the previous batch before staging its successor.
             if future is not None:
                 try:
                     saved=future.result()
-                    if saved and saved[0]['examples']==a['examples'] and saved[0]['step']==a['step']:
+                    if saved and saved[0]['inputs']==a['inputs'] and saved[0]['step']==a['step']:
                         staged=saved[1]
-                    elif saved:invalidated=True
+                        delivery=saved[2]
+                    elif saved:
+                        invalidated=True
+                        discarded=saved[2]
                 except Exception:invalidated=True
                 future=None
             rows=staged if staged is not None else inputs.prepare(a)
+            if delivery is None:delivery=inputs.last_delivery
             saved=None  # A revised tentative plan may leave files cached, never an extra batch in memory.
             data_wait=time.perf_counter()-ready
             if c.get('prefetch') and not smoke_only:
@@ -177,7 +184,8 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                     adapter_request_seconds=assignment_rpc,adapter_prepare_seconds=service,
                     upload_previous_seconds=previous_upload,data_ready_wait_seconds=data_wait,
                     data_transfer_bytes=b-before[0],data_transfer_seconds=seconds-before[1],data_files_fetched=fetched-before[2],
-                    cached_ids=cached,actual_compute_seconds=actual_compute,injected_compute_delay_seconds=delay)
+                    cached_ids=cached,actual_compute_seconds=actual_compute,injected_compute_delay_seconds=delay,
+                    input_delivery=delivery, discarded_prefetch=discarded)
                 payload['compute_service_wall_seconds']=time.perf_counter()-compute_started
                 pending=payload
             if smoke_only:

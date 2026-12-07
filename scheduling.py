@@ -70,10 +70,12 @@ def choose(config, rows, observed, files, previous=None):
     if best is None:
         raise ValueError('no feasible allocation respecting host-only examples and change bound')
     _,assigned,split,predicted,missing=best
+    decision = ('fixed' if config['policy'] == 'equal' else 'warming' if not known else
+                'kept' if split == dict(zip(workers, old)) else 'changed')
     return {'assignments':{w:[r['id'] for r in assigned[w]] for w in workers},'split':split,
         'previous_split':dict(zip(workers,old)),'max_change_per_worker':limit,
         'predicted_finish_seconds':predicted,'predicted_missing_bytes':missing,
-        'predicted_previous_max_seconds':old_finish,
+        'predicted_previous_max_seconds':old_finish,'decision':decision,
         'observations':{w:{'tokens_per_second_ema':observed.get(w,{}).get('tokens_per_second'),
             'exposed_transfer_seconds_ema':observed.get(w,{}).get('transfer_seconds'),
             'fetch_seconds_per_file_ema':observed.get(w,{}).get('fetch_seconds_per_file'),

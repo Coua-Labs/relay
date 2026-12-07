@@ -25,7 +25,8 @@ from runtime import WINDOWS, Runtime, check_space, free_volume
 
 HERE = Path(__file__).resolve().parent
 ROLES = ("solo", "shared", "guest")
-SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs")
+SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
+            "policy", "delivery", "prefetch")
 
 
 def read(path, default=None):
@@ -159,6 +160,10 @@ class Controller:
             if (batch not in ((8, 32, 64, 512) if role == "solo" else (8, 32, 64))
                     or not 1 <= steps <= 6 or not 1024 <= port <= 65535):
                 raise SetupError("Check the batch, 1–6 updates, and coordinator port in Advanced settings.")
+            policy, delivery, prefetch = (settings.get(key, default) for key, default in
+                                          (("policy", "adaptive"), ("delivery", "bundle"), ("prefetch", "on")))
+            if policy not in ("adaptive", "equal") or delivery not in ("bundle", "individual") or prefetch not in ("on", "off"):
+                raise SetupError("Select a supported policy, input delivery mode and prefetch setting.")
             self.stop.clear()
             self.invite_path = None
             retained = {key: self.view[key] for key in ("checkpoint", "job", "step", "last_allocation", "policy", "prefetch")
@@ -179,7 +184,8 @@ class Controller:
                 preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
                 invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
-                steps=steps, batch=batch, port=port, resume=action == "resume")
+                steps=steps, batch=batch, port=port, resume=action == "resume",
+                policy=policy, delivery=delivery, prefetch=prefetch)
             threading.Thread(target=self.run, args=(role, args), daemon=True).start()
 
     @staticmethod
