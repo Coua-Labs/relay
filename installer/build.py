@@ -1,0 +1,87 @@
+"""Build the two downloads from an explicit list of launcher and preset files."""
+
+import argparse
+import gzip
+import hashlib
+from io import BytesIO
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parent.parent
+HERE = ROOT / "installer"
+PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
+PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
+FILES = {
+    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py")},
+    **{name: ROOT / name for name in ("p3_host.py", "session.py", "evidence/manifest.json",
+                                     "evidence/adaptive/image.json")},
+}
+
+
+def build_linux(output):
+    with output.open("wb") as file:
+        file.write((HERE / "ubuntu.run.sh").read_text(encoding="utf-8").encode())
+        with gzip.GzipFile(fileobj=file, mode="wb", mtime=0) as compressed, tarfile.open(fileobj=compressed, mode="w") as archive:
+            for name, path in FILES.items():
+                data = path.read_text(encoding="utf-8").encode()
+                item = tarfile.TarInfo(name)
+                item.size, item.mode = len(data), 0o600
+                archive.addfile(item, BytesIO(data))
+    output.chmod(0o755)
+
+
+def build_windows(output, python_zip):
+    if python_zip:
+        embedded = python_zip.read_bytes()
+    else:
+        with urlopen(PYTHON_URL, timeout=60) as response:
+            embedded = response.read()
+    if hashlib.sha256(embedded).hexdigest() != PYTHON_SHA256:
+        raise ValueError("The official embeddable Python archive failed its pinned SHA-256 check.")
+    csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    with TemporaryDirectory() as temporary:
+        payload = Path(temporary) / "payload.zip"
+        with ZipFile(payload, "w", ZIP_DEFLATED) as archive, ZipFile(BytesIO(embedded)) as python:
+            for name, path in FILES.items():
+                archive.write(path, name)
+            for name in python.namelist():
+                data = python.read(name)
+                if name.endswith("._pth"):
+                    data += b"\r\n..\r\n"
+                archive.writestr("python/" + name, data)
+        subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:anycpu", "/target:exe",
+                        "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
+                        "/reference:Microsoft.CSharp.dll", f"/resource:{payload},payload.zip",
+                        f"/out:{output}", str(HERE / "Launcher.cs")], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--python-zip", type=Path)
+    parser.add_argument("--linux-only", action="store_true")
+    args = parser.parse_args()
+    folder = args.out.resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    linux = folder / "SE315-Ubuntu-x64.run"
+    build_linux(linux)
+    artifacts = [linux]
+    if not args.linux_only:
+        windows = folder / "SE315-Setup.exe"
+        build_windows(windows, args.python_zip)
+        artifacts.append(windows)
+    report = []
+    for path in artifacts:
+        report.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
+        print(f"{path} ({path.stat().st_size:,} bytes)")
+    (folder / "SHA256SUMS.txt").write_text("\n".join(report) + "\n", encoding="ascii")
+    print("\n".join(report))
+
+
+if __name__ == "__main__":
+    main()

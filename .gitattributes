@@ -1,1 +1,2 @@
 evidence/** -text -whitespace
+installer/ubuntu.run.sh text eol=lf

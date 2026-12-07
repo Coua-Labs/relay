@@ -20,6 +20,7 @@ if not RUNTIME_RECORD.exists():RUNTIME_RECORD=ROOT/'evidence/image.json'
 if RUNTIME_RECORD.parent.name=='adaptive':EVIDENCE=ROOT/'evidence/adaptive'
 IMAGE = json.loads(RUNTIME_RECORD.read_text())
 BASELINE = json.loads((ROOT / 'evidence/manifest.json').read_text())
+DOCKER = ['docker']
 
 
 def sha(path):
@@ -36,7 +37,7 @@ def write(path, value):
 
 
 def docker(*args):
-    result = subprocess.run(['docker', *args], capture_output=True, text=True)
+    result = subprocess.run([*DOCKER, *args], capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError('Docker command failed; start Docker Desktop Linux/WSL2 engine. '+result.stderr.strip()[:300])
     return result.stdout
@@ -123,7 +124,7 @@ def start(name):
         raise ValueError('coordinator snapshot differs from this job manifest; restore its pinned source before resume')
     c['coordinator_module_sha256']=sha(module)
     write(job(name)/'host.json',c)
-    existing=subprocess.run(['docker','inspect',c['container']],capture_output=True,text=True)
+    existing=subprocess.run([*DOCKER,'inspect',c['container']],capture_output=True,text=True)
     if existing.returncode==0:
         container=json.loads(existing.stdout)[0]
         assert container['Image']==IMAGE['image_id'] and container['Config']['Labels'].get('se315.p3.host')=='true', 'container name belongs to another service'

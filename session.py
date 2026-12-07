@@ -290,13 +290,31 @@ def serve(root, bind, port, launcher_events=False):
                     path = authority.artifacts / rel
                 else:
                     return self.send(403, {'error': 'artifact not assigned'})
-                self.send_response(200)
-                self.send_header('Content-Length', str(path.stat().st_size))
-                self.end_headers()
                 try:
-                    with open(path, 'rb') as f:
-                        import shutil
-                        shutil.copyfileobj(f, self.wfile, length=1024*1024)
+                    with path.open('rb') as f:
+                        size = path.stat().st_size
+                        start = 0
+                        requested = self.headers.get('Range')
+                        if requested is not None:
+                            match = re.fullmatch(r'bytes=(\d{1,19})-', requested)
+                            if not match or int(match[1]) >= size:
+                                self.send_response(416)
+                                self.send_header('Content-Range', f'bytes */{size}')
+                                self.send_header('Content-Length', '0')
+                                self.end_headers()
+                                return
+                            start = int(match[1])
+                        self.send_response(206 if requested is not None else 200)
+                        if requested is not None:
+                            self.send_header('Content-Range', f'bytes {start}-{size - 1}/{size}')
+                        self.send_header('Accept-Ranges', 'bytes')
+                        self.send_header('Content-Length', str(size - start))
+                        self.end_headers()
+                        f.seek(start)
+                        remaining = size - start
+                        while remaining and (chunk := f.read(min(remaining, 1024 * 1024))):
+                            self.wfile.write(chunk)
+                            remaining -= len(chunk)
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # Interrupted downloads must not print the peer's private address.
                 return

@@ -1,0 +1,181 @@
+"""Keep authenticated transfers and their verification independent of setup."""
+
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import ssl
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+GIB = 1024 ** 3
+
+
+class SetupError(Exception):
+    pass
+
+
+class RouteError(SetupError):
+    pass
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verified(path, size, digest):
+    return path.is_file() and path.stat().st_size == size and sha(path) == digest
+
+
+def origin(value, local=False):
+    parts = urlsplit(value)
+    loopback = parts.hostname in ("127.0.0.1", "localhost")
+    if (parts.scheme != "https" and not (local and loopback and parts.scheme == "http")
+            or not parts.hostname or parts.username or parts.password or parts.query
+            or parts.fragment or parts.path not in ("", "/")
+            or not re.fullmatch(r"[A-Za-z0-9.:-]+", parts.netloc)
+            or (parts.port is not None and not 0 < parts.port < 65536)):
+        raise ValueError("invalid origin")
+    return value.rstrip("/")
+
+
+def parse_invite(text, local=False):
+    try:
+        if not text.startswith("se315:"):
+            raise ValueError
+        payload = json.loads(base64.urlsafe_b64decode(text[6:] + "=" * (-len(text[6:]) % 4)))
+        payload["url"] = origin(payload["url"], local)
+        for key, pattern in (
+            ("role", r"host|guest"), ("token", r"[A-Za-z0-9_-]{32,128}"),
+            ("job", r"[a-f0-9]{24}"), ("image_id", r"sha256:[a-f0-9]{64}"),
+        ):
+            if not re.fullmatch(pattern, payload[key]):
+                raise ValueError
+        return payload
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise SetupError("Paste the complete private SE-315 invite supplied by the host.") from None
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class Authority:
+    def __init__(self, invite, ca=None):
+        self.invite = invite
+        context = ssl.create_default_context()
+        if ca:
+            try:
+                context.load_verify_locations(cafile=str(ca))
+            except OSError:
+                raise SetupError("Select the PEM certificate provided privately by the host.") from None
+        self.opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context), NoRedirect())
+
+    def open(self, route, offset=0, value=None):
+        headers = {"Authorization": "Bearer " + self.invite["token"]}
+        if offset:
+            headers["Range"] = f"bytes={offset}-"
+        data = json.dumps(value).encode() if value is not None else None
+        req = Request(self.invite["url"] + route, headers=headers, data=data)
+        try:
+            return self.opener.open(req, timeout=40)
+        except HTTPError as exc:
+            message = {
+                401: "Invite rejected. Ask the host for a fresh invite for this job.",
+                403: "Access denied. Ask the host to confirm your role and device-share access.",
+            }.get(exc.code, f"The host returned HTTP {exc.code}. Ask the host to check the session.")
+            raise SetupError(message) from None
+        except (URLError, OSError):
+            raise RouteError("Cannot reach the private HTTPS session. Check the tunnel or Tailscale "
+                             "sign-in and device share. For a private certificate, select the PEM from the host.") from None
+
+    def json(self, route, value=None):
+        with self.open(route, value=value) as response:
+            return json.load(response)
+
+
+def manifest_files(manifest, invite):
+    image = manifest["image"]
+    training = manifest["training"]
+    if (manifest["job"] != invite["job"] or image["id"] != invite["image_id"]
+            or image["platform"] != "linux/amd64" or manifest["schema"] < 2
+            or training["precision"] != "fp32" or training["microbatch"] != 1
+            or training["global_batch"] not in (8, 32, 64)):
+        raise SetupError("The host returned a different job, image, or training preset. Ask for a current invite.")
+    archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])
+    files = manifest["files"]
+    seen = set()
+    for item in [archive, *files]:
+        path = item["path"]
+        allowed = (path in ("source.json", "worker.tar.gz")
+                   or re.fullmatch(r"model/[A-Za-z0-9_-][A-Za-z0-9_.-]*", path))
+        if (not allowed or path.lower() in seen or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
+                or not isinstance(item["bytes"], int) or item["bytes"] <= 0):
+            raise SetupError("The host returned an invalid asset list. Ask the host to verify the release.")
+        seen.add(path.lower())
+    return archive, files
+
+
+def obtain(client, item, cache, preload=None):
+    relative, size, digest = item["path"], item["bytes"], item["sha256"]
+    path = cache / relative
+    partial = path.with_name(f"{path.name}.{digest}.part")
+    source = preload / relative if preload else None
+    if not path.resolve().is_relative_to(cache.resolve()):
+        raise SetupError("Select a cache without symbolic links that point outside the cache.")
+    if verified(path, size, digest):
+        print(f"Reused {relative} ({size:,} bytes) at {path}")
+        return path, "reused", 0
+    if relative == "worker.tar.gz" and source and verified(source, size, digest):
+        print(f"Reused verified preload {relative} ({size:,} bytes) directly from {source}")
+        return source, "preload", 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    downloaded = 0
+    if verified(partial, size, digest):
+        action = "reused interrupted transfer"
+    elif source and verified(source, size, digest):
+        import shutil
+        shutil.copyfile(source, partial)
+        action = "copied verified preload"
+    else:
+        offset = partial.stat().st_size if partial.is_file() else 0
+        if offset >= size:
+            partial.unlink()
+            offset = 0
+        print(f"{relative} ({size:,} bytes) → {path}")
+        with client.open("/artifact/" + relative, offset=offset) as response:
+            received = 0
+            if offset and response.status == 206:
+                if response.headers.get("Content-Range") != f"bytes {offset}-{size - 1}/{size}":
+                    raise SetupError("The host returned the wrong download range. Ask the host to check the session.")
+                received = offset
+            elif response.status != 200:
+                raise SetupError("The host returned an invalid download response.")
+            if response.headers.get("Content-Length") != str(size - received):
+                raise SetupError("The host returned a different asset size. Ask the host to verify the release.")
+            action = "resumed" if received else "downloaded"
+            if offset and not received:
+                print("This coordinator restarts partial files. Verified files are still reused.")
+            print(f"{action.capitalize()} transfer at {received:,}/{size:,} bytes.", flush=True)
+            next_update = received
+            with partial.open("ab" if received else "wb") as target:
+                while chunk := response.read1(min(1024 ** 2, size - received)):
+                    target.write(chunk)
+                    received += len(chunk)
+                    downloaded += len(chunk)
+                    if received >= next_update or received == size:
+                        print(f"  {received:,}/{size:,} bytes ({received / size:.0%})", flush=True)
+                        next_update = received + 64 * 1024 ** 2
+            if received != size:
+                raise SetupError("Download interrupted. Retry the same invite to resume verified release assets.")
+    if not verified(partial, size, digest):
+        partial.unlink()
+        raise SetupError(f"SHA-256 check failed for {relative}. Retry or ask the host to verify its copy.")
+    os.replace(partial, path)
+    print(f"{action.capitalize()} and verified {relative}.")
+    return path, action, downloaded

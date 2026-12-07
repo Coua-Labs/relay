@@ -1,0 +1,406 @@
+"""Local role selection and setup for the existing SE-315 training protocol."""
+
+import argparse
+import base64
+from contextlib import contextmanager
+from getpass import getpass
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import p3_host as host
+from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtain, origin, parse_invite, verified
+from runtime import WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
+
+HOME = (Path(os.environ["LOCALAPPDATA"]) / "SE315" if WINDOWS else
+        Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "se315")
+IMAGE = host.IMAGE["image_id"]
+
+
+def save_json(path, value):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+    temp.replace(path)
+
+
+@contextmanager
+def app_lock(path):
+    with path.open("ab") as lock:
+        try:
+            if WINDOWS:
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SetupError("SE-315 is already open with this setup or cache. Use its existing window.") from None
+        yield
+
+
+def path_prompt(label, default=None):
+    value = input(f"{label}" + (f" [{default}]" if default else " (Enter to skip)") + ": ").strip().strip('"')
+    return Path(value).expanduser().resolve() if value else default
+
+
+def select_role(state, explicit):
+    if explicit:
+        return explicit
+    if state.get("role"):
+        print(f"SE-315 | {'Host training on this PC' if state['role'] == 'host' else 'Lend this PC’s GPU'}")
+        if input("Enter to continue, or R to change role: ").strip().lower() != "r":
+            return state["role"]
+    print("SE-315\n  1  Host training on this PC\n  2  Lend this PC’s GPU")
+    while True:
+        role = {"1": "host", "2": "guest"}.get(input("Choose 1 or 2: ").strip())
+        if role:
+            return role
+
+
+def choose_storage(runtime, cache, preload, archive, files):
+    same = free_volume(cache)[0] == free_volume(runtime.storage)[0]
+    cold = not runtime.loaded(IMAGE)
+    if preload and not preload.is_dir():
+        raise SetupError("The preload folder is unavailable. Reconnect that drive or select another folder.")
+    archive_on_preload = cold and preload and (preload / archive["path"]).is_file() and verified(
+        preload / archive["path"], archive["bytes"], archive["sha256"])
+    residual = 0
+    allocated = 0
+    for item in [*files, *([archive] if cold and not archive_on_preload else [])]:
+        target = cache / item["path"]
+        if verified(target, item["bytes"], item["sha256"]):
+            allocated += item["bytes"]
+            continue
+        partial = target.with_name(f"{target.name}.{item['sha256']}.part")
+        partial_size = partial.stat().st_size if partial.is_file() else 0
+        credited = min(partial_size, item["bytes"])
+        residual += item["bytes"] - credited
+        allocated += credited
+    if cold:
+        # The supported 20 GiB includes the cache when both use one volume.
+        # Bytes already occupying that budget must not block an interrupted retry.
+        credit = allocated if same else 0
+        if archive_on_preload and free_volume(preload / archive["path"])[0] == free_volume(runtime.storage)[0]:
+            credit += archive["bytes"]
+        runtime.import_space(20 * GIB - credit)
+    elif not same:
+        check_space(runtime.storage, GIB, "Docker storage volume")
+    if not (same and cold):
+        check_space(cache, 4 * GIB + residual, "asset cache volume")
+
+
+def get_manifest(invite, ca, save):
+    authority = Authority(invite, ca)
+    try:
+        return authority, authority.json("/manifest")
+    except RouteError:
+        if not WINDOWS or not urlsplit(invite["url"]).hostname.endswith(".ts.net"):
+            raise
+    tailscale_connect(save)
+    try:
+        return authority, authority.json("/manifest")
+    except RouteError:
+        raise SetupError("Open the host's Tailscale device-share link in your browser and accept it using "
+                         "the same account signed in to Tailscale. Ask the host to confirm access, then retry.") from None
+
+
+def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=None,
+           worker_url=None, prepare_only=False, telemetry=None, max_steps):
+    initial = authority.json("/status")
+    if initial["step"] >= max_steps:
+        raise SetupError("This job already completed. Ask the host for a fresh invite.")
+    attempt = uuid4().hex[:10]
+    job, role = invite["job"], invite["role"]
+    name = f"se315-install-{job[:8]}-{role}-{attempt}"
+    log = f"/cache/p3-worker-{job}-{role}-{attempt}.jsonl"
+    environment = dict(os.environ, PILOT_TOKEN=invite["token"], PILOT_URL=worker_url or invite["url"],
+                       PILOT_ROLE=role, PILOT_LOG=log, PILOT_GPU="0")
+    flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=0", "--log-driver", "none",
+             "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
+    if network:
+        flags += ["--network", network]
+    elif not WINDOWS:
+        flags += ["--network", "host"]
+    if ca and urlsplit(environment["PILOT_URL"]).scheme == "https":
+        flags += ["--mount", f"type=bind,source={ca},target=/se315-ca.pem,readonly",
+                  "--env", "SSL_CERT_FILE=/se315-ca.pem"]
+    for key in ("PILOT_TOKEN", "PILOT_URL", "PILOT_ROLE", "PILOT_LOG"):
+        flags += ["--env", key]
+    code = (
+        "import json,os,sys,worker\n"
+        "try:\n"
+        " result=worker.run(os.environ['PILOT_URL'],'/cache',os.environ['PILOT_ROLE'],"
+        "os.environ['PILOT_TOKEN'],'cuda',os.environ['PILOT_LOG'],smoke_only=sys.argv[1]=='smoke')\n"
+        " if sys.argv[1]=='smoke': print(json.dumps(result),flush=True)\n"
+        "except Exception as error:\n"
+        " print('SE-315 worker failure: '+type(error).__name__,flush=True); sys.exit(1)\n"
+    )
+    base = [*runtime.command, "run", "--rm", "--name", name, *flags, IMAGE, "python", "-c", code]
+    record = {"job": job, "role": role, "gpu": runtime.gpu, "image": IMAGE,
+              "initial_step": initial["step"], **(telemetry or {})}
+    record_path = state_dir / f"attempt-{attempt}.json"
+    start = time.monotonic()
+    try:
+        print("Running the pinned CUDA forward/backward smoke test.", flush=True)
+        smoke = subprocess.run([*base, "smoke"], env=environment, capture_output=True, text=True, timeout=240)
+        if smoke.returncode:
+            raise SetupError("CUDA smoke failed. Check free VRAM, the driver and the container's HTTPS route. Retry this invite.")
+        result = json.loads(smoke.stdout.splitlines()[-1])
+        if result.get("pass") is not True or not result.get("gpu"):
+            raise SetupError("The worker did not confirm CUDA. Check NVIDIA GPU access and retry.")
+        record.update(cuda_smoke=True, smoke_seconds=round(time.monotonic() - start, 2))
+        print("Ready. CUDA smoke passed.", flush=True)
+        authority.json("/client", {"phase": "Ready", "image_id": IMAGE})
+        if prepare_only:
+            return
+        with subprocess.Popen([*base, "train"], env=environment, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL) as process:
+            try:
+                latest = initial["step"]
+                while True:
+                    try:
+                        status = authority.json("/status")
+                        if status["step"] > latest:
+                            latest = status["step"]
+                            print(f"Committed update {latest} of {max_steps}.", flush=True)
+                            record.setdefault("first_commit_seconds", round(time.monotonic() - start, 2))
+                            record["committed_step"] = latest
+                        if process.poll() is not None:
+                            if latest < max_steps:
+                                raise SetupError("Worker stopped before the job finished. Check the GPU and host, then retry the same invite.")
+                            print("Training complete.")
+                            break
+                    except RouteError:
+                        if process.poll() is not None:
+                            raise
+                        print("Host unreachable. Waiting for the private route to return.", flush=True)
+                    time.sleep(1)
+            finally:
+                if process.poll() is None:
+                    runtime.call("stop", "--time", "2", name)
+                    process.terminate()
+    finally:
+        runtime.call("stop", "--time", "2", name)
+        record["worker_wall_seconds"] = round(time.monotonic() - start, 2)
+        save_json(record_path, record)
+
+
+def guest(runtime, args, state, save, state_dir):
+    print("Ready to join. Paste the private invite from your host. Job assets download only after authorization.", flush=True)
+    if args.setup_only:
+        return
+    cache = args.cache or Path(state.get("guest_cache", HOME / "cache"))
+    preload = args.preload or (Path(state["preload"]) if state.get("preload") else None)
+    ca = args.ca or (Path(state["tunnel_ca"]) if state.get("tunnel_ca") else None)
+    invite_text = args.invite_file.read_text(encoding="utf-8-sig") if args.invite_file else getpass("SE-315 invite (hidden): ")
+    invite = parse_invite(invite_text.strip())
+    if invite["role"] != "guest" or invite["image_id"] != IMAGE:
+        raise SetupError("Request a guest invite for this SE-315 installer release.")
+    began = time.monotonic()
+    try:
+        authority, manifest = get_manifest(invite, ca, save)
+    except RouteError:
+        if args.noninteractive or ca or not (ca := path_prompt("PEM certificate from your tunnel host")):
+            raise
+        authority, manifest = get_manifest(invite, ca, save)
+        save(tunnel_ca=str(ca))
+    archive, files = manifest_files(manifest, invite)
+    status = authority.json("/status")
+    max_steps = manifest["training"]["max_steps"]
+    if status["step"] >= max_steps:
+        raise SetupError("This job already completed. Ask the host for a fresh invite.")
+    cold = not runtime.loaded(IMAGE)
+    size = sum(item["bytes"] for item in files) + (archive["bytes"] if cold else 0)
+    print(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.")
+    if not args.noninteractive:
+        print(f"Cache: {cache}. Enter keeps it. Type a path to use another drive.")
+        cache = path_prompt("Cache directory", cache)
+        preload = path_prompt("Verified USB/LAN preload folder, if supplied", preload)
+    cache.mkdir(parents=True, exist_ok=True)
+    save(guest_cache=str(cache), preload=str(preload) if preload else None)
+    with app_lock(cache / ".se315.lock"):
+        choose_storage(runtime, cache, preload, archive, files)
+        records = []
+        for item in ([archive] if cold else []) + files:
+            path, source, moved = obtain(authority, item, cache, preload)
+            records.append({"file": item["path"], "source": source, "downloaded_bytes": moved})
+            if item is archive:
+                runtime.load(path, IMAGE)
+        if not cold:
+            print("Reused the already-loaded worker image.")
+        runtime.verify_image(IMAGE)
+        worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only, max_steps=max_steps,
+               telemetry={"assets": records, "image_reused": not cold,
+                          "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
+
+
+def tailscale_host(save, port):
+    executable = tailscale_connect(save)
+    state = json.loads(output(run(executable, "status", "--json")) or "{}")
+    target = f"http://127.0.0.1:{port}"
+    serving = json.loads(output(run(executable, "serve", "status", "--json")) or "{}")
+    if any(serving.get("AllowFunnel", {}).values()):
+        raise SetupError("Public Funnel is enabled. Select an existing private HTTPS origin to continue.")
+    name = state.get("Self", {}).get("DNSName", "").rstrip(".")
+    if not name:
+        raise SetupError("Finish Tailscale sign-in and enable MagicDNS and HTTPS on your tailnet.")
+    web = serving.get("Web", {})
+    root_handler = web.get(f"{name}:443", {}).get("Handlers", {}).get("/", {})
+    if root_handler.get("Proxy") != target:
+        if web or serving.get("TCP"):
+            raise SetupError("Tailscale already serves another app. Preserve its settings and enter a private "
+                             "HTTPS origin forwarded to the SE-315 coordinator.")
+        served = run(executable, "serve", "--bg", "--https=443", "--yes", target, timeout=60)
+        if served.returncode:
+            raise SetupError("Open Tailscale's admin console, enable HTTPS certificates if prompted, then retry "
+                             "or enter an existing private HTTPS origin.")
+    return "https://" + name
+
+
+def host_setup(runtime, args, state, save, state_dir):
+    if args.setup_only:
+        return
+    assets = args.host_assets or (Path(state["host_assets"]) if state.get("host_assets") else None)
+    if assets is None:
+        print("Select your prepared workspace or the private host artifact folder. It needs "
+              "adaptive-worker-final.tar.gz and qwen/ with the pinned model and source data.")
+        assets = path_prompt("Prepared workspace or host artifact folder")
+    if not assets:
+        raise SetupError("Ask the project owner for the verified host artifact folder, then reopen and select it.")
+    if (assets / "artifacts").is_dir():
+        assets = assets / "artifacts"
+    assets = assets.resolve()
+    archive = assets / Path(host.IMAGE["archive_path"].replace("\\", "/")).name
+    if not archive.is_file() or not (assets / "qwen/source.json").is_file():
+        raise SetupError("That folder is missing the pinned worker export or qwen assets. Select the prepared "
+                         "workspace or a complete host artifact folder.")
+    save(host_assets=str(assets))
+    host.ARTIFACTS, host.PRIVATE, host.EVIDENCE = assets, state_dir / "private", state_dir / "host-evidence"
+    host.DOCKER = runtime.command
+    host.IMAGE["archive_path"] = str(archive)
+    endpoint = args.host_endpoint
+    if not args.noninteractive and not endpoint:
+        print("Enter runs solo, offline with the verified assets. For a paired job, paste the private HTTPS "
+              f"origin already forwarded to this PC on port {args.port}.")
+        if WINDOWS:
+            print("Type T to use private Tailscale Serve for this job.")
+        endpoint = input("Paired HTTPS origin (Enter for solo): ").strip() or None
+        if WINDOWS and endpoint and endpoint.lower() == "t":
+            endpoint = tailscale_host(save, args.port)
+    if endpoint:
+        endpoint = origin(endpoint)
+    cache = args.cache or Path(state.get("host_cache", HOME / "host-cache"))
+    if not args.noninteractive:
+        cache = path_prompt("Host cache directory", cache)
+    cache.mkdir(parents=True, exist_ok=True)
+    save(host_cache=str(cache))
+    if not runtime.loaded(IMAGE):
+        runtime.import_space(20 * GIB)
+        if not verified(archive, host.IMAGE["archive_bytes"], host.IMAGE["archive_sha256"]):
+            raise SetupError("The host worker archive failed verification. Copy the exact export from the project owner.")
+        runtime.load(archive, IMAGE)
+    runtime.verify_image(IMAGE)
+    check_space(cache, 5 * GIB, "host cache volume")
+    for item in host.BASELINE["files"]:
+        if item["path"].startswith("data/"):
+            continue
+        path = assets / "qwen" / item["path"]
+        if not verified(path, item["bytes"], item["sha256"]):
+            raise SetupError(f"Host asset {item['path']} is missing or changed. Restore the pinned host artifacts.")
+    job_key = "paired_job" if endpoint else "solo_job"
+    name = args.job_name or state.get(job_key) or ("installer-" + uuid4().hex[:10])
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name):
+        raise SetupError("Use a job name of 1–40 lowercase letters, digits or hyphens.")
+    with app_lock(cache / ".se315.lock"):
+        save(**{job_key: name})
+        if (host.job(name) / "host.json").is_file():
+            host.start(name)
+            past = json.loads((host.job(name) / "manifest.json").read_text())
+            if host.request(name)["step"] >= past["training"]["max_steps"] and not args.job_name:
+                runtime.call("stop", host.config(name)["container"])
+                runtime.call("rm", host.config(name)["container"])
+                name = "installer-" + uuid4().hex[:10]
+                save(**{job_key: name})
+        if not (host.job(name) / "host.json").is_file():
+            print("Preparing the bounded job from the verified host assets.", flush=True)
+            host.create(name, args.port, args.steps, False, workers="host,guest" if endpoint else "host")
+        config = host.config(name)
+        manifest = json.loads((host.job(name) / "manifest.json").read_text())
+        local_url = f"http://127.0.0.1:{config['port']}"
+        secrets = json.loads((host.job(name) / "secrets.json").read_text())
+        invite = {"url": local_url, "token": secrets["host"], "role": "host",
+                  "job": manifest["job"], "image_id": IMAGE}
+        authority = Authority(invite)
+        try:
+            if endpoint:
+                # A reverse SSH tunnel may expose HTTPS from the guest side only.
+                guest_invite = dict(invite, url=endpoint, token=secrets["guest"], role="guest")
+                host.PRIVATE.mkdir(mode=0o700, exist_ok=True)
+                path = host.PRIVATE / f"{name}-guest.invite"
+                with path.open("w", encoding="ascii", opener=lambda path, flags: os.open(path, flags, 0o600)) as file:
+                    file.write("se315:" + base64.urlsafe_b64encode(json.dumps(guest_invite).encode()).decode().rstrip("="))
+                print(f"Send this invite privately: {path}")
+                if urlsplit(endpoint).hostname.endswith(".ts.net"):
+                    print("Share this host device with your guest in Tailscale if they do not already have access.")
+            _, files = manifest_files(authority.json("/manifest"), invite)
+            for item in files:
+                obtain(authority, item, cache, assets / "qwen")
+            worker(runtime, invite, authority, cache, state_dir,
+                   network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
+                   prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
+        finally:
+            runtime.call("stop", config["container"])
+            runtime.call("rm", config["container"])
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--role", choices=("host", "guest"))
+    for option in ("state-dir", "cache", "preload", "ca", "invite-file", "host-assets"):
+        parser.add_argument("--" + option, type=lambda path: Path(path).expanduser().resolve())
+    parser.add_argument("--job-name")
+    parser.add_argument("--host-endpoint")
+    parser.add_argument("--steps", type=int, choices=range(1, 7), default=6)
+    parser.add_argument("--port", type=int, default=8871)
+    parser.add_argument("--setup-only", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--noninteractive", action="store_true")
+    args = parser.parse_args()
+    os.umask(0o077)
+    state_dir = args.state_dir or HOME
+    state_dir.mkdir(parents=True, exist_ok=True)
+    file = state_dir / "setup.json"
+    with app_lock(state_dir / "setup.lock"):
+        state = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+
+        def save(**updates):
+            state.update(updates)
+            save_json(file, state)
+
+        role = select_role(state, args.role)
+        save(role=role)
+        if state.get("pending"):
+            print(f"Resuming setup at {state['pending']}.")
+        runtime = Runtime(IMAGE, save)
+        (guest if role == "guest" else host_setup)(runtime, args, state, save, state_dir)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nSE-315 interrupted. Reopen it to reuse the setup and any partial downloads.")
+        raise SystemExit(130) from None
+    except (EOFError, SetupError) as error:
+        print(str(error) or "Setup closed. Reopen SE-315 to continue.")
+        raise SystemExit(1) from None
+    except (AssertionError, ValueError, RuntimeError, OSError, KeyError, subprocess.SubprocessError) as error:
+        print(f"Setup could not finish ({type(error).__name__}). Check the selected paths, Docker and "
+              "network, then reopen SE-315. For host setup, verify the job folder and pinned host assets.")
+        raise SystemExit(1) from None
