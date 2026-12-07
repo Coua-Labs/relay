@@ -1,5 +1,9 @@
 # Join the SE-315 GPU test
 
+For the installed SE-315 app, follow [one-code pairing](installer/PAIRING.md). After installing, select **Lend my GPU**, paste the private pairing link, and click **Join** after reviewing the preview.
+
+## Legacy Windows launcher ZIP
+
 These steps are for an x64 Windows PC with an NVIDIA GPU. You can do steps 1–4 ahead of the test. When the host is ready, you will receive `se315-friend.zip`, a Tailscale device-share link, and a separate private SE-315 invite.
 
 1. **Check the GPU.** Open PowerShell and run `nvidia-smi`. It should show your NVIDIA GPU. This launcher needs driver `572.61` or newer and at least **3 GiB free GPU memory**. Update the Windows driver if needed. [NVIDIA drivers](https://www.nvidia.com/Download/index.aspx)

@@ -10,7 +10,9 @@ Ubuntu adds **SE-315** to Applications and installs `~/.local/bin/se315`. Both l
 
 ## Private delivery
 
-Keep the file’s Drive **General access** set to **Restricted** and add the recipient as a **Viewer**. Send the file link and the checksum through a trusted channel. Send the guest invite separately. When using Tailscale, also send the private host device-share invitation. SSH-tunnel guests use the existing tunnel and, when required, the host’s trusted PEM certificate.
+Follow [one-code pairing](PAIRING.md) to start a shared Feature 4 session. For an existing Feature 3.1 job, reuse its saved or original invite.
+
+Keep the file’s Drive **General access** set to **Restricted** and add the recipient as a **Viewer**. Send the file link and the checksum through a trusted channel. Once the recipient has installed SE-315, send one private pairing item for the job. It can carry the host device share for a new Tailscale guest or the trusted PEM for an existing private SSH tunnel.
 
 Windows SmartScreen can ask the recipient to approve the unsigned executable. The owner can verify the hash before opening it with the following Windows command.
 
@@ -50,7 +52,7 @@ SE315-Host/
 
 Copy the pinned files from the original `pilot/artifacts` folder. The installer reads the existing archive in place and stores new coordinator jobs under `jobs/` in the selected artifact folder. The `qwen/source/` raw download directory and prior jobs are unnecessary. Keep this host artifact folder private.
 
-Enter at the pairing prompt to run solo with local, cached assets. For an existing SSH-forwarded or other private HTTPS route, enter its origin and forward it to the displayed coordinator port. On Windows, type **T** to use private Tailscale Serve when TCP 443 has no conflicting Serve configuration. The host shares their device with the guest when required. Keep the host window open until the bounded job finishes. The optimized Feature 1 runner has its own branch and is outside this release.
+Choose **Train on my GPU** for solo training with cached host assets. **Host a shared session** uses the saved route or defaults to private Tailscale Serve on Windows. For a prepared SSH tunnel, the lab route can be supplied in the application state before launch or entered under **Advanced**. Keep the host awake and the job running until it finishes.
 
 ## Disk and retries
 
