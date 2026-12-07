@@ -9,6 +9,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+from tempfile import TemporaryFile
 import time
 import urllib.error
 import urllib.request
@@ -161,18 +162,23 @@ def launch(args, *, docker=None, gpu_args=None, monitor=None, cancelled=None):
         subprocess.run(command, check=True)
     else:
         (job / 'solo-runtime.json').unlink(missing_ok=True)
-        with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
-            try:
-                while process.poll() is None and not cancelled():
-                    monitor(job)
-                    time.sleep(.5)
-            finally:
-                if process.poll() is None:
-                    subprocess.run([*(docker or ['docker']), 'stop', '--time', '8', 'se315-train-on-this-pc'],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-                    process.terminate()
+        with TemporaryFile() as output:
+            with subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT) as process:
+                try:
+                    while process.poll() is None and not cancelled():
+                        monitor(job)
+                        time.sleep(.5)
+                finally:
+                    if process.poll() is None:
+                        subprocess.run([*(docker or ['docker']), 'stop', '--time', '8', 'se315-train-on-this-pc'],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+                        process.terminate()
             monitor(job)
             if process.returncode and not cancelled():
+                output.seek(max(0, output.tell() - 65536))
+                if b'CUDA out of memory' in output.read():
+                    raise RuntimeError('Optimized solo worker stopped. CUDA could not allocate GPU memory. Close '
+                                       'other GPU jobs or pause GPU-sharing VMs, then resume the checkpoint.')
                 raise RuntimeError('Optimized solo worker stopped. Check free disk space, GPU memory and the pinned assets.')
     print(f'Saved checkpoint {job / "state.sqlite"}', flush=True)
 

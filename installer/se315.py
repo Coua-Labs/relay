@@ -435,7 +435,8 @@ def host_setup(runtime, args, state, save, state_dir):
                 guest_invite = dict(invite, url=endpoint, token=secrets["guest"], role="guest")
                 host.PRIVATE.mkdir(mode=0o700, exist_ok=True)
                 path = host.PRIVATE / f"{name}-guest.invite"
-                with path.open("w", encoding="ascii", opener=lambda path, flags: os.open(path, flags, 0o600)) as file:
+                descriptor = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+                with os.fdopen(descriptor, "w", encoding="ascii") as file:
                     file.write("se315:" + base64.urlsafe_b64encode(json.dumps(guest_invite).encode()).decode().rstrip("="))
                 if graphical():
                     emit("The guest invite is available. Send it privately.", invite_path=path)

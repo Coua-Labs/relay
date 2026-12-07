@@ -207,7 +207,7 @@ class Controller:
                         self.view.update(stage="stopped", message="Stopped. Verified downloads and committed updates are retained.")
             except SetupError as error:
                 self.report(str(error), stage="error")
-            except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError, AssertionError) as error:
+            except Exception as error:
                 detail = str(error) if str(error).startswith(("Optimized solo worker stopped.",
                                                                "Docker could not prepare or start the coordinator.")) else ""
                 self.report(detail or f"Setup could not finish ({type(error).__name__}). Check Docker, the selected paths and free space, then retry.",

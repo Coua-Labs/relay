@@ -334,7 +334,11 @@ class Runtime:
         self.verify_image(image)
 
     def verify_image(self, image):
-        value = output(self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image))
+        inspection = self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image)
+        if inspection.returncode:
+            raise SetupError("Docker could not inspect the pinned worker image. Wait for the local Linux engine "
+                             "to start, then retry.")
+        value = output(inspection)
         if value != image + " linux/amd64":
             raise SetupError("Docker image identity differs from the invite. Ask the host to check the release archive.")
         emit("Verified exact Docker image ID and platform.")
