@@ -60,6 +60,17 @@ class Controller:
             self.preferences["role"] = "guest"
         self.resume = read(directory / "retained-job.json", {})
         previous = read(directory / "last-screen.json", {})
+        if self.resume and not previous.get("checkpoint") and self.resume.get("role") == previous.get("role"):
+            settings = self.resume["settings"]
+            assets = self.setup.get("host_assets") or settings.get("host_assets")
+            if assets:
+                root = Path(assets).expanduser()
+                if (root / "artifacts").is_dir():
+                    root = root / "artifacts"
+                jobs = self.path(settings.get("jobs")) or root / "jobs"
+                saved = jobs / ("p3-" + self.resume["name"]) / "state.sqlite"
+                if saved.is_file():
+                    previous.update(checkpoint=str(saved.resolve()), job=self.resume["name"])
         if previous.get("checkpoint"):
             previous.update(snapshot(Path(previous["checkpoint"]).parent) or {})
             if previous.get("step") == previous.get("maximum"):
@@ -79,8 +90,9 @@ class Controller:
             state["host_cache"] = self.setup.get("host_cache", str(se315.HOME / "host-cache"))
             state["guest_cache"] = self.setup.get("guest_cache", str(se315.HOME / "cache"))
             state["windows"] = WINDOWS
-            state["can_resume"] = bool(self.resume and not state.get("busy") and
-                                       state.get("checkpoint") and state.get("stage") in ("stopped", "error"))
+            state["can_resume"] = bool(self.resume and not state.get("busy") and state.get("checkpoint")
+                                       and state.get("stage") in ("stopped", "error")
+                                       and Path(state["checkpoint"]).is_file())
             return state
 
     def report(self, message=None, **fields):
@@ -149,12 +161,15 @@ class Controller:
                 raise SetupError("Check the batch, 1–6 updates, and coordinator port in Advanced settings.")
             self.stop.clear()
             self.invite_path = None
+            retained = {key: self.view[key] for key in ("checkpoint", "job", "step", "last_allocation", "policy", "prefetch")
+                        if action == "resume" and key in self.view}
             previous_gpu = self.view.get("gpu") if role == self.view.get("role") else None
             self.view = dict(role=role, action=action, busy=True, stage="checking", message="Checking NVIDIA, Docker and disk space.",
                              maximum=steps if role != "guest" else None, step=0, workload="qwen",
                              batch=batch if role != "guest" else None, invite_available=False)
             if previous_gpu:
                 self.view["gpu"] = previous_gpu
+            self.view.update(retained)
             if role in ("solo", "shared"):
                 self.resume = {"role": role, "name": name, "settings": settings}
                 se315.save_json(self.directory / "retained-job.json", self.resume)
