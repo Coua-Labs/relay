@@ -24,7 +24,7 @@
           <span class="role-title">Host a shared session</span><span>Train with a guest over private HTTPS.</span>
         </button>
         <button class="role" data-role="guest" type="button">
-          <span class="role-title">Lend my GPU</span><span>Join a host with a private invite.</span>
+          <span class="role-title">Lend my GPU</span><span>Join a host with a private pairing link.</span>
         </button>
       </div>
       <section class="panel setup" aria-labelledby="setup-title">
@@ -36,18 +36,21 @@
             <label for="host_assets">Host artifact folder</label>
             <div class="input-row"><input id="host_assets" placeholder="Prepared workspace or pinned host assets"><button class="quiet" type="button" id="browse">Browse</button></div>
           </div>
-          <div class="fields" id="route-fields" hidden>
-            <label for="endpoint">Private HTTPS route</label>
-            <div class="input-row"><input id="endpoint" placeholder="https://your-private-host"><button class="quiet" type="button" id="tailscale" hidden>Use Tailscale Serve</button></div>
-          </div>
           <div class="fields" id="invite-fields" hidden>
-            <label for="invite">Private guest invite</label>
-            <input id="invite" type="password" spellcheck="false" autocomplete="off" placeholder="Paste the invite from your host">
+            <label for="invite">Private pairing link</label>
+            <input id="invite" type="password" spellcheck="false" autocomplete="off" placeholder="Paste the pairing link from your host">
             <p id="guest-help" class="muted" hidden></p>
+            <p id="pair-preview" aria-live="polite" hidden></p>
+            <button id="device-share" class="quiet" type="button" hidden>Open Tailscale device share</button>
           </div>
           <details id="advanced">
             <summary>Advanced settings</summary>
             <div class="advanced-fields">
+              <div class="wide" id="route-fields" hidden>
+                <label for="endpoint">Private HTTPS route override</label>
+                <div class="input-row"><input id="endpoint" placeholder="Reuse the configured route"><button class="quiet" type="button" id="tailscale" hidden>Use Tailscale Serve</button></div>
+              </div>
+              <div class="wide" id="share-field" hidden><label for="device-share-link">Tailscale device-share link (optional)</label><input id="device-share-link" type="password" spellcheck="false" autocomplete="off" placeholder="Include the host device share in the pairing link"></div>
               <div id="batch-field"><label for="batch">Global batch</label><select id="batch"><option>8</option><option>32</option><option>64</option><option id="solo-batch">512</option></select></div>
               <div id="steps-field"><label for="steps">Updates</label><input type="number" min="1" max="6" id="steps" value="2"></div>
               <div id="port-field"><label for="port">Coordinator port</label><input type="number" min="1024" max="65535" id="port" value="8871"></div>
@@ -60,7 +63,7 @@
               <div id="preload-field" class="wide"><label for="preload">Verified preload folder</label><input id="preload" placeholder="Optional USB or LAN preload"></div>
             </div>
           </details>
-          <div class="actions"><button class="primary" type="submit" id="start">Start training</button><button class="quiet" type="button" id="check" hidden>Check this PC</button></div>
+          <div class="actions"><button class="primary" type="submit" id="start">Start training</button><button class="quiet" type="button" id="check" hidden>Check this PC</button><button class="quiet" type="button" id="rejoin" hidden>Rejoin saved job</button></div>
         </form>
       </section>
     </section>
@@ -72,12 +75,17 @@
           <div class="counter"><strong id="commits">0</strong><span id="maximum"></span></div>
           <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
           <p class="status-message" id="message" role="status"></p>
+          <p class="muted" id="enrolled-note" hidden>Enrolled on this PC. You can stop and rejoin this job without a new link.</p>
           <div id="download" hidden><p id="download-file"></p><progress id="download-progress" aria-label="Asset download"></progress><p class="muted" id="download-text"></p></div>
           <div class="actions job-actions">
-            <button id="copy" class="primary" type="button" hidden>Copy guest invite</button>
+            <button id="copy" class="primary" type="button" hidden>Copy pairing link</button>
+            <button id="regenerate" class="quiet" type="button" hidden>Regenerate link</button>
+            <button id="revoke" class="quiet" type="button" hidden>Revoke unused link</button>
+            <button id="device-share-job" class="quiet" type="button" hidden>Open Tailscale device share</button>
             <button id="stop" class="danger" type="button">Stop job</button>
             <button id="resume" class="primary" type="button" hidden>Resume job</button>
           </div>
+          <p class="muted" id="pairing-expiry" hidden></p>
         </section>
         <section class="panel" aria-labelledby="worker-title">
           <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>

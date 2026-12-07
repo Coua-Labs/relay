@@ -3,7 +3,8 @@
 const byId = id => document.getElementById(id);
 const titles = {solo: "Train on this PC", shared: "Host a shared session", guest: "Lend my GPU"};
 const stages = {
-  checking: "Checking this PC", ready: "Ready to join", invite_ready: "Invite verified",
+  checking: "Checking this PC", ready: "Ready to join", invite_ready: "Pairing preview",
+  network_action: "Private network setup needed", enrolled: "Enrolled",
   starting: "Starting job", downloading: "Checking and downloading assets",
   verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
   waiting: "Waiting for worker", disconnected: "Host unreachable", stopping: "Stopping",
@@ -55,7 +56,7 @@ function alertUser(message) {
 }
 
 function copyNotice() {
-  alertUser("Guest invite copied. Send it privately.");
+  alertUser("Pairing link copied. Send it privately.");
   alertTimer = setTimeout(() => alertUser(""), 3500);
 }
 
@@ -103,6 +104,7 @@ function renderHome() {
   text("setup-title", titles[role]);
   visible("host-fields", role !== "guest");
   visible("route-fields", role === "shared");
+  visible("share-field", role === "shared" && state.windows);
   visible("tailscale", state.windows);
   visible("invite-fields", role === "guest");
   visible("port-field", role === "shared");
@@ -111,7 +113,7 @@ function renderHome() {
   visible("steps-field", role !== "guest");
   visible("jobs-field", role !== "guest");
   visible("solo-batch", role === "solo");
-  visible("ca-field", role === "guest");
+  visible("ca-field", role === "guest" || role === "shared");
   visible("preload-field", role === "guest");
   visible("check", role === "guest");
   const guestStatus = state.role === "guest" && role === "guest" && isCheck();
@@ -132,8 +134,14 @@ function renderHome() {
   if (gpu) text("hardware", `${gpu.name} · ${gpu.free_mib.toLocaleString()} MiB VRAM free · ${bytes(state.cache_free)} cache space · ${bytes(state.docker?.free)} Docker space`);
   visible("guest-help", Boolean(guestStatus && state.message));
   if (guestStatus) text("guest-help", state.message || "");
+  visible("pair-preview", Boolean(guestBatch && state.pairing_host));
+  if (guestBatch && state.pairing_host) {
+    text("pair-preview", `Host ${state.pairing_host} · ${state.maximum} updates · Estimated download ${bytes(state.expected_download)} · Expires ${new Date(state.pairing_expires * 1000).toLocaleString()}`);
+  }
+  visible("device-share", guestStatus && state.stage === "network_action" && state.device_share_available);
+  visible("rejoin", role === "guest" && state.has_guest_enrollment && !state.busy && state.stage !== "complete");
   const confirmed = role === "guest" && previewed && byId("invite").value.trim() === previewed && state.stage === "invite_ready";
-  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Join" : "Verify invite");
+  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Join" : "Preview pairing");
   byId("start").disabled = state.busy || submitting || (role === "guest" && !byId("invite").value.trim());
   byId("check").disabled = state.busy || submitting;
 }
@@ -234,8 +242,19 @@ function renderJob() {
   visible("stop", state.busy);
   byId("stop").disabled = state.stage === "stopping";
   text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
-  visible("copy", jobRole === "shared" && state.invite_available && !terminal);
-  visible("resume", state.can_resume && jobRole !== "guest");
+  const pairing = state.pairing_state;
+  const canPair = jobRole === "shared" && state.invite_available && !terminal;
+  visible("copy", canPair && pairing?.state !== "enrolled");
+  visible("regenerate", canPair && ["active", "expired", "revoked"].includes(pairing?.state));
+  visible("revoke", canPair && pairing?.state === "active");
+  visible("device-share-job", jobRole === "guest" && state.stage === "network_action" && state.device_share_available);
+  visible("pairing-expiry", canPair && Boolean(pairing?.state && pairing.state !== "unused"));
+  if (pairing) text("pairing-expiry", pairing.state === "active"
+    ? `Unused pairing link expires ${new Date(pairing.expires * 1000).toLocaleString()}.`
+    : pairing.state === "enrolled" ? "Guest slot enrolled." : `Pairing link ${pairing.state}.`);
+  visible("resume", state.can_resume);
+  visible("enrolled-note", jobRole === "guest" && state.enrolled);
+  text("resume", jobRole === "guest" ? "Rejoin saved job" : "Resume job");
   visible("background", state.busy);
 }
 
@@ -270,11 +289,13 @@ async function start(action) {
   const invite = byId("invite").value.trim();
   try {
     state = await api("start", {role, action, settings: settings(),
+      share: role === "shared" ? byId("device-share-link").value.trim() : undefined,
       invite: role === "guest" && action !== "check" ? invite : undefined});
     if (action === "preview") previewed = invite;
     if (action === "start" || action === "resume") {
       showingJob = true;
       byId("invite").value = "";
+      byId("device-share-link").value = "";
       previewed = "";
     }
   } catch (error) { alertUser(error.message); }
@@ -304,10 +325,27 @@ byId("job-form").addEventListener("submit", event => {
   start(role === "guest" && !(previewed && byId("invite").value.trim() === previewed &&
         state.stage === "invite_ready") ? "preview" : "start");
 });
-byId("invite").addEventListener("input", render);
+let pasteTimer;
+byId("invite").addEventListener("input", () => {
+  render();
+  clearTimeout(pasteTimer);
+  const value = byId("invite").value.trim();
+  if (!value.startsWith("se315-pair:") || value.length < 80 || value === previewed) return;
+  const previewWhenReady = () => {
+    if (role !== "guest" || byId("invite").value.trim() !== value || value === previewed) return;
+    if (state.busy || submitting) pasteTimer = setTimeout(previewWhenReady, 350);
+    else start("preview");
+  };
+  pasteTimer = setTimeout(previewWhenReady, 300);
+});
 for (const field of ["batch", "policy", "delivery", "prefetch"]) byId(field).addEventListener("change", render);
 byId("check").addEventListener("click", () => start("check"));
 byId("resume").addEventListener("click", () => start("resume"));
+byId("rejoin").addEventListener("click", () => start("resume"));
+for (const id of ["device-share", "device-share-job"]) byId(id).addEventListener("click", async () => {
+  try { await api("device-share", {invite: byId("invite").value.trim()}); }
+  catch (error) { alertUser(error.message); }
+});
 byId("tailscale").addEventListener("click", () => { byId("endpoint").value = "T"; });
 byId("stop").addEventListener("click", async () => {
   try { state = await api("stop", {}); render(); }
@@ -323,13 +361,29 @@ byId("open-checkpoint").addEventListener("click", async () => {
   try { await api("checkpoint", {}); }
   catch (error) { alertUser(error.message); }
 });
-byId("copy").addEventListener("click", async () => {
+function copyPairing(action) {
+  return async () => {
+  let setupError = null;
   try {
     const write = navigator.clipboard.write([new ClipboardItem({
-      "text/plain": api("invite", {}).then(result => new Blob([result.invite], {type: "text/plain"}))
+      "text/plain": api("invite", {action}).then(result => {
+        state.pairing_state = result.pairing_state;
+        return new Blob([result.invite], {type: "text/plain"});
+      }).catch(error => { setupError = error; throw error; })
     })]);
     await write;
     copyNotice();
-  } catch (error) { alertUser("Clipboard access was blocked. Allow clipboard access and click Copy guest invite again."); }
+  } catch (error) { alertUser(setupError?.message || "Allow clipboard access and click Copy pairing link again."); }
+  };
+}
+byId("copy").addEventListener("click", copyPairing("copy"));
+byId("regenerate").addEventListener("click", copyPairing("generate"));
+byId("revoke").addEventListener("click", async () => {
+  try {
+    const result = await api("invite", {action: "revoke"});
+    state.pairing_state = result.pairing_state;
+    alertUser("Unused pairing link revoked.");
+    render();
+  } catch (error) { alertUser(error.message); }
 });
 poll();

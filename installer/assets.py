@@ -67,9 +67,9 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Authority:
-    def __init__(self, invite, ca=None):
+    def __init__(self, invite, ca=None, *, pin=False):
         self.invite = invite
-        context = ssl.create_default_context()
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT) if ca and pin else ssl.create_default_context()
         if ca:
             try:
                 context.load_verify_locations(cafile=str(ca))
@@ -86,6 +86,15 @@ class Authority:
         try:
             return self.opener.open(req, timeout=40)
         except HTTPError as exc:
+            if route.startswith("/pairing/"):
+                if exc.code == 410:
+                    raise SetupError("This pairing link expired or was revoked. Ask the host for a new one.") from None
+                if exc.code == 409:
+                    raise SetupError("This guest slot is already enrolled. Reopen the enrolled app to resume.") from None
+                if exc.code in (401, 403):
+                    raise SetupError("This pairing link was rejected or replaced. Ask the host to copy the active link.") from None
+                if exc.code == 404:
+                    raise SetupError("This route reaches a different coordinator or an older job. Ask the host to check its private route.") from None
             message = {
                 401: "Invite rejected. Ask the host for a fresh invite for this job.",
                 403: "Access denied. Ask the host to confirm your role and device-share access.",

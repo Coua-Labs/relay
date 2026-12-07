@@ -12,6 +12,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = ("session.py", "adaptive.py", "adaptive_worker.py", "scheduling.py", "input_bundle.py", "worker.py")
 TAG = "se315-packaged-adaptive:3.1"
+WORKER_SOURCE = "d75ae624f2ae09e1bf614dbadfdf0262076094ac"
+WORKER_ID = "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
 OCI = "application/vnd.oci.image."
 
 
@@ -66,7 +68,8 @@ def build(archive, output):
     hashes = {}
     with tarfile.open(fileobj=layer, mode="w", format=tarfile.USTAR_FORMAT) as content:
         for name in MODULES:
-            code = (ROOT / name).read_text(encoding="utf-8").encode()
+            # Pairing overlays just the host coordinator. The shipped worker and legacy jobs keep their pin.
+            code = subprocess.check_output(["git", "show", f"{WORKER_SOURCE}:{name}"], cwd=ROOT)
             hashes[name] = sha(code)
             add(content, "app/" + name, code)
     raw = layer.getvalue()
@@ -81,6 +84,8 @@ def build(archive, output):
                 "config": config_desc, "layers": manifest["layers"] + [layer_desc]}
     manifest_bytes = canonical(manifest)
     target = descriptor("manifest.v1+json", manifest_bytes)
+    if target["digest"] != WORKER_ID:
+        raise ValueError("Rebuilt Feature 3.1 worker differs from the retained runtime pin.")
     index_desc = dict(target, annotations={"org.opencontainers.image.ref.name": TAG,
                                            "io.containerd.image.name": TAG})
     distribution = canonical({"schemaVersion": 2, "mediaType": OCI + "index.v1+json", "manifests": [index_desc]})

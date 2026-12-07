@@ -95,7 +95,8 @@ def invites(name, endpoint, local=False):
     print('Private host/guest invites written under private/p3; not printed or included in evidence.')
 
 
-def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None):
+def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
+           pairing_host=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
@@ -133,6 +134,13 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     else:
         new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
         shutil.copyfile(ROOT/'session.py',target/'coordinator.py')
+    if pairing_host is not None:
+        assert release and not local
+        shutil.copyfile(ROOT/'session.py', target/'coordinator.py')
+        shutil.copyfile(ROOT/'pairing.py', target/'pairing.py')
+        new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
+        new['host_pairing_module_sha256']=sha(target/'pairing.py')
+        write(target/'pairing-host.json', {'host': pairing_host})
     write(target/'manifest.json',new)
     write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
         'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256']})
@@ -154,6 +162,14 @@ def start(name):
     mount = []
     if release and c['image_id'] == release['image_id']:
         module_hash = release['modules']['session.py']
+        if manifest.get('host_pairing_module_sha256'):
+            coordinator = job(name)/'coordinator.py'
+            pairing = job(name)/'pairing.py'
+            module_hash = sha(coordinator)
+            if not (job(name)/'pairing-host.json').is_file() or sha(pairing) != manifest['host_pairing_module_sha256']:
+                raise ValueError('pairing coordinator files differ from the pinned job')
+            mount = ['--mount', f'type=bind,source={coordinator},target=/app/session.py,readonly',
+                     '--mount', f'type=bind,source={pairing},target=/app/pairing.py,readonly']
     elif c['image_id'] == IMAGE['image_id']:
         module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
         module_hash=sha(module)

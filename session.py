@@ -231,6 +231,13 @@ def serve(root, bind, port, launcher_events=False):
     else:
         authority = Authority(root)
     secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
+    paired_path = Path(root) / 'pairing-host.json'
+    enrollment = None
+    if paired_path.is_file():
+        from pairing import Enrollment, EnrollmentError
+        enrollment = Enrollment(authority.db)
+        pairing_host = json.loads(paired_path.read_text())['host']
+        guest_enrolled = enrollment.status()['state'] == 'enrolled'
     if launcher_events:
         with authority.db:
             authority.db.execute('CREATE TABLE IF NOT EXISTS clients(worker TEXT PRIMARY KEY,metadata BLOB)')
@@ -250,6 +257,8 @@ def serve(root, bind, port, launcher_events=False):
 
         def role(self):
             supplied = self.headers.get('Authorization', '').removeprefix('Bearer ')
+            if enrollment is not None and not guest_enrolled:
+                return 'host' if hmac.compare_digest(secrets_['host'], supplied) else None
             return next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
 
         def send(self, code, value, binary=False):
@@ -257,11 +266,58 @@ def serve(root, bind, port, launcher_events=False):
             self.send_response(code)
             self.send_header('Content-Type', 'application/octet-stream' if binary else 'application/json')
             self.send_header('Content-Length', str(len(raw)))
+            if self.path.startswith('/pairing/'):
+                self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            self.wfile.write(raw)
+            try:
+                self.wfile.write(raw)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def pairing(self, method):
+            nonlocal guest_enrolled
+            path = self.path
+            if enrollment is None:
+                return self.send(404, {'error': 'This job does not use pairing links.'})
+            credential = self.headers.get('Authorization', '').removeprefix('Bearer ')
+            credential, _, device = credential.partition('.')
+            try:
+                action = None
+                if method == 'POST' and path == '/pairing/manage':
+                    if self.role() != 'host':
+                        return self.send(403, {'error': 'Only the host can manage pairing.'})
+                    try:
+                        length = int(self.headers.get('Content-Length', '0'))
+                        if not 0 < length <= 2048:
+                            raise ValueError
+                        action = json.loads(self.rfile.read(length))['action']
+                    except (ValueError, TypeError, KeyError):
+                        return self.send(400, {'error': 'Invalid pairing action.'})
+                with authority.lock:
+                    if action is not None:
+                        reply = enrollment.manage(action)
+                    elif method == 'POST' and path == '/pairing/redeem':
+                        enrollment.authorize(credential, device, redeem=True)
+                        guest_enrolled = True
+                        reply = {'job': authority.manifest['job'], 'token': secrets_['guest']}
+                    elif method == 'GET' and path == '/pairing/preview':
+                        enrollment.authorize(credential, device)
+                        reply = {'manifest': authority.manifest_for('guest'), 'host': pairing_host,
+                                 'step': authority.state['step'], 'expires': enrollment.status()['expires']}
+                    elif method == 'GET' and path.startswith('/pairing/artifact/'):
+                        enrollment.authorize(credential, device)
+                        return True
+                    else:
+                        return self.send(404, {'error': 'Unknown pairing route.'})
+            except EnrollmentError as error:
+                return self.send(error.status, {'error': str(error)})
+            self.send(200, reply)
 
         def do_GET(self):
-            role = self.role()
+            pairing_asset = self.path.startswith('/pairing/') and self.pairing('GET')
+            if self.path.startswith('/pairing/') and not pairing_asset:
+                return
+            role = 'guest' if pairing_asset else self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})
             if launcher_events and self.path == '/probe':
@@ -291,8 +347,9 @@ def serve(root, bind, port, launcher_events=False):
                 time.sleep(authority.config.get('data_latency_seconds',0))
                 return self.send(200,path.read_bytes(),binary=True)
             # Static transfers must not hold the optimizer/status lock on a slow WAN.
-            if self.path.startswith('/artifact/'):
-                rel = self.path[len('/artifact/'):]
+            artifact = self.path.removeprefix('/pairing') if pairing_asset else self.path
+            if artifact.startswith('/artifact/'):
+                rel = artifact[len('/artifact/'):]
                 allowed = {f['path'] for f in (authority.manifest_for(role) if hasattr(authority,'manifest_for') else authority.manifest)['files'] if role in f['roles']}
                 if rel == 'worker.tar.gz':
                     path = Path(authority.locations['archive'])
@@ -359,10 +416,15 @@ def serve(root, bind, port, launcher_events=False):
                     manifest['files'] = [f for f in manifest['files'] if role in f['roles']]
                     return self.send(200, manifest)
                 if self.path == '/status':
-                    return self.send(200, authority.status())
+                    status = authority.status()
+                    if enrollment is not None and role == 'host':
+                        status['pairing'] = enrollment.status()
+                    return self.send(200, status)
             self.send(404, {'error': 'unknown route'})
 
         def do_POST(self):
+            if self.path.startswith('/pairing/'):
+                return self.pairing('POST')
             role = self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})

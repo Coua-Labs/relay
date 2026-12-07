@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets as random
+import socket
 import subprocess
 import time
 from urllib.parse import urlsplit
@@ -18,6 +20,7 @@ from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtai
 from events import Cancelled, cancelled, check_cancel, emit, graphical
 from runtime import WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
 from worker_release import stream_image
+import pair_client
 
 HOME = (Path(os.environ["LOCALAPPDATA"]) / "SE315" if WINDOWS else
         Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "se315")
@@ -146,6 +149,8 @@ def job_update(status, maximum):
          last_allocation=status.get("last_allocation", {}), pending=status.get("pending", []),
          allocation_history=status.get("allocation_history", []), last_inputs=status.get("last_inputs", {}),
          scheduler_decision=status.get("scheduler_decision"), prefetched=status.get("prefetched", {}))
+    if "pairing" in status:
+        emit(pairing_state=status["pairing"])
 
 
 def training_settings(training, release):
@@ -295,7 +300,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
 
 
 def guest(runtime, args, state, save, state_dir):
-    emit("Ready to join. Paste the private invite from your host. Job assets download only after authorization.",
+    emit("Ready to join. Paste the private pairing link from your host.",
          stage="ready")
     if args.setup_only:
         return
@@ -303,20 +308,64 @@ def guest(runtime, args, state, save, state_dir):
     preload = args.preload or (Path(state["preload"]) if state.get("preload") else None)
     ca = args.ca or (Path(state["tunnel_ca"]) if state.get("tunnel_ca") else None)
     invite_text = getattr(args, "invite", None)
-    if invite_text is None:
+    retained = None
+    if getattr(args, "resume", False) and state.get("guest_job"):
+        retained_path = state_dir / "private" / ("guest-" + state["guest_job"] + ".json")
+        retained = json.loads(retained_path.read_bytes())
+        invite_text = retained.get("code")
+    if invite_text is None and retained is None:
         invite_text = args.invite_file.read_text(encoding="utf-8-sig") if args.invite_file else getpass("SE-315 invite (hidden): ")
-    invite = parse_invite(invite_text.strip())
+    link = pair_client.decode(invite_text.strip()) if invite_text and invite_text.strip().startswith(pair_client.PREFIX) else None
+    previewing = getattr(args, "preview", False)
+    pending = None
+    if link:
+        ca = pair_client.certificate(link, state_dir)
+        if not previewing:
+            folder = state_dir / "private"
+            folder.mkdir(mode=0o700, exist_ok=True)
+            retained_path = folder / ("guest-" + link["job"] + ".json")
+            pending = json.loads(retained_path.read_bytes()) if retained_path.is_file() else {}
+            if pending.get("invite"):
+                retained, link = pending, None
+            else:
+                pending = {"code": invite_text.strip(), "device": pending.get("device") or random.token_urlsafe(32)}
+                save_json(retained_path, pending)
+                save(guest_job=link["job"])
+                emit(job=link["job"])
+    began = time.monotonic()
+    if link:
+        invite = {"url": link["url"], "job": link["job"], "image_id": link["image_id"], "role": "guest"}
+        authority = pair_client.PairClient(link, ca, pending.get("device") if pending else None)
+        try:
+            pairing = authority.json("/pairing/preview")
+        except RouteError:
+            if not WINDOWS or not urlsplit(link["url"]).hostname.endswith(".ts.net"):
+                raise
+            try:
+                tailscale_connect(save)
+                pairing = authority.json("/pairing/preview")
+            except (RouteError, SetupError):
+                emit("Sign in to Tailscale with your own account and accept the host device share. Then retry this pairing attempt.",
+                     stage="network_action", device_share_available=bool(link.get("share")))
+                return
+        manifest = pairing["manifest"]
+        status = {"step": pairing["step"]}
+        emit(pairing_host=pairing["host"], pairing_expires=pairing["expires"], device_share_available=False)
+    else:
+        invite = retained["invite"] if retained else parse_invite(invite_text.strip())
+        if retained and retained.get("ca"):
+            ca = Path(retained["ca"])
+        try:
+            authority, manifest = get_manifest(invite, ca, save)
+        except RouteError:
+            if args.noninteractive or ca or not (ca := path_prompt("PEM certificate from your tunnel host")):
+                raise
+            authority, manifest = get_manifest(invite, ca, save)
+            save(tunnel_ca=str(ca))
+        status = authority.json("/status")
     image = invite["image_id"]
     if invite["role"] != "guest" or image not in (IMAGE, SHARED_IMAGE):
         raise SetupError("Request a guest invite for this SE-315 installer release.")
-    began = time.monotonic()
-    try:
-        authority, manifest = get_manifest(invite, ca, save)
-    except RouteError:
-        if args.noninteractive or ca or not (ca := path_prompt("PEM certificate from your tunnel host")):
-            raise
-        authority, manifest = get_manifest(invite, ca, save)
-        save(tunnel_ca=str(ca))
     archive, files = manifest_files(manifest, invite)
     training = manifest["training"]
     if image == SHARED_IMAGE and (manifest["image"].get("archive_kind") != "verified-base"
@@ -325,17 +374,21 @@ def guest(runtime, args, state, save, state_dir):
             or archive["sha256"] != host.IMAGE["archive_sha256"] or archive["bytes"] != host.IMAGE["archive_bytes"]):
         raise SetupError("The shared runtime pin differs from this installer. Ask for the host's matching installer.")
     emit(**training_settings(training, image == SHARED_IMAGE), job=manifest["job"])
-    status = authority.json("/status")
+    if retained and retained.get("invite"):
+        emit(enrolled=True)
     max_steps = manifest["training"]["max_steps"]
     if status["step"] >= max_steps:
         raise SetupError("This job already completed. Ask the host for a fresh invite.")
-    if getattr(args, "preview", False):
-        emit("Invite verified. Review the workload and click Join.", stage="invite_ready",
-             maximum=max_steps, step=status["step"])
-        return
     image_reused = runtime.loaded(image)
     cold = not image_reused and not runtime.loaded(IMAGE)
     size = sum(item["bytes"] for item in files) + (archive["bytes"] if cold else 0)
+    if previewing:
+        remaining = sum(item["bytes"] for item in files if not (cache / item["path"]).is_file())
+        if cold and not (cache / archive["path"]).is_file():
+            remaining += archive["bytes"]
+        emit("Review the workload and click Join.", stage="invite_ready", maximum=max_steps,
+             step=status["step"], expected_download=remaining, static_asset_bytes=size)
+        return
     emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
          stage="downloading", total_assets=size)
     if not args.noninteractive:
@@ -345,6 +398,7 @@ def guest(runtime, args, state, save, state_dir):
     cache.mkdir(parents=True, exist_ok=True)
     save(guest_cache=str(cache), preload=str(preload) if preload else None)
     with app_lock(cache / ".se315.lock"):
+        check_cancel()
         choose_storage(runtime, cache, preload, archive, files, image)
         records = []
         base_path = None
@@ -356,6 +410,23 @@ def guest(runtime, args, state, save, state_dir):
         if not cold:
             emit("Reused the pinned worker image." if image_reused else "Reused the existing verified base image.")
         ensure_worker(runtime, image, base_path)
+        if link:
+            check_cancel()
+            pair_client.probe_container(runtime, link, authority, ca, WINDOWS)
+            granted = authority.json("/pairing/redeem", {})
+            if granted["job"] != invite["job"]:
+                raise SetupError("The host returned a different job. Retry the same pairing link.")
+            invite["token"] = granted["token"]
+            save_json(retained_path, {"invite": invite, "ca": str(ca) if ca else None})
+            authority = Authority(invite, ca, pin=bool(ca))
+            emit("Enrolled. You can reopen SE-315 and rejoin this job without a new link.",
+                 stage="enrolled", enrolled=True)
+        elif not retained:
+            folder = state_dir / "private"
+            folder.mkdir(mode=0o700, exist_ok=True)
+            save_json(folder / ("guest-" + invite["job"] + ".json"),
+                      {"invite": invite, "ca": str(ca) if ca else None})
+            save(guest_job=invite["job"])
         worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only, max_steps=max_steps,
                telemetry={"assets": records, "image_reused": image_reused,
                           "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
@@ -408,6 +479,28 @@ def host_source(args, state, save):
     return assets, archive
 
 
+class HostPairing:
+    def __init__(self, authority, endpoint, invite, ca, share, path):
+        self.authority = authority
+        self.details = {key: invite[key] for key in ("job", "image_id")}
+        self.details.update(url=endpoint, ca=ca, share=share)
+        self.path = path
+
+    def action(self, action):
+        current = self.authority.json("/pairing/manage", {"action": "status"})
+        if action == "copy" and current["state"] == "active" and self.path.is_file():
+            prior = json.loads(self.path.read_bytes())
+            if prior.get("link_id") == current["link_id"]:
+                return current, pair_client.encode(dict(self.details, secret=prior["secret"]))
+        reply = self.authority.json("/pairing/manage", {"action": "revoke" if action == "revoke" else "generate"})
+        secret = reply.pop("secret", None)
+        if secret:
+            save_json(self.path, {"secret": secret, "link_id": reply["link_id"]})
+            return reply, pair_client.encode(dict(self.details, secret=secret))
+        self.path.unlink(missing_ok=True)
+        return reply, None
+
+
 def host_setup(runtime, args, state, save, state_dir):
     if args.setup_only:
         return
@@ -416,7 +509,20 @@ def host_setup(runtime, args, state, save, state_dir):
     host.JOB_ROOT = getattr(args, "jobs", None)
     host.DOCKER = runtime.command
     host.IMAGE["archive_path"] = str(archive)
-    endpoint = args.host_endpoint
+    route = {}
+    profile = state_dir / "private" / "route.json"
+    if getattr(args, "shared", False):
+        route = state.get("verified_host_route", {})
+        if profile.is_file() and not route:
+            route = json.loads(profile.read_bytes())
+    endpoint = args.host_endpoint or route.get("endpoint")
+    if getattr(args, "shared", False) and not endpoint:
+        if not WINDOWS:
+            raise SetupError("Configure the existing HTTPS/SSH route once in Advanced. SE-315 can reuse it after the guest verifies it.")
+        endpoint = "T"
+    route_selection = endpoint
+    if not args.host_endpoint and "port" in route:
+        args.port = int(route["port"])
     if WINDOWS and endpoint and endpoint.lower() == "t":
         endpoint = tailscale_host(save, args.port)
     if not args.noninteractive and not endpoint:
@@ -432,6 +538,11 @@ def host_setup(runtime, args, state, save, state_dir):
             endpoint = origin(endpoint)
         except ValueError:
             raise SetupError("Enter the private HTTPS origin for your existing tunnel, or use private Tailscale Serve.") from None
+    ca_path = getattr(args, "ca", None) or (Path(route["ca"]) if route.get("ca") else None)
+    handoff = getattr(args, "share", None)
+    if handoff and (not endpoint or not urlsplit(endpoint).hostname.endswith(".ts.net")):
+        raise SetupError("A Tailscale device share can be attached only to a Tailscale route.")
+    handoff = pair_client.share_url(handoff)
     cache = args.cache or Path(state.get("host_cache", HOME / "host-cache"))
     if not args.noninteractive:
         cache = path_prompt("Host cache directory", cache)
@@ -474,7 +585,8 @@ def host_setup(runtime, args, state, save, state_dir):
                 ensure_worker(runtime, SHARED_IMAGE, archive)
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest", policy=getattr(args, "policy", "adaptive"),
-                            prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"))
+                            prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
+                            pairing_host=socket.gethostname()[:80] if getattr(args, "shared", False) else None)
             else:
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest" if endpoint else "host")
@@ -488,7 +600,30 @@ def host_setup(runtime, args, state, save, state_dir):
                   "job": manifest["job"], "image_id": manifest["image"]["id"]}
         authority = Authority(invite)
         try:
-            if endpoint:
+            if endpoint and manifest.get("host_pairing_module_sha256"):
+                host.PRIVATE.mkdir(mode=0o700, exist_ok=True)
+                pending_handoff = host.PRIVATE / f"{name}-route.json"
+                if not handoff and pending_handoff.is_file():
+                    handoff = json.loads(pending_handoff.read_bytes()).get("share")
+                if handoff:
+                    save_json(pending_handoff, {"share": handoff})
+                try:
+                    certificate = ca_path.read_text(encoding="ascii") if ca_path else None
+                    # Apply identical limits on the sender before a code can be copied.
+                    pair_client.decode(pair_client.encode(dict(
+                        url=endpoint, job=invite["job"], image_id=invite["image_id"],
+                        secret="A" * 43, ca=certificate, share=handoff)))
+                except OSError:
+                    raise SetupError("Choose the PEM certificate for the existing HTTPS tunnel in Advanced.") from None
+                if route_selection.lower() == "t":
+                    try:
+                        Authority(dict(invite, url=endpoint)).json("/pairing/manage", {"action": "status"})
+                    except SetupError:
+                        raise SetupError("Tailscale Serve could not reach this job. Check sign-in, HTTPS certificates and the forwarded coordinator port.") from None
+                manager = HostPairing(authority, endpoint, invite, certificate, handoff,
+                                      host.PRIVATE / f"{name}-pairing.json")
+                emit("Copy one private pairing link for your guest.", pairing_manager=manager, invite_available=True)
+            elif endpoint:
                 # A reverse SSH tunnel may expose HTTPS from the guest side only.
                 guest_invite = dict(invite, url=endpoint, token=secrets["guest"], role="guest")
                 host.PRIVATE.mkdir(mode=0o700, exist_ok=True)
@@ -510,7 +645,11 @@ def host_setup(runtime, args, state, save, state_dir):
                    prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
         finally:
             try:
-                job_update(authority.json("/status"), manifest["training"]["max_steps"])
+                final = authority.json("/status")
+                job_update(final, manifest["training"]["max_steps"])
+                if endpoint and (route_selection.lower() == "t" or final.get("clients", {}).get("guest")):
+                    save(verified_host_route={"endpoint": route_selection, "port": config["port"],
+                                              "ca": str(ca_path) if ca_path else None})
             except SetupError:
                 pass
             runtime.call("stop", config["container"])

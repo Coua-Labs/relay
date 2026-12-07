@@ -19,8 +19,8 @@ PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
     **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
-                                     "gui.py", "app.html", "app.css", "app.js", "worker_release.py")},
-    **{name: ROOT / name for name in ("p3_host.py", "session.py", "train_on_pc.py", "evidence/manifest.json",
+                                     "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py")},
+    **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "evidence/manifest.json",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 

@@ -55,6 +55,7 @@ class Controller:
         self.guard = threading.RLock()
         self.stop = threading.Event()
         self.invite_path = None
+        self.pairing_manager = None
         self.setup = read(directory / "setup.json", {})
         self.preferences = read(directory / "preferences.json", {})
         if "role" not in self.preferences and self.setup.get("role") == "guest":
@@ -91,14 +92,19 @@ class Controller:
             state["host_cache"] = self.setup.get("host_cache", str(se315.HOME / "host-cache"))
             state["guest_cache"] = self.setup.get("guest_cache", str(se315.HOME / "cache"))
             state["windows"] = WINDOWS
-            state["can_resume"] = bool(self.resume and not state.get("busy") and state.get("checkpoint")
-                                       and state.get("stage") in ("stopped", "error")
-                                       and Path(state["checkpoint"]).is_file())
+            state["can_resume"] = bool(not state.get("busy") and (
+                state.get("role") == "guest" and self.setup.get("guest_job") and state.get("stage") != "complete"
+                or self.resume and state.get("checkpoint") and state.get("stage") in ("stopped", "error")
+                and Path(state["checkpoint"]).is_file()))
+            state["has_guest_enrollment"] = bool(self.setup.get("guest_job"))
             return state
 
     def report(self, message=None, **fields):
         with self.guard:
             path = fields.pop("invite_path", None)
+            manager = fields.pop("pairing_manager", None)
+            if manager:
+                self.pairing_manager = manager
             if path:
                 self.invite_path = path
                 self.view["invite_available"] = True
@@ -139,7 +145,12 @@ class Controller:
             role = data.get("role")
             if action not in ("check", "preview", "start", "resume") or role not in ROLES or (action in ("check", "preview") and role != "guest"):
                 raise SetupError("Choose an available training action.")
-            if action == "resume":
+            if action == "resume" and role == "guest":
+                if not self.setup.get("guest_job"):
+                    raise SetupError("There is no retained guest enrollment.")
+                settings = self.preferences_for(role, data.get("settings", {}))
+                name = self.setup["guest_job"]
+            elif action == "resume":
                 if self.resume.get("role") != role or not self.view.get("checkpoint"):
                     raise SetupError("There is no retained checkpoint for this role.")
                 settings = self.resume["settings"]
@@ -148,10 +159,11 @@ class Controller:
                 settings = self.preferences_for(role, data.get("settings", {}))
                 name = "gui-" + uuid4().hex[:12]
             invite = data.get("invite")
-            if role == "guest" and action in ("start", "preview") and (not isinstance(invite, str) or not 1 <= len(invite) <= 4096):
-                raise SetupError("Paste your private SE-315 guest invite.")
-            if role == "shared" and not settings.get("endpoint"):
-                raise SetupError("Select private Tailscale Serve or enter the HTTPS origin for your existing SSH tunnel.")
+            if role == "guest" and action in ("start", "preview") and (not isinstance(invite, str) or not 1 <= len(invite) <= 13000):
+                raise SetupError("Paste the private SE-315 pairing link.")
+            share = data.get("share", "")
+            if not isinstance(share, str) or len(share) > 1024:
+                raise SetupError("Paste the Tailscale device-share link from the Machines page.")
             try:
                 batch, steps, port = (int(settings.get(key, default)) for key, default in
                                       (("batch", 8), ("steps", 2), ("port", 8871)))
@@ -166,6 +178,7 @@ class Controller:
                 raise SetupError("Select a supported policy, input delivery mode and prefetch setting.")
             self.stop.clear()
             self.invite_path = None
+            self.pairing_manager = None
             retained = {key: self.view[key] for key in ("checkpoint", "job", "step", "last_allocation", "policy", "prefetch")
                         if action == "resume" and key in self.view}
             previous_gpu = self.view.get("gpu") if role == self.view.get("role") else None
@@ -183,6 +196,7 @@ class Controller:
                 jobs=self.path(settings.get("jobs")),
                 preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
                 invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
+                shared=role == "shared", share=share,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
                 policy=policy, delivery=delivery, prefetch=prefetch)
@@ -327,9 +341,27 @@ def handler(controller, key):
                     controller.preferences_for(data.get("role"), {})
                 elif self.path == "/api/invite":
                     with controller.guard:
-                        if not controller.invite_path or controller.view.get("stage") in ("stopped", "error", "complete"):
-                            raise SetupError("Start or resume a shared session to copy its guest invite.")
+                        if controller.view.get("stage") in ("stopped", "error", "complete"):
+                            raise SetupError("Start or resume a shared session to copy its pairing link.")
+                        action = data.get("action", "copy")
+                        if action not in ("copy", "generate", "revoke"):
+                            raise SetupError("Choose an available pairing action.")
+                        if controller.pairing_manager:
+                            pairing, code = controller.pairing_manager.action(action)
+                            controller.view["pairing_state"] = pairing
+                            return self.respond(200, {"invite": code, "pairing_state": pairing})
+                        if not controller.invite_path or action != "copy":
+                            raise SetupError("Start a new shared session to manage a pairing link.")
                         return self.respond(200, {"invite": controller.invite_path.read_text(encoding="ascii")})
+                elif self.path == "/api/device-share":
+                    raw = data.get("invite")
+                    if not raw and controller.setup.get("guest_job"):
+                        saved = controller.directory / "private" / ("guest-" + controller.setup["guest_job"] + ".json")
+                        raw = read(saved, {}).get("code")
+                    link = se315.pair_client.decode(raw or "")
+                    if not link.get("share"):
+                        raise SetupError("Ask the host to share their Tailscale device with your account.")
+                    webbrowser.open(link["share"])
                 elif self.path == "/api/checkpoint":
                     checkpoint = controller.state().get("checkpoint")
                     if not checkpoint or not Path(checkpoint).is_file():
