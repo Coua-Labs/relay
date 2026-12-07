@@ -1,0 +1,412 @@
+"""Loopback-only graphical application and the long-lived job controller."""
+
+import argparse
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from types import SimpleNamespace
+from urllib.request import Request, urlopen
+from uuid import uuid4
+import webbrowser
+
+import se315
+import train_on_pc
+from assets import GIB, SetupError, verified
+from events import Cancelled, capture, check_cancel, emit
+from runtime import WINDOWS, Runtime, check_space, free_volume
+
+HERE = Path(__file__).resolve().parent
+ROLES = ("solo", "shared", "guest")
+SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs")
+
+
+def read(path, default=None):
+    if not path.is_file():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def snapshot(job):
+    checkpoint = job / "state.sqlite"
+    if not checkpoint.is_file():
+        return None
+    try:
+        with closing(sqlite3.connect(checkpoint.as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
+            rows = db.execute("SELECT step,metadata FROM commits ORDER BY step DESC").fetchall()
+    except sqlite3.OperationalError:
+        return None
+    commit = json.loads(rows[0][1]) if rows else {}
+    return {"step": len(rows), "last_allocation": {
+        role: len(entries) for role, entries in commit.get("plan", {}).get("assignments", {}).items()}}
+
+
+class Controller:
+    def __init__(self, directory):
+        self.directory = directory
+        self.guard = threading.RLock()
+        self.stop = threading.Event()
+        self.invite_path = None
+        self.setup = read(directory / "setup.json", {})
+        self.preferences = read(directory / "preferences.json", {})
+        if "role" not in self.preferences and self.setup.get("role") == "guest":
+            self.preferences["role"] = "guest"
+        self.resume = read(directory / "retained-job.json", {})
+        previous = read(directory / "last-screen.json", {})
+        if previous.get("checkpoint"):
+            previous.update(snapshot(Path(previous["checkpoint"]).parent) or {})
+            if previous.get("step") == previous.get("maximum"):
+                previous.update(stage="complete", message="Training complete. Your checkpoint is saved.")
+            elif previous.get("stage") not in ("complete", "stopped", "error"):
+                previous.update(stage="stopped", message="The app service restarted. Resume from the retained checkpoint.")
+        self.view = dict(previous, busy=False, invite_available=False)
+
+    def state(self):
+        with self.guard:
+            state = dict(self.view)
+            disk = state.get("docker")
+            if disk and state.get("cache_free") is None:
+                state["cache_free"] = disk["free"]
+            state["settings"] = dict(self.preferences)
+            state["host_default"] = self.setup.get("host_assets", "")
+            state["host_cache"] = self.setup.get("host_cache", str(se315.HOME / "host-cache"))
+            state["guest_cache"] = self.setup.get("guest_cache", str(se315.HOME / "cache"))
+            state["windows"] = WINDOWS
+            state["can_resume"] = bool(self.resume and not state.get("busy") and
+                                       state.get("checkpoint") and state.get("stage") in ("stopped", "error"))
+            return state
+
+    def report(self, message=None, **fields):
+        with self.guard:
+            path = fields.pop("invite_path", None)
+            if path:
+                self.invite_path = path
+                self.view["invite_available"] = True
+            if self.stop.is_set():
+                if fields.get("stage") != "complete":
+                    fields.pop("stage", None)
+                    message = None
+            if "asset_done" in fields:
+                self.view["assets_checked"] = self.view.get("assets_checked", 0) + fields["asset_size"]
+                self.view["asset"] = ""
+                self.view["asset_received"] = 0
+            self.view.update(fields)
+            if message:
+                self.view["message"] = message
+            if fields.get("checkpoint"):
+                se315.save_json(self.directory / "last-screen.json", self.view)
+
+    def preferences_for(self, role, options):
+        with self.guard:
+            if role not in ROLES:
+                raise SetupError("Select a role.")
+            selected = dict(self.preferences.get(role, {}))
+            for key in SETTINGS:
+                if key in options:
+                    value = options[key]
+                    if not isinstance(value, (str, int)) or len(str(value)) > 2048:
+                        raise SetupError("A setting is too long.")
+                    selected[key] = value
+            self.preferences.update(role=role, **{role: selected})
+            se315.save_json(self.directory / "preferences.json", self.preferences)
+            return selected
+
+    def begin(self, data):
+        with self.guard:
+            if self.view["busy"]:
+                raise SetupError("SE-315 already has an active operation. Open its job screen.")
+            action = data.get("action")
+            role = data.get("role")
+            if action not in ("check", "preview", "start", "resume") or role not in ROLES or (action in ("check", "preview") and role != "guest"):
+                raise SetupError("Choose an available training action.")
+            if action == "resume":
+                if self.resume.get("role") != role or not self.view.get("checkpoint"):
+                    raise SetupError("There is no retained checkpoint for this role.")
+                settings = self.resume["settings"]
+                name = self.resume["name"]
+            else:
+                settings = self.preferences_for(role, data.get("settings", {}))
+                name = "gui-" + uuid4().hex[:12]
+            invite = data.get("invite")
+            if role == "guest" and action in ("start", "preview") and (not isinstance(invite, str) or not 1 <= len(invite) <= 4096):
+                raise SetupError("Paste your private SE-315 guest invite.")
+            if role == "shared" and not settings.get("endpoint"):
+                raise SetupError("Select private Tailscale Serve or enter the HTTPS origin for your existing SSH tunnel.")
+            try:
+                batch, steps, port = (int(settings.get(key, default)) for key, default in
+                                      (("batch", 8), ("steps", 2), ("port", 8871)))
+            except ValueError:
+                raise SetupError("Enter a valid batch size, update count, and coordinator port.") from None
+            if (batch not in ((8, 32, 64, 512) if role == "solo" else (8, 32, 64))
+                    or not 1 <= steps <= 6 or not 1024 <= port <= 65535):
+                raise SetupError("Check the batch, 1–6 updates, and coordinator port in Advanced settings.")
+            self.stop.clear()
+            self.invite_path = None
+            previous_gpu = self.view.get("gpu") if role == self.view.get("role") else None
+            self.view = dict(role=role, action=action, busy=True, stage="checking", message="Checking NVIDIA, Docker and disk space.",
+                             maximum=steps if role != "guest" else None, step=0, workload="qwen",
+                             batch=batch if role != "guest" else None, invite_available=False)
+            if previous_gpu:
+                self.view["gpu"] = previous_gpu
+            if role in ("solo", "shared"):
+                self.resume = {"role": role, "name": name, "settings": settings}
+                se315.save_json(self.directory / "retained-job.json", self.resume)
+            args = SimpleNamespace(
+                host_assets=self.path(settings.get("host_assets")), cache=self.path(settings.get("cache")),
+                jobs=self.path(settings.get("jobs")),
+                preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
+                invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
+                noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
+                steps=steps, batch=batch, port=port, resume=action == "resume")
+            threading.Thread(target=self.run, args=(role, args), daemon=True).start()
+
+    @staticmethod
+    def path(value):
+        if not isinstance(value, str) or not value.strip():
+            return None
+        return Path(value.strip()).expanduser().resolve()
+
+    def stop_job(self):
+        with self.guard:
+            if self.view.get("busy"):
+                self.stop.set()
+                self.view.update(stage="stopping", message="Stopping this operation. Verified files and commits are retained.")
+
+    def run(self, role, args):
+        def save(**updates):
+            self.setup.update(updates)
+            se315.save_json(self.directory / "setup.json", self.setup)
+
+        with capture(self.report, self.stop):
+            try:
+                with se315.app_lock(self.directory / "setup.lock"):
+                    runtime = Runtime(se315.IMAGE, save)
+                    check_cancel()
+                    default = se315.HOME / ("cache" if role == "guest" else "host-cache")
+                    key = "guest_cache" if role == "guest" else "host_cache"
+                    cache = args.cache or Path(self.setup.get(key, default))
+                    emit(cache_free=free_volume(cache)[1])
+                    if role == "solo":
+                        self.solo(runtime, args, save)
+                    elif role == "shared":
+                        se315.host_setup(runtime, args, self.setup, save, self.directory)
+                    else:
+                        se315.guest(runtime, args, self.setup, save, self.directory)
+            except Cancelled:
+                with self.guard:
+                    if self.view.get("maximum") and self.view.get("step") == self.view["maximum"]:
+                        self.view.update(stage="complete", message="Training complete. The checkpoint is saved.")
+                    else:
+                        self.view.update(stage="stopped", message="Stopped. Verified downloads and committed updates are retained.")
+            except SetupError as error:
+                self.report(str(error), stage="error")
+            except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError, AssertionError) as error:
+                detail = str(error) if str(error).startswith(("Optimized solo worker stopped.",
+                                                               "Docker could not prepare or start the coordinator.")) else ""
+                self.report(detail or f"Setup could not finish ({type(error).__name__}). Check Docker, the selected paths and free space, then retry.",
+                            stage="error")
+            finally:
+                with self.guard:
+                    if self.view.get("stage") == "stopping":
+                        self.view.update(stage="stopped", message="Stopped. Verified downloads and committed updates are retained.")
+                    self.view["busy"] = False
+                    se315.save_json(self.directory / "last-screen.json", self.view)
+
+    def solo(self, runtime, args, save):
+        assets, archive = se315.host_source(args, self.setup, save)
+        if not runtime.loaded(se315.IMAGE):
+            runtime.import_space(20 * GIB)
+            image = se315.host.IMAGE
+            if not verified(archive, image["archive_bytes"], image["archive_sha256"]):
+                raise SetupError("Restore the exact pinned worker archive supplied with the host assets.")
+            runtime.load(archive, se315.IMAGE)
+        runtime.verify_image(se315.IMAGE)
+        args.name, args.artifacts, args.asset_set, args.prefetch = args.job_name, assets, "qwen", "on"
+        args.example_cache = args.cache or assets / "p3-cache" / "pc-qwen"
+        check_space(args.example_cache, GIB // 2, "solo example cache volume")
+        job = (args.jobs or assets / "jobs") / ("p3-" + args.name)
+        if args.resume and not (job / "state.sqlite").is_file():
+            raise SetupError("The stopped job has no usable checkpoint. Start a new job.")
+        emit("Starting the single local worker with prefetch on.", stage="starting", policy="solo", prefetch=True,
+             checkpoint=str(job / "state.sqlite"), job=args.name)
+
+        def monitor(path):
+            saved = snapshot(path)
+            if saved:
+                emit(**saved)
+            if (path / "solo-runtime.json").is_file():
+                emit(stage="training", clients={"host": {"phase": "running", "gpu_name": runtime.gpu["name"],
+                                                        "gpu_uuid": runtime.gpu["uuid"], "observed_unix": time.time()}})
+
+        check_cancel()
+        train_on_pc.launch(args, docker=runtime.command, gpu_args=runtime.gpu_args, monitor=monitor,
+                           cancelled=self.stop.is_set)
+        check_cancel()
+        emit("Training complete. Your checkpoint is saved.", stage="complete")
+
+
+def handler(controller, key):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def respond(self, status, body, mime="application/json"):
+            if not isinstance(body, bytes):
+                body = json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "
+                             "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def local(self):
+            return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
+        def allowed(self):
+            return self.local() and secrets.compare_digest(self.headers.get("X-SE315-Key", ""), key)
+
+        def do_GET(self):
+            files = {"/": ("app.html", "text/html; charset=utf-8"),
+                     "/app.css": ("app.css", "text/css; charset=utf-8"),
+                     "/app.js": ("app.js", "text/javascript; charset=utf-8")}
+            if self.local() and self.path in files:
+                name, mime = files[self.path]
+                return self.respond(200, (HERE / name).read_bytes(), mime)
+            if self.allowed() and self.path == "/api/status":
+                return self.respond(200, controller.state())
+            self.respond(404, {"error": "Open SE-315 from its installed shortcut."})
+
+        def do_POST(self):
+            if not self.allowed() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
+                return self.respond(403, {"error": "Open SE-315 from its installed shortcut."})
+            try:
+                count = int(self.headers.get("Content-Length", "0"))
+                if not 0 < count <= 16384:
+                    raise ValueError
+                data = json.loads(self.rfile.read(count))
+                if not isinstance(data, dict):
+                    raise ValueError
+                if self.path == "/api/start":
+                    controller.begin(data)
+                elif self.path == "/api/stop":
+                    controller.stop_job()
+                elif self.path == "/api/role":
+                    controller.preferences_for(data.get("role"), {})
+                elif self.path == "/api/invite":
+                    with controller.guard:
+                        if not controller.invite_path or controller.view.get("stage") in ("stopped", "error", "complete"):
+                            raise SetupError("Start or resume a shared session to copy its guest invite.")
+                        return self.respond(200, {"invite": controller.invite_path.read_text(encoding="ascii")})
+                elif self.path == "/api/checkpoint":
+                    checkpoint = controller.state().get("checkpoint")
+                    if not checkpoint or not Path(checkpoint).is_file():
+                        raise SetupError("The checkpoint is available after the coordinator starts.")
+                    folder = str(Path(checkpoint).parent)
+                    if WINDOWS:
+                        os.startfile(folder)
+                    else:
+                        subprocess.Popen(["xdg-open", folder], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif self.path == "/api/folder":
+                    if WINDOWS:
+                        command = ["powershell.exe", "-STA", "-NoProfile", "-Command",
+                                   "Add-Type -AssemblyName System.Windows.Forms; "
+                                   "$d=New-Object Windows.Forms.FolderBrowserDialog; "
+                                   "if($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"]
+                    else:
+                        command = ["zenity", "--file-selection", "--directory", "--title=Select SE-315 host assets"]
+                    try:
+                        result = subprocess.run(command, capture_output=True, timeout=180, text=True)
+                    except FileNotFoundError:
+                        raise SetupError("Enter the folder path shown in your file manager.") from None
+                    return self.respond(200, {"folder": result.stdout.strip() if result.returncode == 0 else ""})
+                else:
+                    return self.respond(404, {"error": "Unknown action."})
+                self.respond(200, controller.state())
+            except SetupError as error:
+                self.respond(409, {"error": str(error)})
+            except (TypeError, ValueError, OSError):
+                self.respond(400, {"error": "Check the selected setup fields and retry."})
+
+    return Handler
+
+
+def browser(url):
+    if WINDOWS:
+        for path in (Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) /
+                     "Microsoft/Edge/Application/msedge.exe",
+                     Path(os.environ.get("ProgramFiles", "C:/Program Files")) /
+                     "Google/Chrome/Application/chrome.exe"):
+            if path.is_file():
+                subprocess.Popen([str(path), "--app=" + url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+    webbrowser.open(url)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gui", action="store_true")
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--state-dir", type=Path, default=se315.HOME)
+    parser.add_argument("--gui-port", type=int, default=0)
+    args = parser.parse_args()
+    os.umask(0o077)
+    directory = args.state_dir.resolve()
+    directory.mkdir(parents=True, exist_ok=True)
+    discovery = directory / "gui-service.json"
+    if args.serve:
+        try:
+            with se315.app_lock(directory / "gui-service.lock"):
+                key = secrets.token_urlsafe(32)
+                server = ThreadingHTTPServer(("127.0.0.1", args.gui_port), handler(Controller(directory), key))
+                se315.save_json(discovery, {"port": server.server_port, "key": key, "pid": os.getpid()})
+                server.serve_forever()
+        except SetupError:
+            pass  # The other launcher owns this service.
+        return
+    with se315.app_lock(directory / "gui-launch.lock"):
+        def address():
+            info = read(discovery)
+            if info:
+                url = f"http://127.0.0.1:{info['port']}"
+                request = Request(url + "/api/status", headers={"X-SE315-Key": info["key"]})
+                try:
+                    with urlopen(request, timeout=.5):
+                        return url + "/#" + info["key"]
+                except OSError:
+                    pass
+            return None
+
+        url = address()
+        if not url:
+            options = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS} if WINDOWS else {"start_new_session": True}
+            subprocess.Popen([sys.executable, "-E", "-X", "utf8", str(HERE / "gui.py"), "--serve",
+                              "--state-dir", str(directory), "--gui-port", str(args.gui_port)],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+            deadline = time.monotonic() + 8
+            while not (url := address()) and time.monotonic() < deadline:
+                time.sleep(.1)
+        if not url:
+            raise SetupError("The SE-315 interface did not start. Reopen the installed app and check available disk space.")
+    if not args.no_browser:
+        browser(url)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SetupError as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1) from None

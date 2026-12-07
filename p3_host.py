@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -21,6 +22,14 @@ if RUNTIME_RECORD.parent.name=='adaptive':EVIDENCE=ROOT/'evidence/adaptive'
 IMAGE = json.loads(RUNTIME_RECORD.read_text())
 BASELINE = json.loads((ROOT / 'evidence/manifest.json').read_text())
 DOCKER = ['docker']
+JOB_ROOT = None
+
+
+def job_mounts():
+    mounts = ['--mount', f'type=bind,source={ARTIFACTS},target=/large']
+    if JOB_ROOT is not None:
+        mounts += ['--mount', f'type=bind,source={JOB_ROOT},target=/large/jobs']
+    return mounts
 
 
 def sha(path):
@@ -39,18 +48,23 @@ def write(path, value):
 def docker(*args):
     result = subprocess.run([*DOCKER, *args], capture_output=True, text=True)
     if result.returncode:
-        raise RuntimeError('Docker command failed; start Docker Desktop Linux/WSL2 engine. '+result.stderr.strip()[:300])
+        detail = result.stderr.strip().splitlines()
+        raise RuntimeError('Docker could not prepare or start the coordinator. ' + (detail[-1][:300] if detail else 'Start the local Docker engine and retry.'))
     return result.stdout
 
 
 def job(name):
     if not re.fullmatch('[a-z0-9][a-z0-9-]{0,39}', name):
         raise ValueError('name must be 1-40 lowercase letters/digits/hyphens')
-    return ARTIFACTS / 'jobs' / ('p3-'+name)
+    return (JOB_ROOT or ARTIFACTS / 'jobs') / ('p3-'+name)
 
 
 def config(name):
     return json.loads((job(name)/'host.json').read_text())
+
+
+def container_owner():
+    return ['--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp'] if os.name != 'nt' else []
 
 
 def request(name, route='/status'):
@@ -83,18 +97,19 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     actual = json.loads(docker('image','inspect', IMAGE['image_id']))[0]
     assert actual['Id'] == IMAGE['image_id'] and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
     archive = Path(IMAGE['archive_path'])
-    assert archive.stat().st_size == IMAGE['archive_bytes'] and sha(archive) == IMAGE['archive_sha256'], 'archive differs; restore verified export'
+    assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
     for item in BASELINE['files']:
         path = ARTIFACTS/'qwen'/item['path']
         assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
     relative = '/large/jobs/'+target.name
-    command = ['run','--rm','--mount',f'type=bind,source={ARTIFACTS},target=/large', IMAGE['image_id'],
+    command = ['run', '--rm', *container_owner(), *job_mounts(), IMAGE['image_id'],
         'python','session.py','create','--root',relative,'--artifacts','/large/qwen',
         '--archive','/large/'+archive.name,'--image-id',IMAGE['image_id'],'--workload','qwen','--steps',str(steps),
         '--policy',policy,'--global-batch',str(batch),'--prefetch',prefetch,'--workers',workers]
     started = time.perf_counter()
     output = docker(*command)
     new = json.loads((target/'manifest.json').read_text())
+    assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
     assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
     signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
     assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
@@ -131,9 +146,9 @@ def start(name):
         assert '/large/jobs/'+job(name).name in container['Config']['Cmd'], 'container belongs to another job'
         if not container['State']['Running']:docker('start',c['container'])
     else:
-        docker('run','-d','--name',c['container'],'--label','se315.p3.host=true',
+        docker('run','-d','--name',c['container'],'--label','se315.p3.host=true', *container_owner(),
             '-p','127.0.0.1:'+str(c['port'])+':8765',
-            '--mount',f'type=bind,source={ARTIFACTS},target=/large',
+            *job_mounts(),
             '--mount',f'type=bind,source={module},target=/app/session.py,readonly',
             IMAGE['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
     deadline=time.monotonic()+60

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
@@ -34,9 +35,13 @@ def train(args):
                    prefetch=args.prefetch == 'on', data_latency_seconds=0)
     began = time.perf_counter()
     archive_name = release['archive_path'].replace('\\', '/').rsplit('/', 1)[-1]
-    session.create(job, assets, Path('/large') / archive_name, release['image_id'],
-                   'qwen', 'fp32', args.steps, options=options)
+    if not args.resume:
+        session.create(job, assets, Path('/large') / archive_name, release['image_id'],
+                       'qwen', 'fp32', args.steps, options=options)
     manifest = read(job / 'manifest.json')
+    expected = dict(options, max_steps=args.steps)
+    if any(manifest['training'].get(key) != value for key, value in expected.items()):
+        raise ValueError('The checkpoint uses a different training preset.')
     if manifest['image']['archive_sha256'] != release['archive_sha256']:
         raise ValueError('Worker archive differs from the pinned export.')
     expected_model = {f['path']: f['sha256'] for f in model_record['files'] if f['path'].startswith('model/')}
@@ -67,6 +72,9 @@ def train(args):
         worker = subprocess.Popen([sys.executable, '-u', 'worker.py', '--url', base, '--cache', '/cache',
                                     '--role', 'host', '--log', str(job / 'worker.jsonl')], env=env)
         cleanup.callback(stop_process, worker)
+        notice = job / 'solo-runtime.tmp'
+        notice.write_text(json.dumps({'gpu_name': gpu, 'worker_started': True}), encoding='utf-8')
+        notice.replace(job / 'solo-runtime.json')
         seen = 0
         while True:
             with urllib.request.urlopen(request, timeout=10) as reply:
@@ -113,28 +121,33 @@ def wait_ready(request, authority):
     raise TimeoutError('The local CPU coordinator did not start within 60 seconds.')
 
 
-def launch(args):
+def launch(args, *, docker=None, gpu_args=None, monitor=None, cancelled=None):
     release = read(ROOT / 'evidence/adaptive/image.json')
     assets = args.artifacts.resolve()
-    archive = assets / Path(release['archive_path']).name
+    archive = assets / Path(release['archive_path'].replace('\\', '/')).name
     if not archive.is_file() or not (assets / args.asset_set / 'source.json').is_file():
         raise FileNotFoundError('Use --artifacts to point to the existing pinned artifact directory.')
     examples = args.example_cache.resolve() if args.example_cache else assets / 'p3-cache' / ('pc-' + args.asset_set)
     examples.mkdir(parents=True, exist_ok=True)
-    job = assets / 'jobs' / ('p3-' + args.name)
-    if job.exists():
+    job_directory = getattr(args, 'jobs', None)
+    job = (job_directory or assets / 'jobs') / ('p3-' + args.name)
+    if job.exists() and not getattr(args, 'resume', False):
         raise FileExistsError(f'Job already exists. Choose a different --name. Checkpoint retained at {job}.')
     print(f'Checkpoint location {job / "state.sqlite"}', flush=True)
-    mounts = (
+    mounts = [
         (assets, '/large', False), (examples, '/cache/examples', False),
         (Path(__file__).resolve(), '/run-feature/train_on_pc.py', True),
         (ROOT / 'evidence/manifest.json', '/release/manifest.json', True),
         (ROOT / 'evidence/adaptive/image.json', '/release/image.json', True),
         (ROOT / 'evidence/adaptive/batch2048/training-manifest.json', '/release/expanded.json', True),
-    )
+    ]
+    if job_directory:
+        mounts.append((job_directory, '/large/jobs', False))
     # Docker reserves this name before startup, so local jobs cannot race on the shared cache.
-    command = ['docker', 'run', '--rm', '--pull', 'never', '--gpus', 'all', '--network', 'none',
+    command = [*(docker or ['docker']), 'run', '--rm', '--pull', 'never', *(gpu_args or ['--gpus', 'all']), '--network', 'none',
                '--name', 'se315-train-on-this-pc', '--shm-size', '1g']
+    if os.name != 'nt':
+        command.extend(['--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp'])
     for source, target, readonly in mounts:
         command.extend(['--mount', f'type=bind,source={source},target={target}' + (',readonly' if readonly else '')])
     command.extend(['-e', 'PYTHONPATH=/app', '-e', 'PYTHONUNBUFFERED=1', '-e',
@@ -142,7 +155,25 @@ def launch(args):
                     'python', '/run-feature/train_on_pc.py', '--inside-container',
                     '--name', args.name, '--batch', str(args.batch), '--steps', str(args.steps),
                     '--asset-set', args.asset_set, '--prefetch', args.prefetch])
-    subprocess.run(command, check=True)
+    if getattr(args, 'resume', False):
+        command.append('--resume')
+    if monitor is None:
+        subprocess.run(command, check=True)
+    else:
+        (job / 'solo-runtime.json').unlink(missing_ok=True)
+        with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+            try:
+                while process.poll() is None and not cancelled():
+                    monitor(job)
+                    time.sleep(.5)
+            finally:
+                if process.poll() is None:
+                    subprocess.run([*(docker or ['docker']), 'stop', '--time', '8', 'se315-train-on-this-pc'],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+                    process.terminate()
+            monitor(job)
+            if process.returncode and not cancelled():
+                raise RuntimeError('Optimized solo worker stopped. Check free disk space, GPU memory and the pinned assets.')
     print(f'Saved checkpoint {job / "state.sqlite"}', flush=True)
 
 
@@ -154,6 +185,7 @@ def add_arguments(parser):
     parser.add_argument('--artifacts', type=Path, default=ROOT / 'artifacts')
     parser.add_argument('--asset-set', choices=('qwen', 'qwen-2048'), default='qwen')
     parser.add_argument('--example-cache', type=Path, help='Override the persistent example cache')
+    parser.add_argument('--resume', action='store_true', help='Resume this job with its retained checkpoint and preset')
 
 
 def run(args, parser):
@@ -171,4 +203,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     add_arguments(parser)
     parser.add_argument('--inside-container', action='store_true', help=argparse.SUPPRESS)
-    run(parser.parse_args(), parser)
+    args = parser.parse_args()
+    if args.inside_container:
+        def graceful_stop(*_):
+            raise SystemExit(143)
+        signal.signal(signal.SIGTERM, graceful_stop)
+    run(args, parser)

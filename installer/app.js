@@ -1,0 +1,296 @@
+"use strict";
+
+const byId = id => document.getElementById(id);
+const titles = {solo: "Train on this PC", shared: "Host a shared session", guest: "Lend my GPU"};
+const stages = {
+  checking: "Checking this PC", ready: "Ready to join", invite_ready: "Invite verified",
+  starting: "Starting job", downloading: "Checking and downloading assets",
+  verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
+  waiting: "Waiting for worker", disconnected: "Host unreachable", stopping: "Stopping",
+  stopped: "Stopped", error: "Needs attention", complete: "Completed"
+};
+const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs"];
+let role = "solo";
+let state = {};
+let initialized = false;
+let showingJob = false;
+let submitting = false;
+let previewed = "";
+let alertTimer;
+
+const fragment = window.location.hash.slice(1);
+if (fragment) {
+  sessionStorage.setItem("se315-window-key", fragment);
+  history.replaceState(null, "", "/");
+}
+const key = sessionStorage.getItem("se315-window-key") || "";
+
+function visible(id, show) { byId(id).hidden = !show; }
+function text(id, value) { byId(id).textContent = value; }
+function bytes(value) {
+  if (typeof value !== "number") return "—";
+  if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toFixed(2)} GiB`;
+  if (value >= 1024 ** 2) return `${(value / 1024 ** 2).toFixed(1)} MiB`;
+  return `${value.toLocaleString()} bytes`;
+}
+
+async function api(path, data) {
+  const options = {headers: {"X-SE315-Key": key}};
+  if (data !== undefined) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(data);
+  }
+  const response = await fetch(`/api/${path}`, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function alertUser(message) {
+  clearTimeout(alertTimer);
+  text("alert", message);
+  visible("alert", Boolean(message));
+}
+
+function copyNotice() {
+  alertUser("Guest invite copied. Send it privately.");
+  alertTimer = setTimeout(() => alertUser(""), 3500);
+}
+
+function settings() {
+  const fields = configKeys.filter(field => {
+    if (field === "host_assets") return role !== "guest";
+    if (field === "endpoint" || field === "port") return role === "shared";
+    if (field === "steps" || field === "batch" || field === "jobs") return role !== "guest";
+    if (field === "ca" || field === "preload") return role === "guest";
+    return true;
+  });
+  return Object.fromEntries(fields.map(field => [field, byId(field).value.trim()]));
+}
+
+function applySettings() {
+  const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871"};
+  const saved = state.settings?.[role] || {};
+  for (const field of configKeys) byId(field).value = saved[field] ?? defaults[field] ?? "";
+  if (role !== "solo" && byId("batch").value === "512") byId("batch").value = "8";
+  byId("cache").placeholder = role === "guest" ? (state.guest_cache || "") : (state.host_cache || "");
+}
+
+function isCheck() { return state.action === "check" || state.action === "preview"; }
+
+function facts(...values) {
+  const entries = values.filter(Boolean).map(value => {
+    const span = document.createElement("span");
+    span.textContent = value;
+    return span;
+  });
+  byId("preset").replaceChildren(...entries);
+}
+
+function fixed(batch) { return batch ? `Fixed ${batch / 2} + ${batch / 2}` : "Fixed equal split"; }
+
+function renderHome() {
+  document.querySelectorAll(".role").forEach(card => {
+    card.setAttribute("aria-pressed", card.dataset.role === role);
+    card.disabled = state.busy;
+  });
+  text("setup-title", titles[role]);
+  visible("host-fields", role !== "guest");
+  visible("route-fields", role === "shared");
+  visible("tailscale", state.windows);
+  visible("invite-fields", role === "guest");
+  visible("port-field", role === "shared");
+  visible("batch-field", role !== "guest");
+  visible("steps-field", role !== "guest");
+  visible("jobs-field", role !== "guest");
+  visible("solo-batch", role === "solo");
+  visible("ca-field", role === "guest");
+  visible("preload-field", role === "guest");
+  visible("check", role === "guest");
+  const guestStatus = state.role === "guest" && role === "guest" && isCheck();
+  const guestStage = guestStatus && stages[state.stage];
+  const guestBatch = guestStatus && state.stage === "invite_ready" ? state.batch : null;
+  if (role === "guest") facts(guestBatch ? "Qwen 2.5 0.5B · LoRA" : "Workload supplied by the host", guestBatch && `Batch ${guestBatch}`);
+  else facts("Qwen 2.5 0.5B · LoRA", `Batch ${byId("batch").value}`,
+             role === "solo" ? "1 worker · Prefetch on" : fixed(Number(byId("batch").value)));
+  visible("home-status", Boolean(guestStage));
+  text("home-status", guestStage || "");
+  byId("home-status").dataset.kind = state.stage || "";
+  const gpu = guestStatus && state.gpu;
+  visible("hardware", Boolean(gpu));
+  if (gpu) text("hardware", `${gpu.name} · ${gpu.free_mib.toLocaleString()} MiB VRAM free · ${bytes(state.cache_free)} cache space · ${bytes(state.docker?.free)} Docker space`);
+  visible("guest-help", Boolean(guestStatus && state.message));
+  if (guestStatus) text("guest-help", state.message || "");
+  const confirmed = role === "guest" && previewed && byId("invite").value.trim() === previewed && state.stage === "invite_ready";
+  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Join" : "Verify invite");
+  byId("start").disabled = state.busy || submitting || (role === "guest" && !byId("invite").value.trim());
+  byId("check").disabled = state.busy || submitting;
+}
+
+function renderJob() {
+  const jobRole = state.role || role;
+  const terminal = ["complete", "stopped", "error"].includes(state.stage);
+  text("job-title", titles[jobRole]);
+  const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Adaptive scheduler", fixed: "Fixed allocation"}[state.policy];
+  text("job-subline", ["Qwen 2.5 0.5B · LoRA", state.batch && `Batch ${state.batch}`, policy].filter(Boolean).join("  ·  "));
+  byId("stage").dataset.kind = state.stage || "";
+  text("stage", stages[state.stage] || "Opening job");
+  text("commit-label", "Committed updates");
+  text("commits", state.step || 0);
+  text("maximum", state.maximum ? `/ ${state.maximum}` : "");
+  byId("progress").max = state.maximum || 1;
+  byId("progress").value = state.step || 0;
+
+  const clients = state.clients || {};
+  const sameGpu = clients.host?.gpu_uuid && clients.host.gpu_uuid === clients.guest?.gpu_uuid;
+  text("topology", sameGpu ? "2 workers sharing 1 GPU" : jobRole === "solo" ? "Local GPU" : "");
+  const roles = jobRole === "solo" ? ["host"] : jobRole === "guest" ? ["guest"] : ["host", "guest"];
+  const names = {host: jobRole === "solo" ? "Local worker" : "Host", guest: jobRole === "guest" ? "Your GPU" : "Guest"};
+  const pending = state.pending || [];
+  const connected = client => Boolean(client?.observed_unix && Date.now() / 1000 - client.observed_unix < 12 &&
+                                      !["left", "error", "complete"].includes(client.phase));
+  byId("workers").replaceChildren(...roles.map(workerRole => {
+    const client = clients[workerRole];
+    const allocation = state.last_allocation?.[workerRole];
+    const container = document.createElement("div");
+    container.className = "worker";
+    const title = document.createElement("strong");
+    title.textContent = names[workerRole];
+    const count = document.createElement("span");
+    count.className = "allocation";
+    count.textContent = allocation === undefined ? "—" : `${allocation} examples last update`;
+    const detail = document.createElement("small");
+    const condition = state.stage === "complete" ? "Finished" : terminal ? "Stopped"
+      : pending.includes(workerRole) ? "Receipt received" : connected(client)
+        ? ({verifying:"Checking CUDA", Ready:"GPU ready"}[client.phase] || "Connected")
+        : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
+    const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? "guest" : "host") && state.gpu?.name);
+    detail.textContent = [condition, gpuName].filter(Boolean).join(" · ");
+    container.append(title, count, detail);
+    return container;
+  }));
+  let message = state.message || "";
+  if (state.stage === "waiting") {
+    if (jobRole === "guest") message = "Your receipt was accepted. Waiting for the host or the other receipt.";
+    else message = connected(clients.guest) ? "Host receipt accepted. Waiting for the guest receipt."
+      : "Waiting for the guest to connect or rejoin. They can use the same invite.";
+  }
+  if (state.stage === "training") message = jobRole === "solo" ? "The local worker is processing the current update."
+    : "The worker is processing the current update.";
+  if (state.stage === "gpu_ready") message = "CUDA smoke passed. Connecting the worker.";
+  text("message", message);
+  const loading = state.stage === "downloading" && state.total_assets;
+  visible("download", Boolean(loading));
+  if (loading) {
+    const progressed = Math.min(state.total_assets, (state.assets_checked || 0) + (state.asset_received || 0));
+    text("download-file", state.asset || "Checking cached files");
+    byId("download-progress").max = state.total_assets;
+    byId("download-progress").value = progressed;
+    text("download-text", `${bytes(state.total_assets - progressed)} remaining of ${bytes(state.total_assets)}`);
+  }
+  visible("checkpoint", Boolean(state.checkpoint));
+  text("checkpoint-path", state.checkpoint || "");
+  byId("open-checkpoint").disabled = !state.step && !["stopped", "complete"].includes(state.stage);
+  visible("stop", state.busy);
+  byId("stop").disabled = state.stage === "stopping";
+  text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
+  visible("copy", jobRole === "shared" && state.invite_available && !terminal);
+  visible("resume", state.can_resume && jobRole !== "guest");
+  visible("background", state.busy);
+}
+
+function render() {
+  visible("home", !showingJob);
+  visible("job-screen", showingJob);
+  visible("top-action", showingJob || (state.stage && !isCheck()));
+  text("top-action", showingJob ? (state.busy ? "Job is running" : "Back to setup") : "Open current job");
+  byId("top-action").disabled = showingJob && state.busy;
+  if (showingJob) renderJob(); else renderHome();
+}
+
+async function poll() {
+  try {
+    state = await api("status");
+    if (!initialized) {
+      initialized = true;
+      role = state.settings?.role || state.role || "solo";
+      showingJob = Boolean(state.stage && !isCheck());
+      applySettings();
+    }
+    render();
+  } catch (error) { alertUser(error.message); }
+  setTimeout(poll, 750);
+}
+
+async function start(action) {
+  if (submitting) return;
+  submitting = true;
+  alertUser("");
+  render();
+  const invite = byId("invite").value.trim();
+  try {
+    state = await api("start", {role, action, settings: settings(),
+      invite: role === "guest" && action !== "check" ? invite : undefined});
+    if (action === "preview") previewed = invite;
+    if (action === "start" || action === "resume") {
+      showingJob = true;
+      byId("invite").value = "";
+      previewed = "";
+    }
+  } catch (error) { alertUser(error.message); }
+  finally { submitting = false; render(); }
+}
+
+document.querySelectorAll(".role").forEach(card => card.addEventListener("click", async () => {
+  role = card.dataset.role;
+  previewed = "";
+  byId("invite").value = "";
+  byId("advanced").open = false;
+  applySettings();
+  alertUser("");
+  render();
+  try { state = await api("role", {role}); render(); }
+  catch (error) { alertUser(error.message); }
+  if (role === "guest" && !(state.role === "guest" && ["ready", "invite_ready"].includes(state.stage))) start("check");
+}));
+
+byId("top-action").addEventListener("click", () => {
+  showingJob = !showingJob;
+  if (showingJob) role = state.role || role;
+  render();
+});
+byId("job-form").addEventListener("submit", event => {
+  event.preventDefault();
+  start(role === "guest" && !(previewed && byId("invite").value.trim() === previewed &&
+        state.stage === "invite_ready") ? "preview" : "start");
+});
+byId("invite").addEventListener("input", render);
+byId("batch").addEventListener("change", render);
+byId("check").addEventListener("click", () => start("check"));
+byId("resume").addEventListener("click", () => start("resume"));
+byId("tailscale").addEventListener("click", () => { byId("endpoint").value = "T"; });
+byId("stop").addEventListener("click", async () => {
+  try { state = await api("stop", {}); render(); }
+  catch (error) { alertUser(error.message); }
+});
+byId("browse").addEventListener("click", async () => {
+  try {
+    const result = await api("folder", {});
+    if (result.folder) byId("host_assets").value = result.folder;
+  } catch (error) { alertUser(error.message); }
+});
+byId("open-checkpoint").addEventListener("click", async () => {
+  try { await api("checkpoint", {}); }
+  catch (error) { alertUser(error.message); }
+});
+byId("copy").addEventListener("click", async () => {
+  try {
+    const write = navigator.clipboard.write([new ClipboardItem({
+      "text/plain": api("invite", {}).then(result => new Blob([result.invite], {type: "text/plain"}))
+    })]);
+    await write;
+    copyNotice();
+  } catch (error) { alertUser("Clipboard access was blocked. Allow clipboard access and click Copy guest invite again."); }
+});
+poll();

@@ -71,11 +71,13 @@ class Authority:
 
     def status(self):
         last = self.db.execute('SELECT metadata FROM commits ORDER BY step DESC LIMIT 1').fetchone()
+        commit = json.loads(last[0]) if last else {}
         result = {'job': self.manifest['job'], 'step': self.state['step'],
             'version': self.state['version'], 'cursor': self.state['cursor'],
             'committed_steps': [x[0] for x in self.db.execute('SELECT step FROM commits ORDER BY step')],
             'pending': [x[0] for x in self.db.execute('SELECT worker FROM receipts WHERE step=?', (self.state['step'],))],
-            'last_commit_recorded_unix': json.loads(last[0])['commit_recorded_unix'] if last else None}
+            'last_commit_recorded_unix': commit.get('commit_recorded_unix'),
+            'last_allocation': {role: len(rows) for role, rows in commit.get('plan', {}).get('assignments', {}).items()}}
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='clients'").fetchone():
             result['clients'] = {r: json.loads(blob) for r, blob in self.db.execute('SELECT worker,metadata FROM clients')}
             result['clients'].update(self.clients_live)
@@ -370,7 +372,7 @@ def serve(root, bind, port, launcher_events=False):
                         return self.send(200, {'bytes': len(raw), 'sha256': sha(raw),
                             'server_receive_seconds': time.perf_counter() - begin})
                     value = json.loads(raw)
-                    allowed = {'phase', 'gpu_name', 'driver', 'free_vram_mib', 'image_id', 'cache_condition',
+                    allowed = {'phase', 'gpu_name', 'gpu_uuid', 'driver', 'free_vram_mib', 'image_id', 'cache_condition',
                         'ready_seconds', 'static_bytes', 'error_code', 'precision', 'microbatch'}
                     if not isinstance(value, dict) or value.keys() - allowed:
                         raise ValueError('unsupported client fields')

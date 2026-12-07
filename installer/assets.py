@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import ssl
+from events import check_cancel, emit
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -122,6 +123,7 @@ def manifest_files(manifest, invite):
 
 
 def obtain(client, item, cache, preload=None):
+    check_cancel()
     relative, size, digest = item["path"], item["bytes"], item["sha256"]
     path = cache / relative
     partial = path.with_name(f"{path.name}.{digest}.part")
@@ -129,10 +131,11 @@ def obtain(client, item, cache, preload=None):
     if not path.resolve().is_relative_to(cache.resolve()):
         raise SetupError("Select a cache without symbolic links that point outside the cache.")
     if verified(path, size, digest):
-        print(f"Reused {relative} ({size:,} bytes) at {path}")
+        emit(f"Reused {relative} ({size:,} bytes) at {path}", asset_done=relative, asset_size=size, asset_source="reused")
         return path, "reused", 0
     if relative == "worker.tar.gz" and source and verified(source, size, digest):
-        print(f"Reused verified preload {relative} ({size:,} bytes) directly from {source}")
+        emit(f"Reused verified preload {relative} ({size:,} bytes) directly from {source}",
+             asset_done=relative, asset_size=size, asset_source="preload")
         return source, "preload", 0
     path.parent.mkdir(parents=True, exist_ok=True)
     downloaded = 0
@@ -147,7 +150,8 @@ def obtain(client, item, cache, preload=None):
         if offset >= size:
             partial.unlink()
             offset = 0
-        print(f"{relative} ({size:,} bytes) → {path}")
+        emit(f"{relative} ({size:,} bytes) → {path}", stage="downloading", asset=relative,
+             asset_size=size, asset_received=offset, destination=str(path))
         with client.open("/artifact/" + relative, offset=offset) as response:
             received = 0
             if offset and response.status == 206:
@@ -160,16 +164,17 @@ def obtain(client, item, cache, preload=None):
                 raise SetupError("The host returned a different asset size. Ask the host to verify the release.")
             action = "resumed" if received else "downloaded"
             if offset and not received:
-                print("This coordinator restarts partial files. Verified files are still reused.")
-            print(f"{action.capitalize()} transfer at {received:,}/{size:,} bytes.", flush=True)
+                emit("This coordinator restarts partial files. Verified files are still reused.")
+            emit(f"{action.capitalize()} transfer at {received:,}/{size:,} bytes.", asset_received=received)
             next_update = received
             with partial.open("ab" if received else "wb") as target:
                 while chunk := response.read1(min(1024 ** 2, size - received)):
+                    check_cancel()
                     target.write(chunk)
                     received += len(chunk)
                     downloaded += len(chunk)
                     if received >= next_update or received == size:
-                        print(f"  {received:,}/{size:,} bytes ({received / size:.0%})", flush=True)
+                        emit(f"  {received:,}/{size:,} bytes ({received / size:.0%})", asset_received=received)
                         next_update = received + 64 * 1024 ** 2
             if received != size:
                 raise SetupError("Download interrupted. Retry the same invite to resume verified release assets.")
@@ -177,5 +182,5 @@ def obtain(client, item, cache, preload=None):
         partial.unlink()
         raise SetupError(f"SHA-256 check failed for {relative}. Retry or ask the host to verify its copy.")
     os.replace(partial, path)
-    print(f"{action.capitalize()} and verified {relative}.")
+    emit(f"{action.capitalize()} and verified {relative}.", asset_done=relative, asset_size=size, asset_source=action)
     return path, action, downloaded

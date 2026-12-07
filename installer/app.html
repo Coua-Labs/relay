@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SE-315 Training</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="top-inner">
+    <div class="brand"><span class="mark" aria-hidden="true">SE</span><span>SE-315</span><span class="product">Training</span></div>
+    <button class="quiet" id="top-action" type="button" hidden>Open current job</button>
+  </div></header>
+  <main>
+    <div class="alert" id="alert" role="alert" hidden></div>
+    <section id="home">
+      <h1>GPU training</h1>
+      <div class="roles" aria-label="Training role">
+        <button class="role" data-role="solo" type="button">
+          <span class="role-title">Train on this PC</span><span>Use one local GPU with prefetch on.</span>
+        </button>
+        <button class="role" data-role="shared" type="button">
+          <span class="role-title">Host a shared session</span><span>Train with a guest over private HTTPS.</span>
+        </button>
+        <button class="role" data-role="guest" type="button">
+          <span class="role-title">Lend my GPU</span><span>Join a host with a private invite.</span>
+        </button>
+      </div>
+      <section class="panel setup" aria-labelledby="setup-title">
+        <div class="panel-head"><h2 id="setup-title">Train on this PC</h2><span id="home-status" class="pill" hidden></span></div>
+        <div class="facts" id="preset"></div>
+        <p id="hardware" class="muted" hidden></p>
+        <form id="job-form">
+          <div class="fields" id="host-fields">
+            <label for="host_assets">Host artifact folder</label>
+            <div class="input-row"><input id="host_assets" placeholder="Prepared workspace or pinned host assets"><button class="quiet" type="button" id="browse">Browse</button></div>
+          </div>
+          <div class="fields" id="route-fields" hidden>
+            <label for="endpoint">Private HTTPS route</label>
+            <div class="input-row"><input id="endpoint" placeholder="https://your-private-host"><button class="quiet" type="button" id="tailscale" hidden>Use Tailscale Serve</button></div>
+          </div>
+          <div class="fields" id="invite-fields" hidden>
+            <label for="invite">Private guest invite</label>
+            <input id="invite" type="password" spellcheck="false" autocomplete="off" placeholder="Paste the invite from your host">
+            <p id="guest-help" class="muted" hidden></p>
+          </div>
+          <details id="advanced">
+            <summary>Advanced settings</summary>
+            <div class="advanced-fields">
+              <div id="batch-field"><label for="batch">Global batch</label><select id="batch"><option>8</option><option>32</option><option>64</option><option id="solo-batch">512</option></select></div>
+              <div id="steps-field"><label for="steps">Updates</label><input type="number" min="1" max="6" id="steps" value="2"></div>
+              <div id="port-field"><label for="port">Coordinator port</label><input type="number" min="1024" max="65535" id="port" value="8871"></div>
+              <div id="jobs-field" class="wide"><label for="jobs">Checkpoint directory</label><input id="jobs" placeholder="Save under the host artifact folder"></div>
+              <div class="wide"><label for="cache">Cache directory</label><input id="cache" placeholder="Use the default cache"></div>
+              <div id="ca-field" class="wide"><label for="ca">Trusted tunnel certificate (PEM)</label><input id="ca" placeholder="Path supplied by your host"></div>
+              <div id="preload-field" class="wide"><label for="preload">Verified preload folder</label><input id="preload" placeholder="Optional USB or LAN preload"></div>
+            </div>
+          </details>
+          <div class="actions"><button class="primary" type="submit" id="start">Start training</button><button class="quiet" type="button" id="check" hidden>Check this PC</button></div>
+        </form>
+      </section>
+    </section>
+    <section id="job-screen" hidden>
+      <div class="heading-row"><div><h1 id="job-title"></h1><p class="subline" id="job-subline"></p></div><span class="pill" id="stage"></span></div>
+      <div class="job-grid">
+        <section class="panel" aria-labelledby="progress-title">
+          <div class="panel-head"><h2 id="progress-title">Progress</h2><span class="muted" id="commit-label"></span></div>
+          <div class="counter"><strong id="commits">0</strong><span id="maximum"></span></div>
+          <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
+          <p class="status-message" id="message" role="status"></p>
+          <div id="download" hidden><p id="download-file"></p><progress id="download-progress" aria-label="Asset download"></progress><p class="muted" id="download-text"></p></div>
+          <div class="actions job-actions">
+            <button id="copy" class="primary" type="button" hidden>Copy guest invite</button>
+            <button id="stop" class="danger" type="button">Stop job</button>
+            <button id="resume" class="primary" type="button" hidden>Resume job</button>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="worker-title">
+          <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>
+          <div class="workers" id="workers"></div>
+          <div class="checkpoint" id="checkpoint" hidden><h3>Checkpoint</h3><p id="checkpoint-path"></p><button id="open-checkpoint" class="quiet" type="button">Open folder</button></div>
+        </section>
+      </div>
+      <p class="muted background" id="background">Closing this window leaves training running. Reopen SE-315 to return to this job.</p>
+    </section>
+  </main>
+</body>
+</html>

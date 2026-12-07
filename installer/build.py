@@ -17,9 +17,10 @@ HERE = ROOT / "installer"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
-    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py")},
-    **{name: ROOT / name for name in ("p3_host.py", "session.py", "evidence/manifest.json",
-                                     "evidence/adaptive/image.json")},
+    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
+                                     "gui.py", "app.html", "app.css", "app.js")},
+    **{name: ROOT / name for name in ("p3_host.py", "session.py", "train_on_pc.py", "evidence/manifest.json",
+                                     "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 
 
@@ -54,9 +55,9 @@ def build_windows(output, python_zip):
                 if name.endswith("._pth"):
                     data += b"\r\n..\r\n"
                 archive.writestr("python/" + name, data)
-        subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:anycpu", "/target:exe",
+        subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:anycpu", "/target:winexe",
                         "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
-                        "/reference:Microsoft.CSharp.dll", f"/resource:{payload},payload.zip",
+                        "/reference:Microsoft.CSharp.dll", "/reference:System.Windows.Forms.dll", f"/resource:{payload},payload.zip",
                         f"/out:{output}", str(HERE / "Launcher.cs")], check=True)
 
 

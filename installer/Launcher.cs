@@ -4,17 +4,25 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
 
 static class Launcher
 {
+    [DllImport("kernel32.dll")]
+    static extern bool AttachConsole(int processId);
+
     static int Main(string[] arguments)
     {
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.CancelKeyPress += (sender, e) => e.Cancel = true;
-        bool unattended = arguments.Contains("--noninteractive") || arguments.Contains("--help");
+        bool graphical = arguments.Length == 0 || arguments.Contains("--gui");
+        if (!graphical)
+        {
+            AttachConsole(-1);
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Console.CancelKeyPress += (sender, e) => e.Cancel = true;
+        }
         try
         {
             if (!Environment.Is64BitOperatingSystem ||
@@ -59,33 +67,37 @@ static class Launcher
                 finally { mutex.ReleaseMutex(); }
             }
             string home = Path.GetDirectoryName(executable);
+            string script = graphical ? "gui.py" : "se315.py";
             var info = new ProcessStartInfo(Path.Combine(home, "python", "python.exe"),
-                "-X utf8 -u " + Quote(Path.Combine(home, "se315.py")) + " " + string.Join(" ", arguments.Select(Quote)));
+                "-X utf8 -u " + Quote(Path.Combine(home, script)) + " " + string.Join(" ", arguments.Select(Quote)));
             info.UseShellExecute = false;
+            info.CreateNoWindow = graphical;
+            info.RedirectStandardError = graphical;
             using (Process process = Process.Start(info))
             {
+                if (graphical) process.StandardError.ReadToEnd();
                 process.WaitForExit();
+                if (graphical && process.ExitCode != 0)
+                    Report("SE-315 could not open. Check free space or reopen the installed shortcut.", true);
                 return process.ExitCode;
             }
         }
         catch (InvalidOperationException error)
         {
-            Console.Error.WriteLine(error.Message);
+            Report(error.Message, graphical);
             return 1;
         }
         catch (Exception)
         {
-            Console.Error.WriteLine("SE-315 could not open. Check free space and read permissions in Local AppData, then reopen the download.");
+            Report("SE-315 could not open. Check free space and read permissions in Local AppData, then reopen the download.", graphical);
             return 1;
         }
-        finally
-        {
-            if (!unattended && !Console.IsInputRedirected)
-            {
-                Console.WriteLine("Press Enter to close. Reopen SE-315 from the Start menu.");
-                Console.ReadLine();
-            }
-        }
+    }
+
+    static void Report(string message, bool graphical)
+    {
+        if (graphical) System.Windows.Forms.MessageBox.Show(message, "SE-315");
+        else Console.Error.WriteLine(message);
     }
 
     static void Shortcut(string executable)

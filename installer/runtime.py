@@ -11,6 +11,7 @@ import time
 import webbrowser
 
 from assets import GIB, SetupError
+from events import check_cancel, emit, graphical
 
 WINDOWS = os.name == "nt"
 NVIDIA_DRIVERS = "https://www.nvidia.com/Download/index.aspx"
@@ -33,6 +34,11 @@ def output(result):
 
 
 def require(*args, message):
+    check_cancel()
+    if graphical() and args[0] == "sudo" and run("sudo", "-n", "true").returncode:
+        if not shutil.which("pkexec"):
+            raise SetupError("Ask the Ubuntu administrator to enable Docker access and reopen SE-315.")
+        args = ("pkexec", *args[1:])
     if subprocess.call(args):
         raise SetupError(message)
 
@@ -57,7 +63,7 @@ def elevate(executable, arguments):
 
 def gpu_info(save):
     executable = shutil.which("nvidia-smi") or str(WSL_LIB / "nvidia-smi")
-    query = ("--query-gpu=name,memory.total,memory.free,driver_version,compute_cap",
+    query = ("--query-gpu=name,memory.total,memory.free,driver_version,compute_cap,uuid",
              "--format=csv,noheader,nounits")
     info = output(run(executable, *query))
     if not info:
@@ -77,8 +83,8 @@ def gpu_info(save):
                     message="Ubuntu could not install the recommended NVIDIA driver. Resolve apt or Secure Boot and retry.")
             raise SetupError("Restart Ubuntu to activate the driver. If Secure Boot asks, enroll the driver key. Then reopen SE-315.")
         raise SetupError("No usable NVIDIA GPU found. Use a supported NVIDIA PC or enable GPU sharing in the VM.")
-    name, total, free, driver, capability = map(str.strip, info.splitlines()[0].split(","))
-    print(f"GPU 0: {name} | {free} MiB free of {total} MiB | driver {driver}")
+    name, total, free, driver, capability, uuid = map(str.strip, info.splitlines()[0].split(","))
+    emit(f"GPU 0: {name} | {free} MiB free of {total} MiB | driver {driver}")
     if tuple(map(int, capability.split("."))) < (7, 5):
         raise SetupError("GPU 0 needs NVIDIA compute capability 7.5 or newer for this pinned worker.")
     minimum = (572, 61) if WINDOWS or DXG.exists() else (570, 26)
@@ -90,7 +96,7 @@ def gpu_info(save):
         raise SetupError("GPU 0 needs at least 3 GiB of VRAM. Use a PC with a larger supported GPU.")
     if int(free) < 3072:
         raise SetupError("Free at least 3 GiB of VRAM on GPU 0 by closing other GPU tasks, then retry.")
-    return {"name": name, "driver": driver, "free_mib": int(free), "total_mib": int(total)}
+    return {"name": name, "driver": driver, "free_mib": int(free), "total_mib": int(total), "uuid": uuid}
 
 
 def docker_info(command):
@@ -113,7 +119,7 @@ def start_windows_engine(save):
     status = run("wsl.exe", "--status")
     if status.returncode:
         save(pending="WSL2")
-        print("Approving the Windows administrator prompt installs WSL2. Setup resumes from this point after restart.")
+        emit("Approving the Windows administrator prompt installs WSL2. Setup resumes from this point after restart.")
         code = elevate("wsl.exe", "--install --no-distribution")
         if code not in (0, 3010):
             raise SetupError("WSL setup needs administrator approval and hardware virtualization. Resolve the Windows prompt and reopen SE-315.")
@@ -127,12 +133,12 @@ def start_windows_engine(save):
         root = Path(os.environ["SystemDrive"] + "/")
         check_space(root, 5 * GIB, "Windows system volume for Docker Desktop")
         save(pending="Docker Desktop")
-        print("Installing Docker Desktop through Microsoft WinGet. Approve the Windows installer if prompted.")
+        emit("Installing Docker Desktop through Microsoft WinGet. Approve the Windows installer if prompted.")
         winget("Docker.DockerDesktop")
     if not desktop.exists():
         raise SetupError("Finish the Docker Desktop installation and any requested restart, then reopen SE-315.")
     subprocess.Popen([str(desktop)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print("Starting Docker Desktop. Complete its first-run terms if shown.")
+    emit("Starting Docker Desktop. Complete its first-run terms if shown.")
     for _ in range(30):
         info = docker_info(existing)
         if info:
@@ -153,7 +159,7 @@ def start_linux_engine(save):
         if shutil.which("podman") or Path("/var/lib/docker").exists():
             raise SetupError("A container runtime or Docker data already exists. Restore the native Docker Engine before retrying.")
         save(pending="Docker Engine")
-        print("Installing Ubuntu's Docker Engine. Enter the sudo password if requested.")
+        emit("Installing Ubuntu's Docker Engine. Enter the sudo password if requested.")
         require("sudo", "apt-get", "update", message="Ubuntu apt update failed. Fix its network or package sources, then retry.")
         require("sudo", "apt-get", "install", "-y", "docker.io",
                 message="Ubuntu could not install Docker Engine. Resolve apt and retry.")
@@ -163,7 +169,13 @@ def start_linux_engine(save):
     info = docker_info(["docker"])
     if info:
         return ["docker"], info
-    print("Docker needs administrator permission for this account. Enter the sudo password if requested.")
+    if graphical() and run("sudo", "-n", "docker", "info").returncode:
+        import getpass
+        emit("Approve Docker access for your account. This grants Docker administrator privileges.")
+        require("sudo", "usermod", "-aG", "docker", getpass.getuser(),
+                message="Docker access was not approved. Ask your system administrator and reopen SE-315.")
+        raise SetupError("Sign out of Ubuntu and sign back in to activate Docker access, then reopen SE-315.")
+    emit("Docker needs administrator permission for this account. Enter the sudo password if requested.")
     require("sudo", "-v", message="Docker access was denied. Ask this PC's administrator for Docker access.")
     command = ["sudo", "-n", "docker"]
     info = docker_info(command)
@@ -214,7 +226,7 @@ def free_volume(path):
 
 def check_space(path, required, label):
     volume, free = free_volume(path)
-    print(f"{label} ({path}): {free / GIB:.2f} GiB free, {required / GIB:.2f} GiB required.")
+    emit(f"{label} ({path}): {free / GIB:.2f} GiB free, {required / GIB:.2f} GiB required.")
     if free < required:
         raise SetupError(f"Free {(required - free) / GIB:.2f} GiB on the {label}. "
                          "Choose another cache drive or a verified preload if offered, or use a PC with more storage.")
@@ -257,8 +269,9 @@ class Runtime:
         if arch not in ("amd64", "x86_64") or (not WINDOWS and
                 (distro.get("ID"), distro.get("VERSION_ID")) != ("ubuntu", "26.04")):
             raise SetupError("This release supports Windows x64 and Ubuntu 26.04 x86-64.")
-        print(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
+        emit(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
         self.gpu = gpu_info(save)
+        emit(gpu=self.gpu)
         if WINDOWS:
             self.command, info = start_windows_engine(save)
             if "wsl2" not in info["KernelVersion"].lower() or not info.get("OperatingSystem", "").startswith("Docker Desktop"):
@@ -268,7 +281,8 @@ class Runtime:
         if info["OSType"] != "linux" or info["Architecture"] not in ("x86_64", "amd64"):
             raise SetupError("A Linux x86-64 Docker Engine is required. Switch to Linux containers and retry.")
         self.storage = storage_path(info)
-        print(f"Docker {info['ServerVersion']} | storage {self.storage}")
+        emit(docker={"version": info["ServerVersion"], "free": free_volume(self.storage)[1]})
+        emit(f"Docker {info['ServerVersion']} | storage {self.storage}")
         self.gpu_args = ["--gpus", "all"]
         probe = "nvidia-smi"
         if not WINDOWS and DXG.exists() and WSL_LIB.is_dir():
@@ -283,7 +297,7 @@ class Runtime:
         probe_image = image if self.loaded(image) else "ubuntu:26.04"
         if not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
-            print("Downloading the standard Ubuntu GPU-check image.")
+            emit("Downloading the standard Ubuntu GPU-check image.")
             require(*self.command, "pull", probe_image,
                     message="The GPU-check image could not be downloaded. Connect to Docker Hub and retry.")
         args = ("run", "--rm", "--network", "none", *self.gpu_args, probe_image, "sh", "-ec",
@@ -298,7 +312,7 @@ class Runtime:
         if result.returncode:
             raise SetupError("Docker could not see the NVIDIA GPU. Update the driver and WSL on Windows, or check Ubuntu GPU passthrough, then retry.")
         self.container_free = int(output(result).splitlines()[-1].split()[-3]) * 1024
-        print(f"GPU visible inside Docker. Engine filesystem has {self.container_free / GIB:.2f} GiB free.")
+        emit(f"GPU visible inside Docker. Engine filesystem has {self.container_free / GIB:.2f} GiB free.")
         save(pending=None)
 
     def call(self, *args, timeout=45):
@@ -314,7 +328,7 @@ class Runtime:
                              "Increase its disk limit or move the data disk to a larger volume using Docker's settings.")
 
     def load(self, archive, image):
-        print("Importing the SHA-256 verified worker image into Docker. This can take several minutes.")
+        emit("Importing the SHA-256 verified worker image into Docker. This can take several minutes.")
         require(*self.command, "image", "load", "--input", str(archive),
                 message="Image import failed. Check the Docker storage volume and retry with the verified archive.")
         self.verify_image(image)
@@ -323,14 +337,15 @@ class Runtime:
         value = output(self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image))
         if value != image + " linux/amd64":
             raise SetupError("Docker image identity differs from the invite. Ask the host to check the release archive.")
-        print("Verified exact Docker image ID and platform.")
+        emit("Verified exact Docker image ID and platform.")
 
 
 def tailscale_connect(save):
+    check_cancel()
     executable = PROGRAM_FILES / "Tailscale/tailscale.exe"
     if not executable.is_file():
         save(pending="Tailscale")
-        print("The invite uses Tailscale. Installing its official Windows package.")
+        emit("The invite uses Tailscale. Installing its official Windows package.")
         winget("Tailscale.Tailscale")
     if not executable.is_file():
         raise SetupError("Finish Tailscale installation and reopen SE-315.")
@@ -340,7 +355,13 @@ def tailscale_connect(save):
             raise SetupError("Start Tailscale from the Windows Start menu, then retry.")
     info = json.loads(output(run(str(executable), "status", "--json")) or "{}")
     if info.get("BackendState") != "Running":
-        print("Sign in to your Tailscale account in the browser, then accept the host's device-share link with that account.")
+        emit("Sign in to your Tailscale account in the browser, then accept the host's device-share link with that account.")
+        if graphical():
+            tray = executable.with_name("tailscale-ipn.exe")
+            if tray.is_file():
+                subprocess.Popen([str(tray)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            raise SetupError("Open Tailscale from the system tray, sign in, and accept the host's device share. "
+                             "Then return here and verify the same invite.")
         require(str(executable), "up", message="Tailscale sign-in was not completed. Open its Start menu app and retry.")
     save(pending=None)
     return str(executable)
