@@ -1,0 +1,46 @@
+{
+  "physical_gpus": 1,
+  "gpu": "NVIDIA RTX 5060 Ti",
+  "batch": 8192,
+  "steps": 2,
+  "workers": [
+    "host"
+  ],
+  "prefetch": true,
+  "checkpoint": "artifacts/jobs/p3-pc-feature1-8192/state.sqlite",
+  "cache": "pinned model present; fresh example cache",
+  "boundary": "Windows Python process creation through saved checkpoint confirmation after Docker exit",
+  "usable_checkpoint_seconds": 1091.945430278778,
+  "first_commit_seconds": 633.974134683609,
+  "commit_interval_seconds": 454.45493507385254,
+  "peak_host_gpu_mib": 4606,
+  "gpu_samples": 1034,
+  "total_fetched_example_bytes": 20816754,
+  "historical": {
+    "solo_seconds": 1873.6227762999988,
+    "pair_prefetch_seconds": 1116.0593555999985,
+    "descriptive_fraction_recovered": 1.0318308997799006
+  },
+  "update_metrics": [
+    {
+      "step": 0,
+      "valid_targets": 1040384,
+      "commit_elapsed_seconds": 633.974134683609,
+      "data_transfer_seconds": 247.97722185933526,
+      "data_ready_wait_seconds": 119.02351125399582,
+      "actual_compute_seconds": 469.15365363300225,
+      "data_transfer_bytes": 20816754,
+      "prefetch_overlap_seconds": 4.609559731994523
+    },
+    {
+      "step": 1,
+      "valid_targets": 1040384,
+      "commit_elapsed_seconds": 1088.4290697574615,
+      "data_transfer_seconds": 0.0,
+      "data_ready_wait_seconds": 0.015366828003607225,
+      "actual_compute_seconds": 452.7598275900018,
+      "data_transfer_bytes": 0,
+      "prefetch_overlap_seconds": 0
+    }
+  ]
+}

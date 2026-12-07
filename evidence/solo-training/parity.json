@@ -1,0 +1,322 @@
+[
+  {
+    "reference": "vm8192-solo",
+    "candidate": "pc-feature1-8192",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      }
+    }
+  },
+  {
+    "reference": "f1vm-1-a",
+    "candidate": "f1vm-1-b",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      }
+    }
+  },
+  {
+    "reference": "f1vm-1-a",
+    "candidate": "f1vm-1-c",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  },
+  {
+    "reference": "f1vm-1-a",
+    "candidate": "f1vm-1-d",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  },
+  {
+    "reference": "f1vm-2-a",
+    "candidate": "f1vm-2-b",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      }
+    }
+  },
+  {
+    "reference": "f1vm-2-a",
+    "candidate": "f1vm-2-c",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  },
+  {
+    "reference": "f1vm-2-a",
+    "candidate": "f1vm-2-d",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  },
+  {
+    "reference": "f1vm-3-a",
+    "candidate": "f1vm-3-b",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0
+      }
+    }
+  },
+  {
+    "reference": "f1vm-3-a",
+    "candidate": "f1vm-3-c",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  },
+  {
+    "reference": "f1vm-3-a",
+    "candidate": "f1vm-3-d",
+    "exit": 0,
+    "pass": true,
+    "tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "checks": {
+      "first_gradient": {
+        "pass": true,
+        "max_abs": 1.4901161193847656e-08,
+        "max_relative_l2": 4.198978234313226e-07
+      },
+      "first_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4468605513684452e-07,
+        "max_relative_l2": 2.419012091445725e-05
+      },
+      "final_adapter": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 1.3199190879251517e-05
+      },
+      "final_adapter_delta": {
+        "pass": true,
+        "max_abs": 1.4471515896730125e-07,
+        "max_relative_l2": 4.569651980000838e-05
+      }
+    }
+  }
+]

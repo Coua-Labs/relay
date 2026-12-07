@@ -1,0 +1,19 @@
+{
+  "intended_single_vm_resources": {"vcpu": 8, "ram_mib": 14336},
+  "result": "no scored resource-matched comparison",
+  "attempts": [
+    {
+      "job_prefix": "f1resd",
+      "arguments": "--batch 512 --orders d",
+      "error": "SSH banner exchange connection refused before guest staging",
+      "recovery": "Wait for a successful guest SSH command before staging and opening reverse tunnels."
+    },
+    {
+      "job_prefix": "f1resrd",
+      "arguments": "--batch 512 --orders d",
+      "error": "An unrelated GPU worker started in VM A during the diagnostic.",
+      "recovery": "Stop only the diagnostic containers. Exclude this attempt from performance results."
+    }
+  ],
+  "vm_resource_configuration_changed": false
+}

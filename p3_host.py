@@ -177,8 +177,12 @@ def bundle():
 
 
 if __name__=='__main__':
+    import train_on_pc
+
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest='command',required=True)
+    solo=sub.add_parser('train',help='Train on this PC with one local GPU worker')
+    train_on_pc.add_arguments(solo)
     c=sub.add_parser('create');c.add_argument('--name',required=True);c.add_argument('--port',type=int,default=8765);c.add_argument('--steps',type=int,default=6);c.add_argument('--local-test',action='store_true')
     c.add_argument('--policy',choices=['equal','adaptive'],default='equal');c.add_argument('--global-batch',type=int,choices=[8,32,64],default=8);c.add_argument('--prefetch',choices=['off','on'],default='off');c.add_argument('--workers',default='host,guest')
     for cmd in ('resume','status','stop','invite'):
@@ -187,7 +191,8 @@ if __name__=='__main__':
     x=sub.add_parser('preload');x.add_argument('--output',type=Path,default=ARTIFACTS/'adaptive-final-preload')
     sub.add_parser('bundle')
     a=p.parse_args()
-    if a.command=='create':create(a.name,a.port,a.steps,a.local_test,a.policy,a.global_batch,a.prefetch,a.workers)
+    if a.command=='train':train_on_pc.run(a,solo)
+    elif a.command=='create':create(a.name,a.port,a.steps,a.local_test,a.policy,a.global_batch,a.prefetch,a.workers)
     elif a.command=='resume':start(a.name)
     elif a.command=='status':print(json.dumps(request(a.name),indent=2))
     elif a.command=='stop':
