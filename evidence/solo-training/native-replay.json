@@ -1,0 +1,58 @@
+[
+  {
+    "job": "pc-feature1-cli",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 1016,
+        "split": {
+          "host": 8
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 1016,
+        "split": {
+          "host": 8
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.070583940490963,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  },
+  {
+    "job": "pc-feature1-8192",
+    "bitwise_checkpoint_replay": true,
+    "steps": [
+      {
+        "step": 0,
+        "version": 0,
+        "valid_targets": 1040384,
+        "split": {
+          "host": 8192
+        }
+      },
+      {
+        "step": 1,
+        "version": 1,
+        "valid_targets": 1040384,
+        "split": {
+          "host": 8192
+        }
+      }
+    ],
+    "held_out_initial": 3.073161001280537,
+    "held_out_final": 3.067777603630006,
+    "validation_targets": 8128,
+    "atol": 1e-05,
+    "rtol": 0.0001,
+    "scope": "receipt weighting and exact CPU updates; cross-GPU reference parity is separate"
+  }
+]

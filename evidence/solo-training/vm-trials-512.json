@@ -1,0 +1,1010 @@
+[
+  {
+    "job": "f1vm-1-a",
+    "mode": "a",
+    "prefetch": false,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 196.8361361999996,
+    "first_commit_seconds": 134.88260412216187,
+    "commit_elapsed_seconds": [
+      134.88260412216187,
+      185.56773829460144
+    ],
+    "peak_host_vram_mib": 4753,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.987194883,
+          "actual_compute_seconds": 47.57522524900003,
+          "data_transfer_bytes": 653556,
+          "data_transfer_seconds": 22.91137624600003,
+          "prefetch_overlap_seconds": 0
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.87433181099999,
+          "actual_compute_seconds": 26.908143461999998,
+          "data_transfer_bytes": 650448,
+          "data_transfer_seconds": 22.788925950000532,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-1-a",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 1
+  },
+  {
+    "job": "f1vm-1-b",
+    "mode": "b",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 126.54106059999685,
+    "first_commit_seconds": 91.89204287528992,
+    "commit_elapsed_seconds": [
+      91.89204287528992,
+      119.5367841720581
+    ],
+    "peak_host_vram_mib": 4745,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.85435503399998,
+          "actual_compute_seconds": 43.65567058100004,
+          "data_transfer_bytes": 1304004,
+          "data_transfer_seconds": 46.55502812500026,
+          "prefetch_overlap_seconds": 11.740142261000585
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 0.0009596759999794813,
+          "actual_compute_seconds": 26.750400386000024,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-1-b",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 1
+  },
+  {
+    "job": "f1vm-1-c",
+    "mode": "c",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 176.33143859999836,
+    "first_commit_seconds": 127.13931894302368,
+    "commit_elapsed_seconds": [
+      127.13931894302368,
+      154.45441961288452
+    ],
+    "peak_host_vram_mib": 7765,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 12.32674961400005,
+          "actual_compute_seconds": 72.38677836000011,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 28.39858557900243,
+          "prefetch_overlap_seconds": 16.107129148999547
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005196500000010928,
+          "actual_compute_seconds": 26.246725756000046,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 12.424521259999892,
+          "actual_compute_seconds": 29.441988750000064,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 24.30534808200025,
+          "prefetch_overlap_seconds": 11.953079807000222
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005592899999555812,
+          "actual_compute_seconds": 26.221558489000017,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-1-c",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 1
+  },
+  {
+    "job": "f1vm-1-d",
+    "mode": "d",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "guest"
+    },
+    "batch": 512,
+    "whole_job_seconds": 137.1951068999988,
+    "first_commit_seconds": 106.33529996871948,
+    "commit_elapsed_seconds": [
+      106.33529996871948,
+      133.67119884490967
+    ],
+    "peak_host_vram_mib": 7775,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.474666893000062,
+          "actual_compute_seconds": 33.89254112100002,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 22.94453481499943,
+          "prefetch_overlap_seconds": 11.51007654900036
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0007936300000892516,
+          "actual_compute_seconds": 26.286330600000042,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.532034930000009,
+          "actual_compute_seconds": 33.490526605000014,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 23.320748746999698,
+          "prefetch_overlap_seconds": 11.829289695000739
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0006593780000230254,
+          "actual_compute_seconds": 26.216354504999913,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-1-d",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 1
+  },
+  {
+    "job": "f1vm-2-b",
+    "mode": "b",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 102.8814252000011,
+    "first_commit_seconds": 71.99284791946411,
+    "commit_elapsed_seconds": [
+      71.99284791946411,
+      99.84162783622742
+    ],
+    "peak_host_vram_mib": 4764,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.87460932600004,
+          "actual_compute_seconds": 41.989811144999976,
+          "data_transfer_bytes": 1304004,
+          "data_transfer_seconds": 46.63794023899959,
+          "prefetch_overlap_seconds": 11.557089635000352
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 0.0009771390000423708,
+          "actual_compute_seconds": 26.95364723499995,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-2-b",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 2
+  },
+  {
+    "job": "f1vm-2-d",
+    "mode": "d",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "guest"
+    },
+    "batch": 512,
+    "whole_job_seconds": 91.80056449999756,
+    "first_commit_seconds": 61.322248458862305,
+    "commit_elapsed_seconds": [
+      61.322248458862305,
+      88.5325653553009
+    ],
+    "peak_host_vram_mib": 7772,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.564821642000197,
+          "actual_compute_seconds": 34.80589061800015,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 23.478440010000668,
+          "prefetch_overlap_seconds": 11.954790918998242
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.000543180000022403,
+          "actual_compute_seconds": 26.173367260000077,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.534691088000045,
+          "actual_compute_seconds": 34.42007509299992,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 23.286347920000026,
+          "prefetch_overlap_seconds": 11.791682838000042
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005422990000170103,
+          "actual_compute_seconds": 26.182961403000036,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-2-d",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 2
+  },
+  {
+    "job": "f1vm-2-a",
+    "mode": "a",
+    "prefetch": false,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 133.2675452000003,
+    "first_commit_seconds": 78.27396178245544,
+    "commit_elapsed_seconds": [
+      78.27396178245544,
+      129.38724303245544
+    ],
+    "peak_host_vram_mib": 4764,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.877800965999995,
+          "actual_compute_seconds": 41.020596980000164,
+          "data_transfer_bytes": 653556,
+          "data_transfer_seconds": 22.80271702699997,
+          "prefetch_overlap_seconds": 0
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 23.337518505000162,
+          "actual_compute_seconds": 26.85985656699995,
+          "data_transfer_bytes": 650448,
+          "data_transfer_seconds": 23.253821182998763,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-2-a",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 2
+  },
+  {
+    "job": "f1vm-2-c",
+    "mode": "c",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 144.18581519999861,
+    "first_commit_seconds": 94.12746453285217,
+    "commit_elapsed_seconds": [
+      94.12746453285217,
+      121.35503435134888
+    ],
+    "peak_host_vram_mib": 7772,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.871888509999962,
+          "actual_compute_seconds": 67.76634097800002,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 33.19563312899709,
+          "prefetch_overlap_seconds": 21.362877414997456
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005170889999135397,
+          "actual_compute_seconds": 26.104803287000095,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 21.783543710999993,
+          "actual_compute_seconds": 46.94345808100002,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 33.80123357599928,
+          "prefetch_overlap_seconds": 12.053459127000906
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005370090000269556,
+          "actual_compute_seconds": 26.122691543999963,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-2-c",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 2
+  },
+  {
+    "job": "f1vm-3-c",
+    "mode": "c",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 193.09609929999715,
+    "first_commit_seconds": 143.0999948978424,
+    "commit_elapsed_seconds": [
+      143.0999948978424,
+      170.37593150138855
+    ],
+    "peak_host_vram_mib": 7772,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 13.096866010999975,
+          "actual_compute_seconds": 62.67255620700007,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 29.034203949997618,
+          "prefetch_overlap_seconds": 15.973377015999631
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0006332579998797883,
+          "actual_compute_seconds": 26.225729398000112,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.57938153200007,
+          "actual_compute_seconds": 30.379408636000107,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 23.787853113000892,
+          "prefetch_overlap_seconds": 12.4276397190024
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005392489999849204,
+          "actual_compute_seconds": 26.15814999400004,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-3-c",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 3
+  },
+  {
+    "job": "f1vm-3-d",
+    "mode": "d",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host",
+      "guest": "guest"
+    },
+    "batch": 512,
+    "whole_job_seconds": 141.65566439999748,
+    "first_commit_seconds": 110.94765186309814,
+    "commit_elapsed_seconds": [
+      110.94765186309814,
+      138.12103009223938
+    ],
+    "peak_host_vram_mib": 7772,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.48148490199992,
+          "actual_compute_seconds": 34.718919755000115,
+          "data_transfer_bytes": 651560,
+          "data_transfer_seconds": 22.98555123900087,
+          "prefetch_overlap_seconds": 11.543915252003217
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005632390000300802,
+          "actual_compute_seconds": 26.14132015300015,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ],
+      "guest": [
+        {
+          "step": 0,
+          "count": 32512,
+          "data_ready_wait_seconds": 11.550432668999974,
+          "actual_compute_seconds": 34.38327041999992,
+          "data_transfer_bytes": 652444,
+          "data_transfer_seconds": 23.354402324001967,
+          "prefetch_overlap_seconds": 11.844957101000773
+        },
+        {
+          "step": 1,
+          "count": 32512,
+          "data_ready_wait_seconds": 0.0005237579998720321,
+          "actual_compute_seconds": 26.143058577000147,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-3-d",
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "guest": 256,
+            "host": 256
+          },
+          "targets": {
+            "guest": 32512,
+            "host": 32512
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "751667fa353da6c69b45c0289e4cf6f7cd8ee28133edaf41b221597cce40f899"
+        }
+      ]
+    },
+    "block": 3
+  },
+  {
+    "job": "f1vm-3-b",
+    "mode": "b",
+    "prefetch": true,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 102.91346189999967,
+    "first_commit_seconds": 71.87152338027954,
+    "commit_elapsed_seconds": [
+      71.87152338027954,
+      99.66001272201538
+    ],
+    "peak_host_vram_mib": 4764,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.932594711999855,
+          "actual_compute_seconds": 42.1620768759999,
+          "data_transfer_bytes": 1304004,
+          "data_transfer_seconds": 46.15029387800041,
+          "prefetch_overlap_seconds": 11.698617065001827
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 0.0009544480001295597,
+          "actual_compute_seconds": 26.87078631600002,
+          "data_transfer_bytes": 0,
+          "data_transfer_seconds": 0.0,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-3-b",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 3
+  },
+  {
+    "job": "f1vm-3-a",
+    "mode": "a",
+    "prefetch": false,
+    "physical_gpus": 1,
+    "roles": {
+      "host": "host"
+    },
+    "batch": 512,
+    "whole_job_seconds": 124.73362550000093,
+    "first_commit_seconds": 70.61989569664001,
+    "commit_elapsed_seconds": [
+      70.61989569664001,
+      121.19294285774231
+    ],
+    "peak_host_vram_mib": 4764,
+    "workers": {
+      "host": [
+        {
+          "step": 0,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.871712746999947,
+          "actual_compute_seconds": 40.79757885399977,
+          "data_transfer_bytes": 653556,
+          "data_transfer_seconds": 22.796435359998895,
+          "prefetch_overlap_seconds": 0
+        },
+        {
+          "step": 1,
+          "count": 65024,
+          "data_ready_wait_seconds": 22.909238943999753,
+          "actual_compute_seconds": 26.824992388999817,
+          "data_transfer_bytes": 650448,
+          "data_transfer_seconds": 22.82656267000175,
+          "prefetch_overlap_seconds": 0
+        }
+      ]
+    },
+    "receipt_audit": {
+      "pass": true,
+      "job": "p3-f1vm-3-a",
+      "workers": [
+        "host"
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "0dbdab1e75c220238f0adde73e8e4d8e3cdccfee5ee08634e6532a4f18001209",
+          "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+        },
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "targets": {
+            "host": 65024
+          },
+          "ordered_batch_sha256": "a4690ded8e6874307a3e5b553e9d60e1ed8fe60bf9564368bb73b392dae8af91",
+          "adapter_sha256": "d5346eca62e5f3871818ce3673a9b0bb2d4f7a69457993c0b98de5e43f63adb4"
+        }
+      ]
+    },
+    "block": 3
+  }
+]
