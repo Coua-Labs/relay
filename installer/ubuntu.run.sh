@@ -32,6 +32,14 @@ cat > "$shortcut" <<'EOF'
 set -eu
 base="${XDG_DATA_HOME:-$HOME/.local/share}/se315"
 IFS= read -r release < "$base/current"
+if [ "${1:-}" = --desktop ]; then
+    shift
+    status=0
+    python3 -E -s -u "$base/releases/$release/se315.py" "$@" || status=$?
+    printf '\nPress Enter to close. Reopen SE-315 from Applications. '
+    read -r answer || true
+    exit "$status"
+fi
 exec python3 -E -s -u "$base/releases/$release/se315.py" "$@"
 EOF
 chmod 700 "$shortcut"
@@ -44,7 +52,7 @@ cat > "$desktop/se315.desktop" <<EOF
 Type=Application
 Name=SE-315
 Comment=Set up or start SE-315 GPU training
-Exec="$bin/se315"
+Exec="$bin/se315" --desktop
 Terminal=true
 Categories=Education;Science;
 EOF

@@ -120,7 +120,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     name = f"se315-install-{job[:8]}-{role}-{attempt}"
     log = f"/cache/p3-worker-{job}-{role}-{attempt}.jsonl"
     environment = dict(os.environ, PILOT_TOKEN=invite["token"], PILOT_URL=worker_url or invite["url"],
-                       PILOT_ROLE=role, PILOT_LOG=log, PILOT_GPU="0")
+                       PILOT_ROLE=role, PILOT_LOG=log)
     flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=0", "--log-driver", "none",
              "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
     if network:
@@ -267,10 +267,11 @@ def host_setup(runtime, args, state, save, state_dir):
     if args.setup_only:
         return
     assets = args.host_assets or (Path(state["host_assets"]) if state.get("host_assets") else None)
-    if assets is None:
-        print("Select your prepared workspace or the private host artifact folder. It needs "
-              "adaptive-worker-final.tar.gz and qwen/ with the pinned model and source data.")
-        assets = path_prompt("Prepared workspace or host artifact folder")
+    if not args.host_assets and not args.noninteractive:
+        if assets is None:
+            print("Select your prepared workspace or the private host artifact folder. It needs "
+                  "adaptive-worker-final.tar.gz and qwen/ with the pinned model and source data.")
+        assets = path_prompt("Prepared workspace or host artifact folder", assets)
     if not assets:
         raise SetupError("Ask the project owner for the verified host artifact folder, then reopen and select it.")
     if (assets / "artifacts").is_dir():
@@ -280,6 +281,10 @@ def host_setup(runtime, args, state, save, state_dir):
     if not archive.is_file() or not (assets / "qwen/source.json").is_file():
         raise SetupError("That folder is missing the pinned worker export or qwen assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
+    try:
+        (assets / "jobs").mkdir(exist_ok=True)
+    except OSError:
+        raise SetupError("This host artifact folder is read-only. Copy it to a writable drive and select that copy.") from None
     save(host_assets=str(assets))
     host.ARTIFACTS, host.PRIVATE, host.EVIDENCE = assets, state_dir / "private", state_dir / "host-evidence"
     host.DOCKER = runtime.command

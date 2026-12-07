@@ -270,7 +270,7 @@ class Runtime:
         self.storage = storage_path(info)
         print(f"Docker {info['ServerVersion']} | storage {self.storage}")
         self.gpu_args = ["--gpus", "all"]
-        probe = ["nvidia-smi", "-L"]
+        probe = "nvidia-smi"
         if not WINDOWS and DXG.exists() and WSL_LIB.is_dir():
             self.gpu_args = ["--device", "/dev/dxg", "--mount",
                              "type=bind,source=/usr/lib/wsl,target=/usr/lib/wsl,readonly"]
@@ -279,7 +279,7 @@ class Runtime:
                 self.gpu_args += ["--mount", f"type=bind,source={APPSANDBOX_LIB},target={APPSANDBOX_LIB},readonly"]
                 libraries += f":{APPSANDBOX_LIB}"
             self.gpu_args += ["-e", f"LD_LIBRARY_PATH={libraries}"]
-            probe[0] = str(WSL_LIB / "nvidia-smi")
+            probe = str(WSL_LIB / "nvidia-smi")
         probe_image = image if self.loaded(image) else "ubuntu:26.04"
         if not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
@@ -287,7 +287,7 @@ class Runtime:
             require(*self.command, "pull", probe_image,
                     message="The GPU-check image could not be downloaded. Connect to Docker Hub and retry.")
         args = ("run", "--rm", "--network", "none", *self.gpu_args, probe_image, "sh", "-ec",
-                f"{probe[0]} -L; df -kP /")
+                f"{probe} -L; df -kP /")
         result = self.call(*args, timeout=90)
         if result.returncode and not WINDOWS and not DXG.exists():
             if output(self.call("ps", "-q")):
