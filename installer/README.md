@@ -52,7 +52,7 @@ SE315-Host/
 
 Copy the pinned files from the original `pilot/artifacts` folder. The installer reads the existing archive in place and stores new coordinator jobs under `jobs/` in the selected artifact folder. The `qwen/source/` raw download directory and prior jobs are unnecessary. Keep this host artifact folder private.
 
-Choose **Train on my GPU** for solo training with cached host assets. **Host a shared session** uses the saved route or defaults to private Tailscale Serve on Windows. For a prepared SSH tunnel, the lab route can be supplied in the application state before launch or entered under **Advanced**. Keep the host awake and the job running until it finishes.
+Choose **Train on this PC** for solo training with cached host assets. **Host a shared session** uses the saved route or defaults to private Tailscale Serve on Windows. For a prepared SSH tunnel, the lab route can be supplied in the application state before launch or entered under **Advanced**. Keep the host awake and the job running until it finishes.
 
 ## Disk and retries
 

@@ -21,4 +21,6 @@ On Windows, open the installer on an x64 PC with an NVIDIA GPU. The shipped GPU 
 3. Click **Join**. The app checks assets and connectivity from the pinned worker container before it redeems the link. It then saves enrollment locally and runs the GPU check. Leave the machine awake with Docker running.
 4. To leave, click **Stop lending**. Reopen SE-315 and use **Rejoin saved job** to continue the same unfinished job. If the connection drops as enrollment completes, use that same button. Retrying keeps the original guest slot.
 
+If the first download outlasts the unused link, ask the host to regenerate it. Verified downloads are reused. The expiry applies before enrollment. After enrollment, rejoining the unfinished job uses the saved credential.
+
 The code and saved enrollment belong in the app’s private state and your private conversation. The installer, screenshots and timing reports can be shared separately. Job plans, receipts and optimizer checkpoints continue to use the existing training protocol.
