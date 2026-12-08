@@ -1,0 +1,9 @@
+{
+  "installer_sha256": "e9cf1509dacbcec6a408db8d9a335910a0a18fcb9d548532aa10c23e85b408dd",
+  "installed_shortcut": true,
+  "step_count": 2,
+  "receipts": 2,
+  "prefetch": true,
+  "physical_gpus": 1,
+  "wall_seconds": 67.55
+}

@@ -1,0 +1,100 @@
+{
+  "wait_stop_seconds": 0.62,
+  "free_to_smoke_seconds": 8.23,
+  "training_stop_seconds": 3.67,
+  "one_link": true,
+  "stop_wait_no_start": true,
+  "same_job": true,
+  "physical_gpus": 1,
+  "checkpoint_replay": {
+    "replay": "bitwise identical adapters and AdamW state",
+    "steps": [
+      {
+        "step": 1,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 2,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 3,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 4,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      }
+    ]
+  },
+  "commits": [
+    {
+      "step": 1,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "inputs": {
+        "bytes": 5233,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      }
+    },
+    {
+      "step": 2,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "inputs": {
+        "bytes": 5193,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      }
+    },
+    {
+      "step": 3,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "inputs": {
+        "bytes": 5185,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      }
+    },
+    {
+      "step": 4,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "inputs": {
+        "bytes": 5147,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      }
+    }
+  ]
+}
