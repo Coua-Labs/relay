@@ -31,6 +31,26 @@
         <div class="panel-head"><h2 id="setup-title">Train on this PC</h2><span id="home-status" class="pill" hidden></span></div>
         <div class="facts" id="preset"></div>
         <p id="hardware" class="muted" hidden></p>
+        <details id="project-panel">
+          <summary>Open notebook or project</summary>
+          <div class="fields">
+            <label for="project-path">Notebook (.ipynb) or Python project folder</label>
+            <input id="project-path" type="text" placeholder="Enter the path on this PC">
+            <button class="quiet" type="button" id="project-scan">Scan for training calls</button>
+            <label for="project-mode">Notebook training mode</label>
+            <select id="project-mode">
+              <option value="">Choose once</option>
+              <option value="solo">Train on this PC</option>
+              <option value="shared">Host a shared session</option>
+            </select>
+            <button class="quiet" type="button" id="project-save">Save notebook configuration</button>
+            <label for="project-candidate">Candidate training calls</label>
+            <select id="project-candidate"></select>
+            <p id="project-note">Scanning reads source only. Runtime validation runs when you submit the trainer.</p>
+            <code id="project-example">job = gpu_pool.fit(trainer)</code>
+            <p class="muted">Import gpu_pool in your notebook first. fit() returns a job handle. job.wait() waits for completion.</p>
+          </div>
+        </details>
         <div class="fields" id="gpu-device-field" hidden>
           <label for="gpu_uuid">GPU to lend</label>
           <select id="gpu_uuid"></select>
@@ -82,6 +102,7 @@
           <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
           <p class="status-message" id="message" role="status"></p>
           <p class="muted" id="enrolled-note" hidden>Enrolled on this PC. You can stop and rejoin this job without a new link.</p>
+          <p class="muted" id="notebook-job" hidden></p>
           <div id="download" hidden><p id="download-file"></p><progress id="download-progress" aria-label="Asset download"></progress><p class="muted" id="download-text"></p></div>
           <div class="actions job-actions">
             <button id="copy" class="primary" type="button" hidden>Copy pairing link</button>

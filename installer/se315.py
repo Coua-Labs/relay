@@ -21,6 +21,7 @@ from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit,
 from runtime import GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
 from worker_release import stream_image
 import pair_client
+import project_job
 
 HOME = (Path(os.environ["LOCALAPPDATA"]) / "SE315" if WINDOWS else
         Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "se315")
@@ -435,7 +436,8 @@ def guest(runtime, args, state, save, state_dir):
             or manifest["image"].get("release_sha256") != SHARED["delta_sha256"]
             or archive["sha256"] != host.IMAGE["archive_sha256"] or archive["bytes"] != host.IMAGE["archive_bytes"]):
         raise SetupError("The shared runtime pin differs from this installer. Ask for the host's matching installer.")
-    emit(**training_settings(training, image == SHARED_IMAGE), job=manifest["job"])
+    emit(**training_settings(training, image == SHARED_IMAGE), job=manifest["job"],
+         dataset_fingerprint=manifest["source"].get("dataset_fingerprint"))
     if retained and retained.get("invite"):
         emit(enrolled=True)
     max_steps = manifest["training"]["max_steps"]
@@ -544,7 +546,8 @@ def host_source(args, state, save):
         assets = assets / "artifacts"
     assets = assets.resolve()
     archive = assets / Path(host.IMAGE["archive_path"].replace("\\", "/")).name
-    if not archive.is_file() or not (assets / "qwen/source.json").is_file():
+    marker = "qwen/model/config.json" if getattr(args, "project", None) else "qwen/source.json"
+    if not archive.is_file() or not (assets / marker).is_file():
         raise SetupError("That folder is missing the pinned worker export or qwen assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
     try:
@@ -581,6 +584,7 @@ def host_setup(runtime, args, state, save, state_dir):
     if args.setup_only:
         return
     assets, archive = host_source(args, state, save)
+    project = getattr(args, "project", None)
     host.ARTIFACTS, host.PRIVATE, host.EVIDENCE = assets, state_dir / "private", state_dir / "host-evidence"
     host.JOB_ROOT = getattr(args, "jobs", None)
     host.DOCKER = runtime.command
@@ -638,7 +642,7 @@ def host_setup(runtime, args, state, save, state_dir):
         check_cancel()
         save(**{job_key: name})
         existing = (host.job(name) / "host.json").is_file()
-        use_shared = bool(endpoint and SHARED)
+        use_shared = bool((endpoint or project) and SHARED)
         image = host.config(name)["image_id"] if existing else (SHARED_IMAGE if use_shared else IMAGE)
         if image not in (IMAGE, SHARED_IMAGE):
             raise SetupError("This retained job requires its matching SE-315 worker release.")
@@ -660,15 +664,19 @@ def host_setup(runtime, args, state, save, state_dir):
             if use_shared:
                 ensure_worker(runtime, SHARED_IMAGE, archive)
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
-                            workers="host,guest", policy=getattr(args, "policy", "adaptive"),
+                            workers="host,guest" if endpoint else "host",
+                            policy=getattr(args, "policy", "adaptive") if endpoint else "equal",
                             prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
-                            pairing_host=socket.gethostname()[:80] if getattr(args, "shared", False) else None)
+                            pairing_host=socket.gethostname()[:80] if getattr(args, "shared", False) else None,
+                            project=project)
             else:
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest" if endpoint else "host")
         config = host.config(name)
         manifest = json.loads((host.job(name) / "manifest.json").read_text())
-        emit(checkpoint=str(host.job(name) / "state.sqlite"), job=name, maximum=manifest["training"]["max_steps"],
+        emit(checkpoint=str(host.job(name) / "state.sqlite"), job=name, coordinator_job=manifest["job"],
+             dataset_fingerprint=manifest["source"].get("dataset_fingerprint"),
+             maximum=manifest["training"]["max_steps"],
              **training_settings(manifest["training"], manifest["image"]["id"] == SHARED_IMAGE))
         local_url = f"http://127.0.0.1:{config['port']}"
         secrets = json.loads((host.job(name) / "secrets.json").read_text())
@@ -715,10 +723,11 @@ def host_setup(runtime, args, state, save, state_dir):
                     emit("Share this host device with your guest in Tailscale if they do not already have access.")
             manifest_files(authority.json("/manifest"), invite)
             check_space(cache, GIB // 2, "host example cache volume")
-            worker(runtime, invite, authority, cache, state_dir,
-                   network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
-                   model_source=assets / "qwen",
-                   prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
+            if not project or authority.json("/status")["step"] < manifest["training"]["max_steps"]:
+                worker(runtime, invite, authority, cache, state_dir,
+                       network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
+                       model_source=assets / "qwen",
+                       prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
         finally:
             try:
                 final = authority.json("/status")
@@ -730,6 +739,15 @@ def host_setup(runtime, args, state, save, state_dir):
                 pass
             runtime.call("stop", config["container"])
             runtime.call("rm", config["container"])
+        if project:
+            check_cancel()
+            emit("Exporting the PEFT adapter and recording its evaluation.", stage="exporting")
+            runner = Path(project_job.__file__).resolve()
+            host.docker("run", "--rm", "--network", "none", *host.container_owner(), *host.job_mounts(),
+                        *host.project_mounts(project), "--mount", f"type=bind,source={runner},target=/app/project_job.py,readonly",
+                        config["image_id"], "python", "/app/project_job.py", "/large/jobs/" + host.job(name).name,
+                        "/submitted")
+            emit("Training and adapter export complete.", stage="complete", adapter_path=str(host.job(name) / "adapter"))
 
 
 def main():

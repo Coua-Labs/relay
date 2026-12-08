@@ -364,6 +364,14 @@ class Runtime:
         args = ("run", "--rm", "--network", "none", *self.gpu_args, probe_image, "sh", "-ec",
                 f"{probe} -L; df -kP /")
         result = self.call(*args, timeout=90)
+        if result.returncode and WINDOWS:
+            # Docker Desktop can report its engine before its GPU bridge settles.
+            for _ in range(2):
+                check_cancel()
+                time.sleep(2)
+                result = self.call(*args, timeout=90)
+                if not result.returncode:
+                    break
         if result.returncode and not WINDOWS and not DXG.exists():
             if output(self.call("ps", "-q")):
                 raise SetupError("GPU support needs NVIDIA Container Toolkit. Stop your running containers when safe, then reopen SE-315.")
@@ -371,7 +379,8 @@ class Runtime:
             linux_toolkit()
             result = self.call(*args, timeout=90)
         if result.returncode:
-            raise SetupError("Docker could not see the NVIDIA GPU. Update the driver and WSL on Windows, or check Ubuntu GPU passthrough, then retry.")
+            raise SetupError(f"Docker could not see the NVIDIA GPU (exit {result.returncode}). "
+                             "Check Docker Desktop, the NVIDIA driver and the GPU passthrough, then retry.")
         self.container_free = int(output(result).splitlines()[-1].split()[-3]) * 1024
         emit(f"GPU visible inside Docker. Engine filesystem has {self.container_free / GIB:.2f} GiB free.")
         save(pending=None)
@@ -395,7 +404,13 @@ class Runtime:
         self.verify_image(image)
 
     def verify_image(self, image):
-        inspection = self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image)
+        for attempt in range(5):
+            check_cancel()
+            inspection = self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image)
+            if not inspection.returncode:
+                break
+            if attempt < 4:
+                time.sleep(1)
         if inspection.returncode:
             raise SetupError("Docker could not inspect the pinned worker image. Wait for the local Linux engine "
                              "to start, then retry.")

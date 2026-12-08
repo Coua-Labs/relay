@@ -6,6 +6,7 @@ const stages = {
   checking: "Checking this PC", ready: "Ready to join", invite_ready: "Pairing preview",
   network_action: "Private network setup needed", enrolled: "Enrolled",
   gpu_wait: "Waiting for GPU",
+  exporting: "Exporting adapter",
   starting: "Starting job", downloading: "Checking and downloading assets",
   verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
   waiting: "Waiting for worker", disconnected: "Host unreachable", stopping: "Stopping",
@@ -101,6 +102,8 @@ function deliveryLabel(mode) {
 }
 
 function renderHome() {
+  visible("project-panel", role !== "guest");
+  if (!byId("project-mode").value && state.project_mode) byId("project-mode").value = state.project_mode;
   document.querySelectorAll(".role").forEach(card => {
     card.setAttribute("aria-pressed", card.dataset.role === role);
     card.disabled = state.busy;
@@ -172,6 +175,14 @@ function renderJob() {
     .filter(Boolean).join("  ·  "));
   byId("stage").dataset.kind = state.stage || "";
   text("stage", stages[state.stage] || "Opening job");
+  visible("notebook-job", Boolean(state.project_id || (jobRole === "guest" && state.dataset_fingerprint)));
+  if (state.project_id || state.dataset_fingerprint) {
+    text("notebook-job", [
+      (state.coordinator_job || (jobRole === "guest" && state.job)) && `Job ${state.coordinator_job || state.job}`,
+      state.dataset_fingerprint && `Submitted data ${state.dataset_fingerprint.slice(0, 12)}`,
+      state.adapter_path && `Adapter ${state.adapter_path}`
+    ].filter(Boolean).join(" · "));
+  }
   text("commit-label", "Committed updates");
   text("commits", state.step || 0);
   text("maximum", state.maximum ? `/ ${state.maximum}` : "");
@@ -288,7 +299,12 @@ function render() {
 
 async function poll() {
   try {
-    state = await api("status");
+    const next = await api("status");
+    if (next.project_id && next.project_id !== state.project_id) {
+      showingJob = true;
+      role = next.role;
+    }
+    state = next;
     if (!initialized) {
       initialized = true;
       role = state.settings?.role || state.role || "solo";
@@ -410,4 +426,33 @@ poll();
 byId("gpu_uuid").addEventListener("change", render);
 byId("gpu-now").addEventListener("click", async () => {
   try { await api("gpu-now", {}); } catch (error) { alertUser(error.message); }
+});
+
+const candidateList = byId("project-candidate");
+function updateCandidate() {
+  text("project-example", `job = gpu_pool.fit(${candidateList.value || "trainer"})`);
+}
+candidateList.addEventListener("change", updateCandidate);
+byId("project-save").addEventListener("click", async () => {
+  const mode = byId("project-mode").value;
+  if (!mode) return alertUser("Choose a notebook training mode.");
+  const previous = role;
+  role = mode;
+  const selected = settings();
+  role = previous;
+  try {
+    state = await api("project-profile", {mode, settings: selected});
+    text("project-note", "Saved. Run gpu_pool.fit() from your notebook or script.");
+  }
+  catch (error) { alertUser(error.message); }
+});
+byId("project-scan").addEventListener("click", async () => {
+  try {
+    const {candidates} = await api("project-scan", {path: byId("project-path").value.trim()});
+    candidateList.replaceChildren(...candidates.map(c =>
+      new Option(`${c.location}:${c.line} · ${c.excerpt}`, c.receiver)));
+    text("project-note", candidates.length ? "Select a candidate. Files are unchanged." :
+      "No static candidate found. Call fit() with the live Trainer your project constructs.");
+    updateCandidate();
+  } catch (error) { alertUser(error.message); }
 });

@@ -1,6 +1,7 @@
 """Build the two downloads from an explicit list of launcher and preset files."""
 
 import argparse
+import base64
 import gzip
 import hashlib
 from io import BytesIO
@@ -19,10 +20,29 @@ PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
     **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
-                                     "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py")},
+                                     "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
+                                     "project_job.py", "project_scan.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "evidence/manifest.json",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
+
+
+def build_client(folder):
+    info = "gpu_pool-0.1.0.dist-info"
+    output = folder / "gpu_pool-0.1.0-py3-none-any.whl"
+    files = {
+        "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
+        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.1.0\nRequires-Python: >=3.11\n",
+        info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+    }
+    records = []
+    with ZipFile(output, "w", ZIP_DEFLATED) as wheel:
+        for name, data in files.items():
+            wheel.writestr(name, data)
+            digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip("=")
+            records.append(f"{name},sha256={digest},{len(data)}")
+        wheel.writestr(info + "/RECORD", "\n".join([*records, info + "/RECORD,,", ""]))
+    return output
 
 
 def build_linux(output, files):
@@ -78,7 +98,7 @@ def main():
         files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json")}}
         linux = folder / "SE315-Ubuntu-x64.run"
         build_linux(linux, files)
-        artifacts = [linux]
+        artifacts = [linux, build_client(folder)]
         if not args.linux_only:
             windows = folder / "SE315-Setup.exe"
             build_windows(windows, args.python_zip, files)

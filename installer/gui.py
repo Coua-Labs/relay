@@ -19,6 +19,8 @@ from uuid import uuid4
 import webbrowser
 
 import se315
+import project_job
+import project_scan
 import train_on_pc
 from assets import GIB, SetupError, verified
 from events import Cancelled, capture, check_cancel, emit
@@ -84,6 +86,8 @@ class Controller:
         if previous.get("role") == "guest" and previous.get("busy"):
             previous.update(stage="stopped", message="SE-315 restarted. Choose Rejoin saved job to lend again.",
                             manual_gpu_start=False)
+        if previous.get("project_id") and not previous.get("adapter_path") and previous.get("stage") == "complete":
+            previous.update(stage="stopped", message="Resume the retained job to finish adapter export.")
         self.view = dict(previous, busy=False, invite_available=False)
 
     def state(self):
@@ -100,8 +104,11 @@ class Controller:
             state["can_resume"] = bool(not state.get("busy") and (
                 state.get("role") == "guest" and self.setup.get("guest_job") and state.get("stage") != "complete"
                 or self.resume and state.get("checkpoint") and state.get("stage") in ("stopped", "error")
-                and Path(state["checkpoint"]).is_file()))
+                and Path(state["checkpoint"]).is_file()
+                or self.resume.get("project") and self.resume.get("name") == state.get("project_id")
+                and state.get("stage") in ("stopped", "error")))
             state["has_guest_enrollment"] = bool(self.setup.get("guest_job"))
+            state["project_mode"] = self.setup.get("project_mode")
             return state
 
     def report(self, message=None, **fields):
@@ -144,7 +151,47 @@ class Controller:
             se315.save_json(self.directory / "preferences.json", self.preferences)
             return selected
 
-    def begin(self, data):
+    def project_status(self, name):
+        if not re.fullmatch(r"project-[0-9a-f]{24}", name):
+            raise SetupError("Invalid notebook job ID.")
+        submission = self.directory / "submissions" / name
+        registered = read(submission / "registered.json")
+        if registered is None:
+            raise SetupError("This installed app has no submission with that ID.")
+        checkpoint = Path(registered["checkpoint"])
+        adapter = checkpoint.parent / "adapter"
+        exported = read(adapter / "se315_result.json")
+        if exported:
+            return dict(exported, id=name, stage="complete", checkpoint=str(checkpoint), adapter_path=str(adapter))
+        current = self.state()
+        if current.get("project_id") != name:
+            saved = read(submission / "status.json", {})
+            current = saved or {"stage": "interrupted", "message": "This submission is retained. Open the app to recover it."}
+        stage = current.get("stage")
+        if stage == "complete":
+            stage = "exporting" if current.get("busy") else "interrupted"
+        return {"id": name, "job_id": current.get("coordinator_job"), "stage": stage,
+                "message": current.get("message"), "checkpoint": str(checkpoint),
+                "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"]}
+
+    def submit_project(self, data):
+        with self.guard:
+            mode = self.setup.get("project_mode")
+            if mode not in ("solo", "shared"):
+                raise SetupError("Choose a notebook training mode under Open notebook or project in SE-315.")
+            try:
+                name = project_job.stage(self.directory / "submissions", data)
+            except (ValueError, TypeError, KeyError) as error:
+                raise SetupError("The submitted dataset or recipe is invalid.") from error
+            project = self.directory / "submissions" / name
+            if (project / "registered.json").exists():
+                return {"id": name}
+            if self.view.get("busy"):
+                raise SetupError("Another job is active. Stop or finish it before submitting a new notebook job.")
+            self.begin({"role": mode, "action": "start"}, project=project)
+            return {"id": name}
+
+    def begin(self, data, project=None):
         with self.guard:
             if self.view["busy"]:
                 raise SetupError("SE-315 already has an active operation. Open its job screen.")
@@ -158,13 +205,20 @@ class Controller:
                 settings = self.preferences_for(role, data.get("settings", {}))
                 name = self.setup["guest_job"]
             elif action == "resume":
-                if self.resume.get("role") != role or not self.view.get("checkpoint"):
+                if self.resume.get("role") != role or not (self.view.get("checkpoint") or self.resume.get("project")):
                     raise SetupError("There is no retained checkpoint for this role.")
                 settings = self.resume["settings"]
                 name = self.resume["name"]
+                if self.resume.get("project"):
+                    project = Path(self.resume["project"])
             else:
                 settings = self.preferences_for(role, data.get("settings", {}))
                 name = "gui-" + uuid4().hex[:12]
+            if project:
+                spec = read(project / "recipe.json")
+                name = project.name
+                settings = dict(settings, batch=spec["batch"], steps=spec["steps"], prefetch="on",
+                                jobs=settings.get("jobs") or str(self.directory / "project-jobs"))
             invite = data.get("invite")
             if role == "guest" and action in ("start", "preview") and (not isinstance(invite, str) or not 1 <= len(invite) <= 13000):
                 raise SetupError("Paste the private SE-315 pairing link.")
@@ -210,8 +264,16 @@ class Controller:
             if previous_gpu:
                 self.view["gpu"] = previous_gpu
             self.view.update(retained)
+            if project:
+                checkpoint = self.path(settings["jobs"]) / ("p3-" + name) / "state.sqlite"
+                self.view.update(project_id=name, dataset_fingerprint=spec["dataset_fingerprint"])
+                if action != "resume":
+                    se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
+                                    "dataset_fingerprint": spec["dataset_fingerprint"]})
             if role in ("solo", "shared"):
                 self.resume = {"role": role, "name": name, "settings": settings}
+                if project:
+                    self.resume["project"] = str(project)
                 se315.save_json(self.directory / "retained-job.json", self.resume)
             args = SimpleNamespace(
                 host_assets=self.path(settings.get("host_assets")), cache=self.path(settings.get("cache")),
@@ -221,7 +283,8 @@ class Controller:
                 shared=role == "shared", share=share,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
-                policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending)
+                policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending,
+                project=project)
             threading.Thread(target=self.run, args=(role, args), daemon=True).start()
 
     @staticmethod
@@ -255,7 +318,9 @@ class Controller:
                     key = "guest_cache" if role == "guest" else "host_cache"
                     cache = args.cache or Path(self.setup.get(key, default))
                     emit(cache_free=free_volume(cache)[1])
-                    if role == "solo":
+                    if args.project:
+                        se315.host_setup(runtime, args, self.setup, save, self.directory)
+                    elif role == "solo":
                         self.solo(runtime, args, save)
                     elif role == "shared":
                         se315.host_setup(runtime, args, self.setup, save, self.directory)
@@ -280,6 +345,8 @@ class Controller:
                         self.view.update(stage="stopped", message="Stopped. Verified downloads and committed updates are retained.")
                     self.view["busy"] = False
                     se315.save_json(self.directory / "last-screen.json", self.view)
+                    if args.project:
+                        se315.save_json(args.project / "status.json", self.view)
 
     def solo(self, runtime, args, save):
         assets, archive = se315.host_source(args, self.setup, save)
@@ -348,6 +415,11 @@ def handler(controller, key):
                 return self.respond(200, (HERE / name).read_bytes(), mime)
             if self.allowed() and self.path == "/api/status":
                 return self.respond(200, controller.state())
+            if self.allowed() and self.path.startswith("/api/project/"):
+                try:
+                    return self.respond(200, controller.project_status(self.path.rsplit("/", 1)[-1]))
+                except SetupError as error:
+                    return self.respond(404, {"error": str(error)})
             self.respond(404, {"error": "Open SE-315 from its installed shortcut."})
 
         def do_POST(self):
@@ -355,12 +427,23 @@ def handler(controller, key):
                 return self.respond(403, {"error": "Open SE-315 from its installed shortcut."})
             try:
                 count = int(self.headers.get("Content-Length", "0"))
-                if not 0 < count <= 16384:
+                if not 0 < count <= (4 * 1024**2 if self.path == "/api/project-submit" else 16384):
                     raise ValueError
                 data = json.loads(self.rfile.read(count))
                 if not isinstance(data, dict):
                     raise ValueError
-                if self.path == "/api/start":
+                if self.path == "/api/project-scan":
+                    return self.respond(200, {"candidates": project_scan.scan(data["path"])})
+                elif self.path == "/api/project-profile":
+                    if data.get("mode") not in ("solo", "shared"):
+                        raise SetupError("Choose Train on this PC or Host a shared session.")
+                    with controller.guard:
+                        controller.preferences_for(data["mode"], data.get("settings", {}))
+                        controller.setup["project_mode"] = data["mode"]
+                        se315.save_json(controller.directory / "setup.json", controller.setup)
+                elif self.path == "/api/project-submit":
+                    return self.respond(200, controller.submit_project(data))
+                elif self.path == "/api/start":
                     controller.begin(data)
                 elif self.path == "/api/gpu-now":
                     with controller.guard:
@@ -422,7 +505,7 @@ def handler(controller, key):
                 self.respond(200, controller.state())
             except SetupError as error:
                 self.respond(409, {"error": str(error)})
-            except (TypeError, ValueError, OSError):
+            except (TypeError, ValueError, OSError, KeyError):
                 self.respond(400, {"error": "Check the selected setup fields and retry."})
 
     return Handler

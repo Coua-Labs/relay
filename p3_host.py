@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import time
 import urllib.request
+from uuid import uuid4
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
@@ -54,7 +55,8 @@ def docker(*args):
     result = subprocess.run([*DOCKER, *args], capture_output=True, text=True)
     if result.returncode:
         detail = result.stderr.strip().splitlines()
-        raise RuntimeError('Docker could not prepare or start the coordinator. ' + (detail[-1][:300] if detail else 'Start the local Docker engine and retry.'))
+        raise RuntimeError('Docker could not prepare or start the coordinator. ' +
+                           (detail[-1][:300] if detail else f'Command exited {result.returncode}. Retry with the local Docker engine running.'))
     return result.stdout
 
 
@@ -95,13 +97,18 @@ def invites(name, endpoint, local=False):
     print('Private host/guest invites written under private/p3; not printed or included in evidence.')
 
 
+def project_mounts(project):
+    return ['--mount', f'type=bind,source={project},target=/submitted,readonly',
+            '--mount', f'type=bind,source={ARTIFACTS / "qwen/model"},target=/submitted/model,readonly']
+
+
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
-           pairing_host=None):
+           pairing_host=None, project=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
     release = shared_release() if delivery else None
-    if delivery and (not release or workers != 'host,guest'):
+    if delivery and (not release or workers != 'host,guest' and not project):
         raise ValueError('Shared input delivery requires the packaged two-worker runtime.')
     image_id = release['image_id'] if release else IMAGE['image_id']
     actual = json.loads(docker('image','inspect', image_id))[0]
@@ -109,24 +116,41 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     archive = Path(IMAGE['archive_path'])
     assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
     for item in BASELINE['files']:
+        if project and not item['path'].startswith('model/'):
+            continue
         path = ARTIFACTS/'qwen'/item['path']
         assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
-    relative = '/large/jobs/'+target.name
-    command = ['run', '--rm', *container_owner(), *job_mounts(), image_id,
-        'python','session.py','create','--root',relative,'--artifacts','/large/qwen',
+    staged = target.with_name(target.name + '-prepare-' + uuid4().hex[:8]) if project else target
+    relative = '/large/jobs/'+staged.name
+    extras = [*project_mounts(project), '--mount',
+              f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly'] if project else []
+    offline = ['--network', 'none'] if project else []
+    command = ['run', '--rm', *offline, *container_owner(), *job_mounts(), *extras, image_id,
+        'python','session.py','create','--root',relative,'--artifacts','/submitted' if project else '/large/qwen',
         '--archive','/large/'+archive.name,'--image-id',image_id,'--workload','qwen','--steps',str(steps),
         '--policy',policy,'--global-batch',str(batch),'--prefetch',prefetch,'--workers',workers]
     if release:
         command.extend(['--input-delivery', delivery])
         if policy == 'adaptive':
             command.append('--robust-scheduler')
+    if project:
+        command.extend(['--submitted', '/submitted/recipe.json'])
     started = time.perf_counter()
-    output = docker(*command)
+    try:
+        output = docker(*command)
+        if project:
+            staged.rename(target)
+    finally:
+        if project and staged.is_dir() and staged.resolve().parent == target.parent.resolve():
+            shutil.rmtree(staged)
     new = json.loads((target/'manifest.json').read_text())
     assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
-    assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
     signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
-    assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
+    if project:
+        assert signature(new['files']) == signature(f for f in BASELINE['files'] if f['path'].startswith('model/'))
+    else:
+        assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
+        assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
     if release:
         new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
                             release_sha256=release['delta_sha256'])
@@ -141,18 +165,22 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
         new['host_pairing_module_sha256']=sha(target/'pairing.py')
         write(target/'pairing-host.json', {'host': pairing_host})
+    elif project:
+        shutil.copyfile(ROOT/'session.py', target/'coordinator.py')
+        new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
     write(target/'manifest.json',new)
     write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
-        'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256']})
+        'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256'],
+        **({'project': str(project)} if project else {})})
     write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
         'seconds':time.perf_counter()-started,'result':json.loads(output.splitlines()[-1]),
         'image_id':actual['Id'],'archive_sha256':IMAGE['archive_sha256'],
-        'training':new['training'],'files_equal_pilot':True,'source_equal_pilot':True,
+        'training':new['training'],'files_equal_pilot':not project,'source_equal_pilot':not project,
         'coordinator_module_sha256':new['host_coordinator_module_sha256']})
     start(name)
     if local:
         invites(name,'http://127.0.0.1:'+str(port),True)
-    print('Created fresh job with original preset; no GPU worker was started.')
+    print('Created bounded job; no GPU worker was started.')
 
 
 def start(name):
@@ -170,6 +198,12 @@ def start(name):
                 raise ValueError('pairing coordinator files differ from the pinned job')
             mount = ['--mount', f'type=bind,source={coordinator},target=/app/session.py,readonly',
                      '--mount', f'type=bind,source={pairing},target=/app/pairing.py,readonly']
+        elif c.get('project'):
+            coordinator = job(name)/'coordinator.py'
+            module_hash = sha(coordinator)
+            mount = ['--mount', f'type=bind,source={coordinator},target=/app/session.py,readonly']
+        if c.get('project'):
+            mount.extend(project_mounts(Path(c['project'])))
     elif c['image_id'] == IMAGE['image_id']:
         module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
         module_hash=sha(module)

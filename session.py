@@ -161,7 +161,8 @@ class Authority:
             f.write(json.dumps(details) + '\n')
 
 
-def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None, options=None):
+def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None, options=None,
+           submitted=None):
     root, artifacts = Path(root), Path(artifacts)
     root.mkdir(parents=True, exist_ok=False)
     # Local-only location record avoids symlink privileges and large source copies.
@@ -193,7 +194,7 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         if not path.is_file() or '.cache' in path.parts or 'source' in path.parts:
             continue
         rel = path.relative_to(artifacts).as_posix()
-        if rel.startswith('model/') or rel.startswith('data/') or rel == 'source.json':
+        if rel.startswith('model/') or (not submitted and (rel.startswith('data/') or rel == 'source.json')):
             kind = 'dataset' if rel.startswith('data/') else 'model' if rel.startswith('model/') else 'metadata'
             if kind == 'model' and any(x in path.name for x in ('tokenizer', 'vocab', 'merges')):
                 kind = 'tokenizer'
@@ -210,6 +211,23 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
     write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*config.get('workers',['host','guest'])])})
     model = train.build(config, str(artifacts / 'model'))
     adapter = train.snapshot(model)
+    if submitted:
+        frozen = hashlib.sha256()
+        for name, parameter in sorted(model.named_parameters()):
+            if not parameter.requires_grad:
+                tensor = parameter.detach().cpu().contiguous()
+                frozen.update(canonical([name, list(tensor.shape), str(tensor.dtype)]))
+                frozen.update(memoryview(tensor.numpy()).cast('B'))
+        if frozen.hexdigest() != submitted['frozen_sha256']:
+            raise ValueError('Frozen trainer weights differ from the pinned Qwen model revision.')
+        initial = (artifacts / 'initial.safetensors').read_bytes()
+        adapter = train.unpack(initial)
+        expected = train.params(model)
+        if adapter.keys() != expected.keys() or any(v.shape != expected[k].shape or
+                v.dtype != expected[k].dtype or not torch.isfinite(v).all() for k, v in adapter.items()):
+            raise ValueError('Submitted trainable parameter names, shapes, or dtypes differ from the pinned LoRA recipe.')
+        manifest['submission'] = dict(submitted, initial_adapter_sha256=sha(initial))
+        write(root / 'manifest.json', manifest)
     parameters = [torch.nn.Parameter(v) for v in adapter.values()]
     opt = train.optimizer(parameters, config)
     state = {'step': 0, 'version': 0, 'cursor': 0, 'adapter': adapter, 'optimizer': opt.state_dict()}
@@ -523,6 +541,7 @@ if __name__ == '__main__':
     c.add_argument('--data-latency',type=float,default=0)
     c.add_argument('--input-delivery', choices=['bundle','individual'])
     c.add_argument('--robust-scheduler', action='store_true')
+    c.add_argument('--submitted', type=Path)
     for name in ('serve', 'resume', 'status'):
         x = sub.add_parser(name)
         x.add_argument('--root', required=True)
@@ -537,7 +556,10 @@ if __name__ == '__main__':
             bundled = a.input_delivery == 'bundle'
             options.update(input_bundle=bundled, allow_input_bundle=bundled, bundle_subset=bundled,
                            robust_scheduler=a.robust_scheduler, release_smoke=True)
-        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options)
+        submitted = json.loads(a.submitted.read_bytes()) if a.submitted else None
+        if submitted:
+            options.update(lr=submitted['learning_rate'], batch_policy='submitted sequential full batches')
+        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options,submitted)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))
     else:

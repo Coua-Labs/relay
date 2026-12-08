@@ -1,0 +1,52 @@
+# Train from a notebook or Python project
+
+Install SE-315 on the host. Open **Open notebook or project**, enter the notebook or project path and scan for candidate calls. Select a candidate to see the replacement. If your code uses a factory, pass the Trainer returned by the factory. Select the prepared asset folder and **Train on this PC** or **Host a shared session**, then save the notebook configuration. A shared session uses the private route already configured for SE-315.
+
+Install the wheel in the environment that constructs your Trainer. The verified recipe uses Python 3.11, PyTorch, Transformers 5.2.0, PEFT 0.18.1 and Accelerate 1.12.0. The Python environment can construct the Trainer on CPU. CUDA training runs through the installed SE-315 app.
+
+In a Jupyter kernel:
+
+~~~python
+%pip install "/path/to/gpu_pool-0.1.0-py3-none-any.whl"
+~~~
+
+In a Python environment:
+
+~~~shell
+python -m pip install "/path/to/gpu_pool-0.1.0-py3-none-any.whl"
+~~~
+
+Replace the candidate training call with:
+
+~~~python
+import gpu_pool
+job = gpu_pool.fit(trainer)
+result = job.wait()
+print(result["source"]["dataset_fingerprint"], result["receipts"], result["adapter_path"])
+~~~
+
+`fit()` returns a job handle. `wait()` waits for training and adapter export. For a shared job, copy the pairing link from the dashboard. The guest still selects **Lend my GPU** and **Lend when free**.
+
+Use `job.dashboard`, `job.status`, `job.checkpoint` and `job.adapter_path` to inspect the job. Save `job.id` to reconnect with `gpu_pool.reconnect(saved_id)`. Repeating an identical submission returns the same handle. Use the GUI to resume a stopped job. Treat the dashboard link as local access information.
+
+## Supported recipe
+
+| Setting | Supported value |
+| --- | --- |
+| Model | Qwen2.5-0.5B at `060db6499f32faf8b98477b0a26969ef7d8b9987`. The coordinator verifies frozen weights and trainable tensor names, shapes and dtypes. |
+| Trainer | Stock Transformers 5.2.0 Trainer, default causal loss and default data collator. Custom loss, optimizer and callbacks are rejected. |
+| Adapter | One active trainable PEFT LoRA adapter called `default`. Rank 4, alpha 8, dropout 0, q_proj and v_proj, zero trained biases. |
+| Dataset | First `max_steps * gradient_accumulation_steps` rows of a sequential map-style dataset. Supply token IDs and causal labels with optional all-ones attention masks. Length 2–128, unpadded. Labels match tokens or use `-100`. Each row must have a valid shifted target. |
+| Batch and updates | Microbatch 1, accumulation 8, 32 or 64, and 1–6 explicit optimizer updates. Each update uses its contiguous full batch. |
+| Optimizer | PyTorch AdamW, betas 0.9 and 0.999, epsilon 1e-8, zero weight decay. Constant submitted LR and zero warmup. Disable gradient clipping. |
+| Precision | Unquantized FP32, eager attention, one Trainer process and disabled gradient checkpointing. |
+| Result | PEFT adapter, durable checkpoint, dataset fingerprint, receipts by role and an FP32 CPU loss on the first submitted example. |
+
+Scanning leaves project files untouched. Shared workers receive only authorized token rows and model tensors through the existing private protocol. Adaptive allocation changes which worker handles examples within each committed batch and retains the original batch membership and valid-target weighting.
+
+Open [the example notebook](examples/train.ipynb) or run [train.py](examples/train.py). Keep [load_adapter.py](examples/load_adapter.py) beside them. In a fresh kernel, substitute the saved path below:
+
+~~~python
+from load_adapter import load_and_check
+model, loss = load_and_check("/path/to/exported/adapter")
+~~~
