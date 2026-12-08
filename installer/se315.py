@@ -17,8 +17,8 @@ from uuid import uuid4
 
 import p3_host as host
 from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtain, origin, parse_invite, verified
-from events import Cancelled, cancelled, check_cancel, emit, graphical
-from runtime import WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
+from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit, graphical
+from runtime import GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
 from worker_release import stream_image
 import pair_client
 
@@ -160,8 +160,42 @@ def training_settings(training, release):
             "workload": training.get("workload", "qwen")}
 
 
+class GpuContention(Exception):
+    pass
+
+
+def await_gpu(runtime, lending, announce, authority, maximum, *, memory_only=False):
+    window = IdleWindow(GPU_MIN_MIB + lending.reserve, lending.idle_seconds)
+    previous = None
+    heartbeat = float("-inf")
+    while True:
+        check_cancel()
+        sample = next((gpu for gpu in gpu_samples() if gpu["uuid"] == runtime.gpu["uuid"]), {})
+        now = time.monotonic()
+        reason, manual = window.observe(sample, now, lending.manual.is_set(), memory_only)
+        if reason is None:
+            check_cancel()
+            emit(manual_gpu_start=False)
+            return
+        emit(reason, stage="gpu_wait", cuda=False, gpu=dict(runtime.gpu, **{
+            key: sample.get(key) for key in ("free_mib", "utilization")}), manual_gpu_start=manual)
+        if reason != previous or now >= heartbeat:
+            try:
+                announce("preflight")
+                status = authority.json("/status")
+                job_update(status, maximum)
+                if status["step"] >= maximum:
+                    raise SetupError("The shared job completed while you were waiting.")
+            except RouteError:
+                emit("Host unreachable. Check the private route or stop lending.", stage="disconnected",
+                     manual_gpu_start=False)
+                window.since = None
+            previous, heartbeat = reason, now + 4
+        interruptible_wait(2)
+
+
 def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=None,
-           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps):
+           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps, lending=None):
     initial = authority.json("/status")
     if initial["step"] >= max_steps:
         raise SetupError("This job already completed. Ask the host for a fresh invite.")
@@ -172,7 +206,8 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     log = f"/cache/p3-worker-{job}-{role}-{attempt}.jsonl"
     environment = dict(os.environ, PILOT_TOKEN=invite["token"], PILOT_URL=worker_url or invite["url"],
                        PILOT_ROLE=role, PILOT_LOG=log)
-    flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=0", "--log-driver", "none",
+    flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=" + (runtime.gpu["uuid"] if lending else "0"),
+             "--env", "SE315_DEVICE=" + (runtime.gpu["uuid"] if lending else ""), "--log-driver", "none",
              "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
     if model_source:
         for file in ("model", "source.json"):
@@ -192,12 +227,21 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             if key in environment:
                 flags += ["--env", key]
     code = (
-        "import json,os,sys,worker\n"
+        "import json,os,re,sys,torch,worker\n"
+        "verified_uuid=None\n"
         "try:\n"
+        " expected=os.environ['SE315_DEVICE'].lower().removeprefix('gpu-')\n"
+        " if expected:\n"
+        "  if torch.cuda.device_count()!=1: sys.exit(76)\n"
+        "  actual=str(getattr(torch.cuda.get_device_properties(0),'uuid','')).lower().removeprefix('gpu-')\n"
+        "  if re.fullmatch(r'[0-9a-f-]{36}',actual):\n"
+        "   if actual!=expected: sys.exit(76)\n"
+        "   verified_uuid='GPU-'+actual\n"
         " result=worker.run(os.environ['PILOT_URL'],'/cache',os.environ['PILOT_ROLE'],"
         "os.environ['PILOT_TOKEN'],'cuda',os.environ['PILOT_LOG'],smoke_only=sys.argv[1]=='smoke')\n"
-        " if sys.argv[1]=='smoke': print(json.dumps(result),flush=True)\n"
+        " if sys.argv[1]=='smoke': print(json.dumps(dict(result,verified_uuid=verified_uuid)),flush=True)\n"
         "except Exception as error:\n"
+        " if isinstance(error,torch.cuda.OutOfMemoryError) or 'cuda error: out of memory' in str(error).lower(): sys.exit(75)\n"
         " print('SE-315 worker failure: '+type(error).__name__,flush=True); sys.exit(1)\n"
     )
     base = [*runtime.command, "run", "--rm", "--name", name, *flags, image, "python", "-c", code]
@@ -218,6 +262,8 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
 
     try:
         check_cancel()
+        if lending:
+            await_gpu(runtime, lending, announce, authority, max_steps)
         emit("Running the pinned CUDA forward/backward smoke test.", stage="verifying")
         announce("verifying")
         smoke = subprocess.Popen([*base, "smoke"], env=environment, stdout=subprocess.PIPE,
@@ -243,16 +289,22 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                 runtime.call("stop", "--time", "2", name)
                 smoke.terminate()
                 smoke.communicate()
+        if smoke.returncode == 75 and lending:
+            raise GpuContention
+        if smoke.returncode == 76:
+            raise SetupError("Docker could not isolate the selected GPU. Check GPU passthrough and try again.")
         if smoke.returncode:
             raise SetupError("CUDA smoke failed. Check free VRAM, the driver and the container's HTTPS route. Retry this invite.")
         result = json.loads(stdout.splitlines()[-1])
         if result.get("pass") is not True or not result.get("gpu"):
             raise SetupError("The worker did not confirm CUDA. Check NVIDIA GPU access and retry.")
-        record.update(cuda_smoke=True, smoke_seconds=round(time.monotonic() - start, 2))
+        record.update(verified_gpu_uuid=result.get("verified_uuid"), cuda_smoke=True, smoke_seconds=round(time.monotonic() - start, 2))
         emit("GPU ready. CUDA smoke passed.", stage="gpu_ready", cuda=True)
         announce("Ready")
         if prepare_only:
             return
+        if lending:
+            await_gpu(runtime, lending, announce, authority, max_steps, memory_only=True)
         with subprocess.Popen([*base, "train"], env=environment, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL) as process:
             try:
@@ -270,6 +322,10 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                             record.setdefault("first_commit_seconds", round(time.monotonic() - start, 2))
                             record["committed_step"] = latest
                         if process.poll() is not None:
+                            if latest < max_steps and process.returncode == 75 and lending:
+                                raise GpuContention
+                            if latest < max_steps and process.returncode == 76:
+                                raise SetupError("The selected GPU could not be verified inside the worker.")
                             if latest < max_steps:
                                 raise SetupError("Worker stopped before the job finished. Check the GPU and host, then retry the same invite.")
                             try:
@@ -287,6 +343,12 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                 if process.poll() is None:
                     runtime.call("stop", "--time", "2", name)
                     process.terminate()
+    except GpuContention:
+        try:
+            announce("preflight")
+        except SetupError:
+            pass
+        raise
     except Cancelled:
         try:
             announce("left")
@@ -386,7 +448,7 @@ def guest(runtime, args, state, save, state_dir):
         remaining = sum(item["bytes"] for item in files if not (cache / item["path"]).is_file())
         if cold and not (cache / archive["path"]).is_file():
             remaining += archive["bytes"]
-        emit("Review the workload and click Join.", stage="invite_ready", maximum=max_steps,
+        emit("Review the workload and click Lend when free.", stage="invite_ready", maximum=max_steps,
              step=status["step"], expected_download=remaining, static_asset_bytes=size)
         return
     emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
@@ -427,9 +489,23 @@ def guest(runtime, args, state, save, state_dir):
             save_json(folder / ("guest-" + invite["job"] + ".json"),
                       {"invite": invite, "ca": str(ca) if ca else None})
             save(guest_job=invite["job"])
-        worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only, max_steps=max_steps,
-               telemetry={"assets": records, "image_reused": image_reused,
-                          "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
+        lending = getattr(args, "lending", None)
+        if lending and GPU_MIN_MIB + lending.reserve > runtime.gpu["total_mib"]:
+            raise SetupError("The memory reserve exceeds the selected GPU’s capacity. Reduce it in Advanced settings.")
+        backoff = 2
+        while True:
+            try:
+                worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only,
+                       max_steps=max_steps, lending=lending,
+                       telemetry={"assets": records, "image_reused": image_reused,
+                                  "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
+                break
+            except GpuContention:
+                emit(f"CUDA ran out of memory. Waiting {backoff} seconds before rechecking the selected GPU.",
+                     stage="gpu_wait", cuda=False, manual_gpu_start=False)
+                interruptible_wait(backoff)
+                backoff = min(30, backoff * 2)
+
 
 
 def tailscale_host(save, port):

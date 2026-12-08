@@ -5,6 +5,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import sqlite3
@@ -21,12 +22,12 @@ import se315
 import train_on_pc
 from assets import GIB, SetupError, verified
 from events import Cancelled, capture, check_cancel, emit
-from runtime import WINDOWS, Runtime, check_space, free_volume
+from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume
 
 HERE = Path(__file__).resolve().parent
 ROLES = ("solo", "shared", "guest")
 SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
-            "policy", "delivery", "prefetch")
+            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle")
 
 
 def read(path, default=None):
@@ -54,6 +55,7 @@ class Controller:
         self.directory = directory
         self.guard = threading.RLock()
         self.stop = threading.Event()
+        self.manual_gpu = threading.Event()
         self.invite_path = None
         self.pairing_manager = None
         self.setup = read(directory / "setup.json", {})
@@ -79,6 +81,9 @@ class Controller:
                 previous.update(stage="complete", message="Training complete. Your checkpoint is saved.")
             elif previous.get("stage") not in ("complete", "stopped", "error"):
                 previous.update(stage="stopped", message="The app service restarted. Resume from the retained checkpoint.")
+        if previous.get("role") == "guest" and previous.get("busy"):
+            previous.update(stage="stopped", message="SE-315 restarted. Choose Rejoin saved job to lend again.",
+                            manual_gpu_start=False)
         self.view = dict(previous, busy=False, invite_available=False)
 
     def state(self):
@@ -116,10 +121,12 @@ class Controller:
                 self.view["assets_checked"] = self.view.get("assets_checked", 0) + fields["asset_size"]
                 self.view["asset"] = ""
                 self.view["asset_received"] = 0
+            prior_stage = self.view.get("stage")
             self.view.update(fields)
             if message:
                 self.view["message"] = message
-            if fields.get("checkpoint"):
+            if fields.get("checkpoint") or (self.view.get("role") == "guest" and
+                    self.setup.get("guest_job") and self.view.get("stage") != prior_stage):
                 se315.save_json(self.directory / "last-screen.json", self.view)
 
     def preferences_for(self, role, options):
@@ -176,6 +183,21 @@ class Controller:
                                           (("policy", "adaptive"), ("delivery", "bundle"), ("prefetch", "on")))
             if policy not in ("adaptive", "equal") or delivery not in ("bundle", "individual") or prefetch not in ("on", "off"):
                 raise SetupError("Select a supported policy, input delivery mode and prefetch setting.")
+            gpu_uuid = settings.get("gpu_uuid") or None
+            lending = None
+            if role == "guest":
+                if gpu_uuid and not re.fullmatch(r"GPU-[0-9a-fA-F-]{36}", str(gpu_uuid)):
+                    raise SetupError("Select a valid NVIDIA GPU.")
+                try:
+                    reserve = int(settings.get("gpu_reserve") or 0)
+                    idle = int(settings.get("gpu_idle") or 6)
+                except ValueError:
+                    raise SetupError("Enter numeric GPU reserve and idle interval settings.") from None
+                if not 0 <= reserve <= 65536 or not 4 <= idle <= 120:
+                    raise SetupError("Choose a reserve of 0–65536 MiB and an idle interval of 4–120 seconds.")
+                if action in ("start", "resume"):
+                    lending = SimpleNamespace(reserve=reserve, idle_seconds=idle, manual=self.manual_gpu)
+            self.manual_gpu.clear()
             self.stop.clear()
             self.invite_path = None
             self.pairing_manager = None
@@ -199,7 +221,7 @@ class Controller:
                 shared=role == "shared", share=share,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
-                policy=policy, delivery=delivery, prefetch=prefetch)
+                policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending)
             threading.Thread(target=self.run, args=(role, args), daemon=True).start()
 
     @staticmethod
@@ -222,7 +244,12 @@ class Controller:
         with capture(self.report, self.stop):
             try:
                 with se315.app_lock(self.directory / "setup.lock"):
-                    runtime = Runtime(se315.IMAGE, save)
+                    if role == "guest":
+                        runtime = Runtime(se315.IMAGE, save, lender=True, uuid=args.gpu_uuid)
+                        if args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
+                            raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
+                    else:
+                        runtime = Runtime(se315.IMAGE, save)
                     check_cancel()
                     default = se315.HOME / ("cache" if role == "guest" else "host-cache")
                     key = "guest_cache" if role == "guest" else "host_cache"
@@ -335,6 +362,12 @@ def handler(controller, key):
                     raise ValueError
                 if self.path == "/api/start":
                     controller.begin(data)
+                elif self.path == "/api/gpu-now":
+                    with controller.guard:
+                        if (controller.view.get("stage") != "gpu_wait" or
+                                not controller.view.get("manual_gpu_start") or controller.stop.is_set()):
+                            raise SetupError("A manual GPU start is unavailable right now.")
+                        controller.manual_gpu.set()
                 elif self.path == "/api/stop":
                     controller.stop_job()
                 elif self.path == "/api/role":

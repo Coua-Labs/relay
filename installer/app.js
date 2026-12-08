@@ -5,13 +5,14 @@ const titles = {solo: "Train on this PC", shared: "Host a shared session", guest
 const stages = {
   checking: "Checking this PC", ready: "Ready to join", invite_ready: "Pairing preview",
   network_action: "Private network setup needed", enrolled: "Enrolled",
+  gpu_wait: "Waiting for GPU",
   starting: "Starting job", downloading: "Checking and downloading assets",
   verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
   waiting: "Waiting for worker", disconnected: "Host unreachable", stopping: "Stopping",
   stopped: "Stopped", error: "Needs attention", complete: "Completed"
 };
 const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs",
-  "policy", "delivery", "prefetch"];
+  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle"];
 let role = "solo";
 let state = {};
 let initialized = false;
@@ -62,20 +63,23 @@ function copyNotice() {
 
 function settings() {
   const fields = configKeys.filter(field => {
+    if (field.startsWith("gpu_")) return role === "guest";
     if (field === "host_assets") return role !== "guest";
     if (["endpoint", "port", "policy", "delivery", "prefetch"].includes(field)) return role === "shared";
     if (field === "steps" || field === "batch" || field === "jobs") return role !== "guest";
     if (field === "ca" || field === "preload") return role === "guest";
     return true;
   });
-  return Object.fromEntries(fields.map(field => [field, byId(field).value.trim()]));
+  return Object.fromEntries(fields.map(field => [field, byId(field).value.trim() ||
+    (field === "gpu_uuid" ? state.settings?.guest?.gpu_uuid || "" : "")]));
 }
 
 function applySettings() {
   const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871",
-    policy: "adaptive", delivery: "bundle", prefetch: "on"};
+    policy: "adaptive", delivery: "bundle", prefetch: "on", gpu_reserve: "0", gpu_idle: "6"};
   const saved = state.settings?.[role] || {};
-  for (const field of configKeys) byId(field).value = saved[field] ?? defaults[field] ?? "";
+  for (const field of configKeys) if (field !== "gpu_uuid") byId(field).value = saved[field] ?? defaults[field] ?? "";
+  byId("gpu_uuid").value = saved.gpu_uuid || "";
   if (role !== "solo" && byId("batch").value === "512") byId("batch").value = "8";
   byId("cache").placeholder = role === "guest" ? (state.guest_cache || "") : (state.host_cache || "");
 }
@@ -130,7 +134,19 @@ function renderHome() {
   text("home-status", guestStage || "");
   byId("home-status").dataset.kind = state.stage || "";
   const gpu = guestStatus && state.gpu;
-  visible("hardware", Boolean(gpu));
+  const devices = role === "guest" ? state.gpus || [] : [];
+  const select = byId("gpu_uuid");
+  const selected = select.value || state.settings?.guest?.gpu_uuid;
+  const before = Array.from(select.options, option => option.value).join(",");
+  if (before !== devices.map(device => device.uuid).join(",")) {
+    select.replaceChildren(...devices.map(device => new Option(`GPU ${device.index} · ${device.name}`, device.uuid)));
+    if (devices.some(device => device.uuid === selected)) select.value = selected;
+  }
+  visible("gpu-device-field", devices.length > 1);
+  visible("gpu-reserve-field", role === "guest");
+  visible("gpu-idle-field", role === "guest");
+  const displayGpu = devices.find(device => device.uuid === select.value) || gpu;
+  visible("hardware", Boolean(displayGpu));
   if (gpu) text("hardware", `${gpu.name} · ${gpu.free_mib.toLocaleString()} MiB VRAM free · ${bytes(state.cache_free)} cache space · ${bytes(state.docker?.free)} Docker space`);
   visible("guest-help", Boolean(guestStatus && state.message));
   if (guestStatus) text("guest-help", state.message || "");
@@ -141,7 +157,7 @@ function renderHome() {
   visible("device-share", guestStatus && state.stage === "network_action" && state.device_share_available);
   visible("rejoin", role === "guest" && state.has_guest_enrollment && !state.busy && state.stage !== "complete");
   const confirmed = role === "guest" && previewed && byId("invite").value.trim() === previewed && state.stage === "invite_ready";
-  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Join" : "Preview pairing");
+  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Lend when free" : "Preview pairing");
   byId("start").disabled = state.busy || submitting || (role === "guest" && !byId("invite").value.trim());
   byId("check").disabled = state.busy || submitting;
 }
@@ -183,7 +199,7 @@ function renderJob() {
     const detail = document.createElement("small");
     const condition = state.stage === "complete" ? "Finished" : terminal ? "Stopped"
       : pending.includes(workerRole) ? "Receipt received" : connected(client)
-        ? ({verifying:"Checking CUDA", Ready:"GPU ready"}[client.phase] || "Connected")
+        ? ({preflight:"Connected, waiting for GPU", verifying:"Checking CUDA", Ready:"GPU ready", running:"Training"}[client.phase] || "Connected")
         : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
     const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? "guest" : "host") && state.gpu?.name);
     detail.textContent = [condition, gpuName].filter(Boolean).join(" · ");
@@ -217,6 +233,8 @@ function renderJob() {
   let message = state.message || "";
   if (state.stage === "waiting") {
     if (jobRole === "guest") message = "Your receipt was accepted. Waiting for the host or the other receipt.";
+    else if (connected(clients.guest) && clients.guest.phase === "preflight")
+      message = "Guest connected, waiting for GPU. This update needs the guest receipt.";
     else message = connected(clients.guest) ? "Host receipt accepted. Waiting for the guest receipt."
       : "Waiting for the guest to connect or rejoin. They can use the same invite.";
   }
@@ -239,6 +257,7 @@ function renderJob() {
   visible("checkpoint", Boolean(state.checkpoint));
   text("checkpoint-path", state.checkpoint || "");
   byId("open-checkpoint").disabled = !state.step && !["stopped", "complete"].includes(state.stage);
+  visible("gpu-now", jobRole === "guest" && state.stage === "gpu_wait" && state.manual_gpu_start);
   visible("stop", state.busy);
   byId("stop").disabled = state.stage === "stopping";
   text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
@@ -387,3 +406,8 @@ byId("revoke").addEventListener("click", async () => {
   } catch (error) { alertUser(error.message); }
 });
 poll();
+
+byId("gpu_uuid").addEventListener("change", render);
+byId("gpu-now").addEventListener("click", async () => {
+  try { await api("gpu-now", {}); } catch (error) { alertUser(error.message); }
+});

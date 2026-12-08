@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+import time
 
 
 class Cancelled(Exception):
@@ -42,4 +43,12 @@ def cancelled():
 
 def check_cancel():
     if cancelled():
+        raise Cancelled
+
+
+def interruptible_wait(seconds):
+    stop = _stop.get()
+    if stop is None:
+        time.sleep(seconds)
+    elif stop.wait(seconds):
         raise Cancelled

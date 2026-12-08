@@ -61,12 +61,35 @@ def elevate(executable, arguments):
     return result.returncode
 
 
-def gpu_info(save):
+GPU_MIN_MIB = 3072
+IDLE_UTILIZATION = 15
+
+
+def gpu_samples():
     executable = shutil.which("nvidia-smi") or str(WSL_LIB / "nvidia-smi")
-    query = ("--query-gpu=name,memory.total,memory.free,driver_version,compute_cap,uuid",
-             "--format=csv,noheader,nounits")
-    info = output(run(executable, *query))
+    fields = "index,name,memory.total,memory.free,driver_version,compute_cap,uuid,utilization.gpu"
+    def query(fields):
+        return output(run(executable, "--query-gpu=" + fields, "--format=csv,noheader,nounits", timeout=5))
+    info = query(fields)
     if not info:
+        info = "\n".join(line + ", N/A" for line in query(fields.rsplit(",", 1)[0]).splitlines())
+    devices = []
+    for line in info.splitlines():
+        columns = [part.strip() for part in line.split(",")]
+        if len(columns) != 8:
+            continue
+        index, name, total, free, driver, capability, uuid, utilization = columns
+        if not index.isdecimal() or not re.fullmatch(r"GPU-[0-9a-fA-F-]{36}", uuid):
+            continue
+        number = lambda value: int(value) if value.isdecimal() else None
+        devices.append(dict(index=int(index), name=name, total_mib=number(total), free_mib=number(free),
+                            driver=driver, capability=capability, uuid=uuid, utilization=number(utilization)))
+    return devices
+
+
+def gpu_info(save, uuid=None, lender=False):
+    devices = gpu_samples()
+    if not devices:
         if WINDOWS:
             nvidia = output(powershell("(Get-CimInstance Win32_VideoController).PNPDeviceID"))
             if "VEN_10DE" in nvidia.upper():
@@ -83,20 +106,54 @@ def gpu_info(save):
                     message="Ubuntu could not install the recommended NVIDIA driver. Resolve apt or Secure Boot and retry.")
             raise SetupError("Restart Ubuntu to activate the driver. If Secure Boot asks, enroll the driver key. Then reopen SE-315.")
         raise SetupError("No usable NVIDIA GPU found. Use a supported NVIDIA PC or enable GPU sharing in the VM.")
-    name, total, free, driver, capability, uuid = map(str.strip, info.splitlines()[0].split(","))
-    emit(f"GPU 0: {name} | {free} MiB free of {total} MiB | driver {driver}")
-    if tuple(map(int, capability.split("."))) < (7, 5):
-        raise SetupError("GPU 0 needs NVIDIA compute capability 7.5 or newer for this pinned worker.")
-    minimum = (572, 61) if WINDOWS or DXG.exists() else (570, 26)
-    if tuple(map(int, driver.split("."))) < minimum:
+    gpu = next((device for device in devices if device["uuid"] == uuid), None) if uuid else devices[0]
+    emit(gpus=devices)
+    if gpu is None:
+        raise SetupError("The selected GPU is unavailable. Reconnect it or select a different GPU.")
+    def version(value):
+        return tuple(map(int, value.split("."))) if re.fullmatch(r"\d+(?:\.\d+)+", value) else ()
+    if version(gpu["capability"]) < (7, 5):
+        raise SetupError(f'{gpu["name"]} requires NVIDIA compute capability 7.5 or newer.')
+    if version(gpu["driver"]) < ((572, 61) if WINDOWS or DXG.exists() else (570, 26)):
         if WINDOWS:
             webbrowser.open(NVIDIA_DRIVERS)
         raise SetupError("Update the NVIDIA driver on the GPU owner OS, restart, then reopen SE-315.")
-    if int(total) < 3072:
-        raise SetupError("GPU 0 needs at least 3 GiB of VRAM. Use a PC with a larger supported GPU.")
-    if int(free) < 3072:
-        raise SetupError("Free at least 3 GiB of VRAM on GPU 0 by closing other GPU tasks, then retry.")
-    return {"name": name, "driver": driver, "free_mib": int(free), "total_mib": int(total), "uuid": uuid}
+    if gpu["total_mib"] is None or gpu["total_mib"] < GPU_MIN_MIB:
+        raise SetupError("SE-315 needs a supported GPU with at least 3 GiB of measurable VRAM.")
+    if not lender and (gpu["free_mib"] is None or gpu["free_mib"] < GPU_MIN_MIB):
+        raise SetupError("Free at least 3 GiB of VRAM on the selected GPU, then retry.")
+    return gpu
+
+
+class IdleWindow:
+    def __init__(self, required, seconds):
+        self.required = required
+        self.seconds = seconds
+        self.since = None
+
+    def observe(self, sample, now, manual=False, memory_only=False):
+        free = sample.get("free_mib")
+        utilization = sample.get("utilization")
+        manual_available = False
+        if free is None:
+            reason = "Waiting for GPU memory telemetry. Free VRAM is unknown."
+        elif free < self.required:
+            reason = f"Waiting for free GPU memory. {free / 1024:.1f} GiB available, {self.required / 1024:.1f} GiB required."
+        elif memory_only or (manual and utilization is None):
+            return None, False
+        elif utilization is None:
+            reason = "GPU activity is unknown. You can explicitly start if this GPU is free."
+            manual_available = True
+        elif utilization > IDLE_UTILIZATION:
+            reason = f"Waiting for GPU activity to fall. GPU utilization is {utilization}%."
+        else:
+            if self.since is None:
+                self.since = now
+            if now - self.since >= self.seconds:
+                return None, False
+            return "Checking that the GPU stays quiet before starting.", False
+        self.since = None
+        return reason, manual_available
 
 
 def docker_info(command):
@@ -263,14 +320,14 @@ def storage_path(info):
 
 
 class Runtime:
-    def __init__(self, image, save):
+    def __init__(self, image, save, *, lender=False, uuid=None):
         arch = platform.machine().lower()
         distro = platform.freedesktop_os_release() if not WINDOWS else {}
         if arch not in ("amd64", "x86_64") or (not WINDOWS and
                 (distro.get("ID"), distro.get("VERSION_ID")) != ("ubuntu", "26.04")):
             raise SetupError("This release supports Windows x64 and Ubuntu 26.04 x86-64.")
         emit(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
-        self.gpu = gpu_info(save)
+        self.gpu = gpu_info(save, uuid, lender)
         emit(gpu=self.gpu)
         if WINDOWS:
             self.command, info = start_windows_engine(save)
@@ -294,6 +351,10 @@ class Runtime:
                 libraries += f":{APPSANDBOX_LIB}"
             self.gpu_args += ["-e", f"LD_LIBRARY_PATH={libraries}"]
             probe = str(WSL_LIB / "nvidia-smi")
+        self.dxg = probe != "nvidia-smi"
+        self.probe = probe
+        if lender and not self.dxg:
+            self.gpu_args = ["--gpus", "device=" + self.gpu["uuid"]]
         probe_image = image if self.loaded(image) else "ubuntu:26.04"
         if not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
