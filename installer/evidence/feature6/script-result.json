@@ -1,0 +1,52 @@
+{
+  "source": {
+    "dataset": "submitted",
+    "dataset_fingerprint": "1c6a66581f64213f564bed6797f358b9ff578af93bd0c9c4d6478711a3fdf2ef",
+    "model": "Qwen/Qwen2.5-0.5B",
+    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "rows_used": 8
+  },
+  "submission": {
+    "batch": 8,
+    "dataset_fingerprint": "1c6a66581f64213f564bed6797f358b9ff578af93bd0c9c4d6478711a3fdf2ef",
+    "frozen_sha256": "c9b91497baf6f4f4f62b0b38a046bf43f5524321c4975be427ad0001485dba8f",
+    "initial_adapter_sha256": "d9c5d517d33fba324fc70a0e7195219d99050d70c41f6032474860ea4c18b647",
+    "learning_rate": 0.0002,
+    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "steps": 1
+  },
+  "recipe": {
+    "allow_input_bundle": true,
+    "batch_policy": "submitted sequential full batches",
+    "bundle_subset": true,
+    "data_latency_seconds": 0,
+    "global_batch": 8,
+    "input_bundle": true,
+    "lora_alpha": 8,
+    "lora_dropout": 0,
+    "lora_rank": 4,
+    "lr": 0.0002,
+    "max_steps": 1,
+    "microbatch": 1,
+    "optimizer": "adamw",
+    "policy": "equal",
+    "precision": "fp32",
+    "prefetch": true,
+    "release_smoke": true,
+    "robust_scheduler": false,
+    "seed": 315,
+    "stochastic_operations": false,
+    "tf32": false,
+    "weight_decay": 0,
+    "window": 128,
+    "workers": [
+      "host"
+    ],
+    "workload": "qwen"
+  },
+  "job_id": "f08cd0d263a57f34b30b3cf4",
+  "completed_updates": 1,
+  "receipts": {
+    "host": 1
+  }
+}

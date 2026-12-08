@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "location": "first.py",
+      "line": 4,
+      "receiver": "lesson",
+      "excerpt": "lesson.train()"
+    },
+    {
+      "location": "second.py",
+      "line": 3,
+      "receiver": "learner",
+      "excerpt": "learner.train()"
+    }
+  ]
+}
