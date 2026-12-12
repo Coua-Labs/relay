@@ -1,0 +1,21 @@
+{
+  "stopped_at": 2,
+  "receipts": [
+    [
+      0,
+      "host"
+    ],
+    [
+      1,
+      "host"
+    ],
+    [
+      2,
+      "host"
+    ]
+  ],
+  "resumed_seconds": 59.75,
+  "same_plan": true,
+  "job_count": 1,
+  "prefetch": true
+}

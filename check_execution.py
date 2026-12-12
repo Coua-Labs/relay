@@ -228,4 +228,3 @@ def run():
 
 if __name__ == "__main__":
     print(json.dumps(dict(benchmark=benchmark(), fixture=run(), transfer_regression=transfer_regression()), indent=2))
-
