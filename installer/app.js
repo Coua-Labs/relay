@@ -261,7 +261,8 @@ function renderJob() {
     count.className = "allocation";
     count.textContent = allocation === undefined ? "—" : `${allocation} examples last update`;
     const detail = document.createElement("small");
-    const condition = state.stage === "complete" ? "Finished" : terminal ? "Stopped"
+    const condition = state.stage === "standby" ? "Connected · On standby"
+      : state.stage === "complete" ? "Finished" : terminal ? "Stopped"
       : pending.includes(workerRole) ? "Receipt received" : connected(client)
         ? ({preflight:"Connected, waiting for GPU", verifying:"Checking CUDA", Ready:"GPU ready", running:"Training"}[client.phase] || "Connected")
         : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
@@ -279,13 +280,15 @@ function renderJob() {
       changed: "Adjusted the split using measured work", fixed: "Fixed equal split"}[decision?.decision] || decision?.reason || "");
     byId("history-list").replaceChildren(...history.map(entry => {
       const item = document.createElement("li");
-      item.textContent = `Step ${entry.step} · host ${entry.split.host} · guest ${entry.split.guest}`;
+      const amounts = Object.entries(entry.split).map(([device, examples]) => `${names[device] || device} ${examples}`);
+      item.textContent = [`Step ${entry.step}`, ...amounts].join(" · ");
       return item;
     }));
   }
-  const last = state.last_inputs?.guest;
-  const preview = state.prefetched?.guest;
-  visible("input-source", jobRole === "guest" && Boolean(state.delivery));
+  const lendingRole = state.lending_role || "guest";
+  const last = state.last_inputs?.[lendingRole];
+  const preview = state.prefetched?.[lendingRole];
+  visible("input-source", jobRole === "guest" && state.stage !== "standby" && Boolean(state.delivery));
   if (jobRole === "guest" && state.delivery) {
     const name = {bundle: "Verified bundle", individual: "Individual requests", cache: "Verified cache"}[last?.mode];
     text("input-method", name ? `Last committed update · ${name}` :
@@ -322,12 +325,12 @@ function renderJob() {
   text("checkpoint-path", state.checkpoint || "");
   byId("open-checkpoint").disabled = !state.step && !["stopped", "complete"].includes(state.stage);
   visible("gpu-now", jobRole === "guest" && state.stage === "gpu_wait" && state.manual_gpu_start);
-  visible("stop", state.busy);
+  visible("stop", state.busy && !terminal);
   byId("stop").disabled = state.stage === "stopping";
   text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
   const pairing = state.pairing_state;
   const canPair = ["shared", "auto"].includes(jobRole) && state.invite_available && !terminal && !state.execution?.plan;
-  visible("copy", canPair && !["enrolled", "full"].includes(pairing?.state) && !state.execution?.plan);
+  visible("copy", canPair && !["enrolled", "full"].includes(pairing?.state));
   visible("regenerate", canPair && ["active", "expired", "revoked"].includes(pairing?.state));
   visible("revoke", canPair && pairing?.state === "active");
   visible("device-share-job", jobRole === "guest" && state.stage === "network_action" && state.device_share_available);
@@ -338,15 +341,17 @@ function renderJob() {
   visible("resume", state.can_resume);
   visible("enrolled-note", jobRole === "guest" && state.enrolled);
   text("resume", jobRole === "guest" ? "Rejoin saved job" : "Resume job");
-  visible("background", state.busy);
+  visible("background", state.busy && !terminal);
 }
 
 function render() {
   visible("home", !showingJob);
   visible("job-screen", showingJob);
   visible("top-action", showingJob || (state.stage && !isCheck()));
-  text("top-action", showingJob ? (state.busy ? "Job is running" : "Back to setup") : "Open current job");
-  byId("top-action").disabled = showingJob && state.busy;
+  const active = state.busy && state.stage !== "complete";
+  const activity = state.stage === "planning" ? "Session is open" : state.stage === "standby" ? "On standby" : "Job is running";
+  text("top-action", showingJob ? (active ? activity : "Back to setup") : "Open current job");
+  byId("top-action").disabled = showingJob && active;
   if (showingJob) renderJob(); else renderHome();
 }
 
