@@ -351,6 +351,8 @@ class Controller:
     def run(self, role, args):
         def save(**updates):
             with self.guard:
+                if self.stop.is_set() and updates.get("lending_armed"):
+                    updates.update(lending_armed=False, lending_paused=False)
                 self.setup.update(updates)
                 se315.save_json(self.directory / "setup.json", self.setup)
 

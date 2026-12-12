@@ -15,6 +15,9 @@ from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Requ
 GIB = 1024 ** 3
 
 
+from project_job import SUPPORTED_BATCHES
+
+
 class SetupError(Exception):
     pass
 
@@ -115,7 +118,7 @@ def manifest_files(manifest, invite):
     if (manifest["job"] != invite["job"] or image["id"] != invite["image_id"]
             or image["platform"] != "linux/amd64" or manifest["schema"] < 2
             or training["precision"] != "fp32" or training["microbatch"] != 1
-            or training["global_batch"] not in (8, 32, 64)):
+            or training["global_batch"] not in SUPPORTED_BATCHES):
         raise SetupError("The host returned a different job, image, or training preset. Ask for a current invite.")
     archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])
     files = manifest["files"]
