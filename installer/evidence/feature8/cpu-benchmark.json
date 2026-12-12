@@ -1,0 +1,171 @@
+{
+  "clock": "Injected 7 s lease advance, excluded from CPU wall time",
+  "network": "In-process coordinator, no WAN data transfer",
+  "successful_runs": 10,
+  "runs": {
+    "uninterrupted": [
+      {
+        "cpu_elapsed_seconds": 0.09787141299966606,
+        "commits": 4,
+        "transition_seconds": null,
+        "median_handler_heartbeat_ms": 0.05734349906560965,
+        "breakdown": null
+      },
+      {
+        "cpu_elapsed_seconds": 0.09378501099854475,
+        "commits": 4,
+        "transition_seconds": null,
+        "median_handler_heartbeat_ms": 0.059048999901278876,
+        "breakdown": null
+      },
+      {
+        "cpu_elapsed_seconds": 0.09441457200227887,
+        "commits": 4,
+        "transition_seconds": null,
+        "median_handler_heartbeat_ms": 0.05768350092694163,
+        "breakdown": null
+      },
+      {
+        "cpu_elapsed_seconds": 0.09139078700172831,
+        "commits": 4,
+        "transition_seconds": null,
+        "median_handler_heartbeat_ms": 0.056029000916169025,
+        "breakdown": null
+      },
+      {
+        "cpu_elapsed_seconds": 0.09451652900315821,
+        "commits": 4,
+        "transition_seconds": null,
+        "median_handler_heartbeat_ms": 0.05702399903384503,
+        "breakdown": null
+      }
+    ],
+    "interrupted": [
+      {
+        "cpu_elapsed_seconds": 0.070244171001832,
+        "commits": 4,
+        "transition_seconds": 0.0029956129983474966,
+        "median_handler_heartbeat_ms": 0.055594000514247455,
+        "breakdown": {
+          "step": 1,
+          "generation": 1,
+          "prior": [
+            "host",
+            "guest",
+            "guest2"
+          ],
+          "active": [
+            "host"
+          ],
+          "replay": true,
+          "reason": "guest disconnected. Replaying the same update.",
+          "stamp": 1797076992.2466223,
+          "predicted_seconds": null,
+          "abandoned_receipts": 1,
+          "abandoned_compute_seconds": 0.0007235970006149728,
+          "abandoned_input_bytes": 0
+        }
+      },
+      {
+        "cpu_elapsed_seconds": 0.06774813899755827,
+        "commits": 4,
+        "transition_seconds": 0.0029739620003965683,
+        "median_handler_heartbeat_ms": 0.05721849993278738,
+        "breakdown": {
+          "step": 1,
+          "generation": 1,
+          "prior": [
+            "host",
+            "guest",
+            "guest2"
+          ],
+          "active": [
+            "host"
+          ],
+          "replay": true,
+          "reason": "guest disconnected. Replaying the same update.",
+          "stamp": 1797076992.3661735,
+          "predicted_seconds": null,
+          "abandoned_receipts": 1,
+          "abandoned_compute_seconds": 0.000733008000679547,
+          "abandoned_input_bytes": 0
+        }
+      },
+      {
+        "cpu_elapsed_seconds": 0.07007493200217141,
+        "commits": 4,
+        "transition_seconds": 0.0031899150017125066,
+        "median_handler_heartbeat_ms": 0.05610900007013697,
+        "breakdown": {
+          "step": 1,
+          "generation": 1,
+          "prior": [
+            "host",
+            "guest",
+            "guest2"
+          ],
+          "active": [
+            "host"
+          ],
+          "replay": true,
+          "reason": "guest disconnected. Replaying the same update.",
+          "stamp": 1797076992.481174,
+          "predicted_seconds": null,
+          "abandoned_receipts": 1,
+          "abandoned_compute_seconds": 0.0007298669988813344,
+          "abandoned_input_bytes": 0
+        }
+      },
+      {
+        "cpu_elapsed_seconds": 0.06958071999906679,
+        "commits": 4,
+        "transition_seconds": 0.0031171019982139114,
+        "median_handler_heartbeat_ms": 0.05764399975305423,
+        "breakdown": {
+          "step": 1,
+          "generation": 1,
+          "prior": [
+            "host",
+            "guest",
+            "guest2"
+          ],
+          "active": [
+            "host"
+          ],
+          "replay": true,
+          "reason": "guest disconnected. Replaying the same update.",
+          "stamp": 1797076992.598956,
+          "predicted_seconds": null,
+          "abandoned_receipts": 1,
+          "abandoned_compute_seconds": 0.0007317579984373879,
+          "abandoned_input_bytes": 0
+        }
+      },
+      {
+        "cpu_elapsed_seconds": 0.06713314199805609,
+        "commits": 4,
+        "transition_seconds": 0.003042411000933498,
+        "median_handler_heartbeat_ms": 0.05729400072596036,
+        "breakdown": {
+          "step": 1,
+          "generation": 1,
+          "prior": [
+            "host",
+            "guest",
+            "guest2"
+          ],
+          "active": [
+            "host"
+          ],
+          "replay": true,
+          "reason": "guest disconnected. Replaying the same update.",
+          "stamp": 1797076992.716608,
+          "predicted_seconds": null,
+          "abandoned_receipts": 1,
+          "abandoned_compute_seconds": 0.0007142960021155886,
+          "abandoned_input_bytes": 0
+        }
+      }
+    ]
+  }
+}
