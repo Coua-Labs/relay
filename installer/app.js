@@ -6,7 +6,7 @@ const stages = {
   checking: "Checking this PC", ready: "Ready to join", invite_ready: "Pairing preview",
   network_action: "Private network setup needed", enrolled: "Enrolled",
   gpu_wait: "Waiting for GPU", planning: "Choosing devices", execution_wait: "Waiting for host selection",
-  standby: "On standby",
+  standby: "On standby", paused: "Lending paused", recovering: "Redistributing unfinished work",
   exporting: "Exporting adapter",
   starting: "Starting job", downloading: "Checking and downloading assets",
   verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
@@ -14,7 +14,7 @@ const stages = {
   stopped: "Stopped", error: "Needs attention", complete: "Completed"
 };
 const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs",
-  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold"];
+  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu"];
 let role = "auto";
 const manualDevices = new Set();
 let planningJob;
@@ -67,9 +67,9 @@ function copyNotice() {
 
 function settings() {
   const fields = configKeys.filter(field => {
-    if (field.startsWith("gpu_")) return role === "guest";
+    if (field.startsWith("gpu_") || field === "yield_gpu") return role === "guest";
     if (field === "host_assets") return role !== "guest";
-    if (["endpoint", "port", "policy", "delivery", "prefetch", "threshold"].includes(field)) return hostingShared();
+    if (["endpoint", "port", "policy", "delivery", "prefetch", "threshold", "lease_seconds", "cooldown"].includes(field)) return hostingShared();
     if (field === "steps" || field === "batch" || field === "jobs") return role !== "guest";
     if (field === "ca") return role === "guest" || hostingShared();
     if (field === "preload") return role === "guest";
@@ -81,7 +81,7 @@ function settings() {
 
 function applySettings() {
   const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871",
-    policy: "adaptive", delivery: "bundle", prefetch: "on", gpu_reserve: "0", gpu_idle: "6"};
+    policy: "adaptive", delivery: "bundle", prefetch: "on", gpu_reserve: "0", gpu_idle: "6", yield_gpu: "off"};
   const saved = state.settings?.[role] || {};
   for (const field of configKeys) if (field !== "gpu_uuid") byId(field).value = saved[field] ?? defaults[field] ?? "";
   byId("gpu_uuid").value = saved.gpu_uuid || "";
@@ -126,6 +126,8 @@ function renderHome() {
   visible("jobs-field", role !== "guest");
   visible("solo-batch", true);
   visible("threshold-field", role === "auto");
+  visible("lease-field", hostingShared());
+  visible("cooldown-field", role === "auto");
   visible("ca-field", role === "guest" || hostingShared());
   visible("preload-field", role === "guest");
   visible("check", role === "guest");
@@ -154,6 +156,7 @@ function renderHome() {
   visible("gpu-device-field", devices.length > 1);
   visible("gpu-reserve-field", role === "guest");
   visible("gpu-idle-field", role === "guest");
+  visible("yield-field", role === "guest");
   const displayGpu = devices.find(device => device.uuid === select.value) || gpu;
   visible("hardware", Boolean(displayGpu));
   if (gpu) text("hardware", `${gpu.name} · ${gpu.free_mib.toLocaleString()} MiB VRAM free · ${bytes(state.cache_free)} cache space · ${bytes(state.docker?.free)} Docker space`);
@@ -181,12 +184,24 @@ function renderExecution() {
   }
   const plan = execution.plan;
   const planning = state.stage === "planning" && !plan;
+  const canManage = execution.elastic && plan && state.busy && state.stage !== "complete";
   const duration = seconds => seconds >= 60 ? `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s` : `${Math.round(seconds)}s`;
   text("execution-title", plan ? `Using ${plan.selected.length} of ${execution.devices.length} reported devices` : "Available devices");
-  const estimate = !plan ? "Start whenever you’re ready. Devices can only join the worker group before Start."
+  const estimate = !plan ? (execution.elastic ? "Start whenever you’re ready. Guests can join during training." : "Start whenever you’re ready.")
     : plan.seconds == null ? "Estimated completion unavailable. Compatible timing data is insufficient."
       : `Estimated completion ${duration(plan.seconds)} · range ${plan.range.map(duration).join("–")}${plan.saved_seconds > 0 ? ` · estimated savings ${duration(plan.saved_seconds)} (${(plan.improvement * 100).toFixed(0)}%)` : ""}`;
-  text("execution-estimate", estimate + (state.execution_elapsed == null ? "" : ` · measured elapsed ${duration(state.execution_elapsed)}`));
+  const metrics = [
+    state.stage !== "complete" && execution.estimated_remaining_seconds != null && `Estimated remaining ${duration(execution.estimated_remaining_seconds)}`,
+    execution.throughput != null && `${Math.round(execution.throughput)} targets/sec last update`,
+    state.execution_elapsed != null && `Measured elapsed ${duration(state.execution_elapsed)}`
+  ].filter(Boolean);
+  text("execution-estimate", [estimate, ...metrics].join(" · "));
+  visible("membership-history", Boolean(execution.events?.length));
+  byId("membership-events").replaceChildren(...(execution.events || []).map(event => {
+    const item = document.createElement("li");
+    item.textContent = `Update ${event.step + 1} · ${event.reason}`;
+    return item;
+  }));
   const label = r => r === "host" ? "This PC" : `Guest ${r.slice(5) || 1}`;
   byId("execution-devices").replaceChildren(...execution.devices.map(device => {
     const item = document.createElement("li");
@@ -200,11 +215,37 @@ function renderExecution() {
       checkbox.addEventListener("change", () => checkbox.checked ? manualDevices.add(device.role) : manualDevices.delete(device.role));
       caption.append(checkbox);
     }
-    const count = plan?.split[device.role];
+    const count = (execution.allocation?.split || plan?.split || {})[device.role];
     const stateLabel = plan ? count ? `Selected · ${(count * 100 / state.batch).toFixed(0)}% initial batch` : "Standby"
       : device.ready ? "Available" : "Waiting for GPU";
-    caption.append([`${label(device.role)}`, device.name, stateLabel].filter(Boolean).join(" · "));
+    const lifecycle = {disconnected: "Temporarily disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
+      stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
+    const description = lifecycle[device.lifecycle] || stateLabel;
+    caption.append([`${label(device.role)}`, device.name, description].filter(Boolean).join(" · "));
     item.append(caption);
+    if (canManage && device.role !== "host" && !["revoked", "stopped"].includes(device.lifecycle)) {
+      const addAction = (message, data, parent = item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "quiet";
+        button.textContent = message;
+        button.addEventListener("click", async () => {
+          if (data.action === "revoke" && !window.confirm("Revoke this device’s access to the job?")) return;
+          try { state = await api("execution-control", {...data, role: device.role}); render(); }
+          catch (error) { alertUser(error.message); }
+        });
+        parent.append(" ", button);
+      };
+      if (execution.mode === "manual") addAction(count ? "Remove from training" : "Allow to train", {action: "allow", allowed: !count});
+      {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Enrollment";
+        details.append(summary);
+        addAction("Revoke access", {action: "revoke"}, details);
+        item.append(details);
+      }
+    }
     return item;
   }));
   visible("execution-start", planning);
@@ -267,7 +308,8 @@ function renderJob() {
         ? ({preflight:"Connected, waiting for GPU", verifying:"Checking CUDA", Ready:"GPU ready", running:"Training"}[client.phase] || "Connected")
         : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
     const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host") && state.gpu?.name);
-    detail.textContent = [condition, gpuName].filter(Boolean).join(" · ");
+    const countDone = jobRole === "guest" ? state.guest_participation?.committed_receipts : state.execution?.contributions?.[workerRole];
+    detail.textContent = [condition, gpuName, countDone != null && `${countDone} committed contributions`].filter(Boolean).join(" · ");
     container.append(title, count, detail);
     return container;
   }));
@@ -305,7 +347,9 @@ function renderJob() {
     else message = connected(clients.guest) ? "Host receipt accepted. Waiting for the guest receipt."
       : "Waiting for the guest to connect or rejoin. They can use the same invite.";
   }
-  if (state.stage === "training") message = jobRole === "solo" ? "The local worker is processing the current update."
+  if (state.execution?.recovering) message = "A worker left. Redistributing the same unfinished update.";
+  if (state.execution?.elastic && state.execution.active?.length === 0 && state.stage !== "complete") message = "Waiting for an available GPU. Your progress is saved.";
+  if (state.stage === "training" && !state.execution?.recovering) message = jobRole === "solo" ? "The local worker is processing the current update."
     : "The worker is processing the current update.";
   if (state.stage === "gpu_ready") message = "CUDA smoke passed. Connecting the worker.";
   const injected = Object.entries(state.last_inputs || {}).filter(([, data]) => data.injected_seconds > 0);
@@ -324,12 +368,16 @@ function renderJob() {
   visible("checkpoint", Boolean(state.checkpoint));
   text("checkpoint-path", state.checkpoint || "");
   byId("open-checkpoint").disabled = !state.step && !["stopped", "complete"].includes(state.stage);
+  visible("auto-pause-note", Boolean(state.auto_pause_note));
+  text("auto-pause-note", state.auto_pause_note || "");
+  visible("pause-lending", Boolean(state.elastic_lending && state.busy && !terminal));
+  text("pause-lending", state.stage === "paused" ? "Resume lending" : "Pause lending");
   visible("gpu-now", jobRole === "guest" && state.stage === "gpu_wait" && state.manual_gpu_start);
   visible("stop", state.busy && !terminal);
   byId("stop").disabled = state.stage === "stopping";
   text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
   const pairing = state.pairing_state;
-  const canPair = ["shared", "auto"].includes(jobRole) && state.invite_available && !terminal && !state.execution?.plan;
+  const canPair = ["shared", "auto"].includes(jobRole) && state.invite_available && !terminal && (!state.execution?.plan || state.execution.elastic);
   visible("copy", canPair && !["enrolled", "full"].includes(pairing?.state));
   visible("regenerate", canPair && ["active", "expired", "revoked"].includes(pairing?.state));
   visible("revoke", canPair && pairing?.state === "active");
@@ -432,6 +480,10 @@ byId("invite").addEventListener("input", () => {
   pasteTimer = setTimeout(previewWhenReady, 300);
 });
 for (const field of ["batch", "policy", "delivery", "prefetch"]) byId(field).addEventListener("change", render);
+byId("pause-lending").addEventListener("click", async () => {
+  try { state = await api("lending-pause", {}); render(); }
+  catch (error) { alertUser(error.message); }
+});
 byId("execution-start").addEventListener("click", async () => {
   byId("execution-start").disabled = true;
   try { state = await api("execution-start", {manual: [...manualDevices]}); render(); }

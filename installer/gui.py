@@ -29,7 +29,7 @@ from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume
 HERE = Path(__file__).resolve().parent
 ROLES = ("auto", "solo", "shared", "guest")
 SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
-            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold")
+            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu")
 
 
 def read(path, default=None):
@@ -61,12 +61,22 @@ def saved_plan(checkpoint):
         return None
 
 
+def saved_participation(checkpoint):
+    try:
+        with closing(sqlite3.connect(checkpoint.as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
+            rows = db.execute("SELECT value FROM elastic_events ORDER BY id").fetchall()
+            return {"events": [json.loads(row[0]) for row in rows]}
+    except sqlite3.OperationalError:
+        return {}
+
+
 class Controller:
     def __init__(self, directory):
         self.directory = directory
         self.guard = threading.RLock()
         self.stop = threading.Event()
         self.manual_gpu = threading.Event()
+        self.pause_gpu = threading.Event()
         self.invite_path = None
         self.pairing_manager = None
         self.execution_manager = None
@@ -99,6 +109,8 @@ class Controller:
         if previous.get("project_id") and not previous.get("adapter_path") and previous.get("stage") == "complete":
             previous.update(stage="stopped", message="Resume the retained job to finish adapter export.")
         self.view = dict(previous, busy=False, invite_available=False)
+        if self.setup.get("lending_armed") and self.setup.get("guest_job") and previous.get("role") == "guest":
+            self.begin({"role": "guest", "action": "resume"})
 
     def state(self):
         with self.guard:
@@ -176,7 +188,7 @@ class Controller:
         exported = read(adapter / "se315_result.json")
         if exported:
             return dict(exported, id=name, stage="complete", checkpoint=str(checkpoint), adapter_path=str(adapter),
-                        execution_plan=saved_plan(checkpoint))
+                        execution_plan=saved_plan(checkpoint), participation=saved_participation(checkpoint))
         current = self.state()
         if current.get("project_id") != name:
             saved = read(submission / "status.json", {})
@@ -187,7 +199,10 @@ class Controller:
         return {"id": name, "job_id": current.get("coordinator_job"), "stage": stage,
                 "message": current.get("message"), "checkpoint": str(checkpoint),
                 "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"],
-                "execution_plan": current.get("execution", {}).get("plan")}
+                "execution_plan": current.get("execution", {}).get("plan"),
+                "participation": {key: current.get("execution", {}).get(key) for key in
+                                  ("active", "standby", "allocation", "events", "generation", "contributions", "recovering",
+                                   "estimated_remaining_seconds", "throughput")}}
 
     def submit_project(self, data):
         with self.guard:
@@ -265,13 +280,21 @@ class Controller:
                 if not 0 <= reserve <= 65536 or not 4 <= idle <= 120:
                     raise SetupError("Choose a reserve of 0–65536 MiB and an idle interval of 4–120 seconds.")
                 if action in ("start", "resume"):
-                    lending = SimpleNamespace(reserve=reserve, idle_seconds=idle, manual=self.manual_gpu)
+                    lending = SimpleNamespace(reserve=reserve, idle_seconds=idle, manual=self.manual_gpu, pause=self.pause_gpu, yield_gpu=settings.get("yield_gpu") == "on")
             try:
                 threshold = float(settings.get("threshold") or 10) / 100
             except ValueError:
                 raise SetupError("Enter a minimum estimated benefit from 0 to 50 percent.") from None
             if not 0 <= threshold <= .5:
                 raise SetupError("Enter a minimum estimated benefit from 0 to 50 percent.")
+            try:
+                elastic_policy = {key: int(settings.get(key) or default)
+                                  for key, default in (("lease_seconds", 15), ("cooldown", 45))}
+            except ValueError:
+                raise SetupError("Enter a valid heartbeat timeout and planning cooldown.") from None
+            self.pause_gpu.clear()
+            if role == "guest" and action == "resume" and self.setup.get("lending_armed") and self.setup.get("lending_paused"):
+                self.pause_gpu.set()
             self.manual_gpu.clear()
             self.stop.clear()
             self.invite_path = None
@@ -303,7 +326,7 @@ class Controller:
                 preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
                 invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
                 shared=role in ("auto", "shared"), share=share, threshold=threshold,
-                execution={"auto": "auto", "shared": "manual"}.get(role),
+                execution={"auto": "auto", "shared": "manual"}.get(role), elastic_policy=elastic_policy,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
                 policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending,
@@ -319,13 +342,17 @@ class Controller:
     def stop_job(self):
         with self.guard:
             if self.view.get("busy"):
+                if self.view.get("role") == "guest":
+                    self.setup.update(lending_armed=False, lending_paused=False)
+                    se315.save_json(self.directory / "setup.json", self.setup)
                 self.stop.set()
                 self.view.update(stage="stopping", message="Stopping this operation. Verified files and commits are retained.")
 
     def run(self, role, args):
         def save(**updates):
-            self.setup.update(updates)
-            se315.save_json(self.directory / "setup.json", self.setup)
+            with self.guard:
+                self.setup.update(updates)
+                se315.save_json(self.directory / "setup.json", self.setup)
 
         with capture(self.report, self.stop):
             try:
@@ -477,6 +504,19 @@ def handler(controller, key):
                         manager.start(data.get("manual", []))
                     except SetupError:
                         raise SetupError("The plan could not start. Select only ready devices and check that the coordinator is reachable.") from None
+                elif self.path == "/api/execution-control":
+                    manager = controller.execution_manager
+                    if not manager or not controller.view.get("execution", {}).get("elastic"):
+                        raise SetupError("Open an elastic session to manage enrolled devices.")
+                    manager.control(data)
+                elif self.path == "/api/lending-pause":
+                    with controller.guard:
+                        if not controller.view.get("busy") or not controller.view.get("elastic_lending"):
+                            raise SetupError("Lending is not currently running.")
+                        pause = not controller.pause_gpu.is_set()
+                        controller.pause_gpu.set() if pause else controller.pause_gpu.clear()
+                        controller.setup["lending_paused"] = pause
+                        se315.save_json(controller.directory / "setup.json", controller.setup)
                 elif self.path == "/api/gpu-now":
                     with controller.guard:
                         if (controller.view.get("stage") != "gpu_wait" or

@@ -23,17 +23,17 @@ FILES = {
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
                                      "project_job.py", "project_scan.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
-                                     "execution.py", "scheduling.py", "evidence/manifest.json",
+                                     "execution.py", "elastic.py", "scheduling.py", "evidence/manifest.json",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 
 
 def build_client(folder):
-    info = "gpu_pool-0.2.0.dist-info"
-    output = folder / "gpu_pool-0.2.0-py3-none-any.whl"
+    info = "gpu_pool-0.3.0.dist-info"
+    output = folder / "gpu_pool-0.3.0-py3-none-any.whl"
     files = {
         "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
-        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.2.0\nRequires-Python: >=3.11\n",
+        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.3.0\nRequires-Python: >=3.11\n",
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
     records = []

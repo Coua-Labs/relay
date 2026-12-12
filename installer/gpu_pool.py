@@ -175,6 +175,11 @@ class Job:
         return request("project/" + self.id)
 
     @property
+    def participation(self):
+        """Return current workers, allocation, recovery and recent membership events."""
+        return self.status.get("participation") or {}
+
+    @property
     def dashboard(self):
         origin, key = service()
         return origin + "/#" + key

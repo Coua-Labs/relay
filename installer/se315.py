@@ -11,6 +11,7 @@ import re
 import secrets as random
 import socket
 import subprocess
+import threading
 import time
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -153,6 +154,8 @@ def job_update(status, maximum):
          scheduler_decision=status.get("scheduler_decision"), prefetched=status.get("prefetched", {}))
     if "execution" in status:
         emit(execution=status["execution"])
+    if "elastic_guest" in status:
+        emit(guest_participation=status["elastic_guest"])
     if "pairing" in status:
         emit(pairing_state=status["pairing"])
 
@@ -198,9 +201,122 @@ def await_gpu(runtime, lending, announce, authority, maximum, *, memory_only=Fal
         interruptible_wait(2)
 
 
+class MembershipChanged(Exception):
+    pass
+
+
+class Lease:
+    """Keep control-plane liveness independent of Docker and asset I/O."""
+
+    def __init__(self, authority, role):
+        self.authority, self.role = authority, role
+        self.done = threading.Event()
+        self.guard = threading.Lock()
+        self.phase = "enrolled"
+        self.view = {}
+        self.last_contact = time.monotonic()
+        self.thread = threading.Thread(target=self.keepalive, daemon=True)
+
+    def send(self, phase=None):
+        with self.guard:
+            self.view = self.authority.json("/execution/heartbeat", {"phase": phase or self.phase}, timeout=3)
+            self.last_contact = time.monotonic()
+
+    def keepalive(self):
+        while not self.done.wait(2):
+            try:
+                self.send()
+            except SetupError:
+                pass
+
+    def __enter__(self):
+        self.send()
+        self.thread.start()
+        return self
+
+    def __exit__(self, kind, *_):
+        self.done.set()
+        self.thread.join(timeout=4)
+        if self.role != "host" and kind is not None:
+            try:
+                self.send("stopped" if cancelled() else "unavailable")
+            except SetupError:
+                pass
+
+
+def run_elastic_worker(runtime, invite, authority, cache, state_dir, *, lease, lending=None, **kwargs):
+    maximum = kwargs["max_steps"]
+    failures = 0
+    while True:
+        check_cancel()
+        try:
+            status = authority.json("/status", timeout=3)
+        except RouteError:
+            emit("Temporarily disconnected. Retrying the same job.", stage="disconnected", cuda=False)
+            interruptible_wait(2)
+            continue
+        if status["step"] >= maximum:
+            job_update(status, maximum)
+            emit("Training complete.", stage="complete")
+            return
+        if invite["role"] != "host" and (invite["role"] not in lease.view.get("active", [])
+                                        or lending and lending.pause.is_set()):
+            if not wait_for_selection(runtime, authority, maximum, 0, lending, lease):
+                return
+        elif invite["role"] == "host" and invite["role"] not in lease.view.get("active", []):
+            lease.phase = "enrolled"
+            emit("Waiting for an available GPU. Your progress is saved.", stage="waiting")
+            interruptible_wait(1)
+            continue
+        try:
+            worker(runtime, invite, authority, cache, state_dir, lending=lending, lease=lease, **kwargs)
+            return
+        except MembershipChanged:
+            if lease.phase not in ("waiting", "paused"):
+                lease.phase = "enrolled"
+            emit("The worker group changed. Keeping verified inputs and checking the saved update.", stage="recovering")
+            interruptible_wait(1)
+        except GpuContention:
+            lease.phase = "unavailable"
+            lease.send(lease.phase)
+            failures += 1
+            interruptible_wait(min(30, 2 ** min(failures, 5)))
+
+
+def outside_cuda_memory(runtime, container):
+    """Native Linux can match Docker's host PID to reliable CUDA-process metrics."""
+    if WINDOWS or runtime.dxg:
+        return None
+    info = runtime.call("inspect", "--format", "{{.State.Pid}}", container, timeout=3)
+    pid = output(info).strip()
+    if info.returncode or not pid.isdecimal() or pid == "0":
+        return None
+    result = run("nvidia-smi", "--query-compute-apps=pid,gpu_uuid,used_gpu_memory",
+                 "--format=csv,noheader,nounits", timeout=3)
+    if result.returncode:
+        return None
+    rows = [line.strip().split(", ") for line in output(result).splitlines() if line.strip()]
+    own = False
+    outside = 0
+    for row in rows:
+        if len(row) != 3:
+            return None
+        process, uuid, memory = row
+        if uuid != runtime.gpu["uuid"]:
+            continue
+        if not process.isdecimal() or not memory.isdecimal():
+            return None
+        if process == pid:
+            own = True
+        else:
+            outside += int(memory)
+    return outside if own else None
+
+
 def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=None,
-           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps, lending=None):
+           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps, lending=None, lease=None):
     initial = authority.json("/status")
+    generation = lease.view.get("generation") if lease else None
     if initial["step"] >= max_steps:
         raise SetupError("This job already completed. Ask the host for a fresh invite.")
     attempt = uuid4().hex[:10]
@@ -252,20 +368,44 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     record = {"job": job, "role": role, "gpu": runtime.gpu, "image": image,
               "initial_step": initial["step"], **(telemetry or {})}
     record_path = state_dir / f"attempt-{attempt}.json"
+    marker = state_dir / f"elastic-worker-{job}-{role}.json"
+    if lease and marker.is_file():
+        old = json.loads(marker.read_bytes()).get("container", "")
+        if re.fullmatch(re.escape(f"se315-install-{job[:8]}-{role}-") + r"[0-9a-f]{10}", old):
+            runtime.call("stop", "--time", "2", old)
+    if lease:
+        save_json(marker, {"container": name})
     start = time.monotonic()
 
     def announce(phase):
         info = {"phase": phase, "image_id": image, "gpu_name": runtime.gpu["name"],
                 "driver": runtime.gpu["driver"], "free_vram_mib": runtime.gpu["free_mib"]}
         try:
-            authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"]))
+            authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"]), timeout=3 if lease else 40)
         except SetupError as error:
+            if lease and (isinstance(error, RouteError) or role not in lease.view.get("active", [])):
+                return
             if "HTTP 400" not in str(error):
                 raise
             authority.json("/client", info)  # Feature 2 coordinators predate GPU identities.
 
+    def check_membership():
+        if not lease:
+            return
+        if lending and lending.pause.is_set():
+            lease.phase = "paused"
+            lease.send(lease.phase)
+            raise MembershipChanged
+        if time.monotonic() - lease.last_contact > 8 or role not in lease.view.get("active", []):
+            raise MembershipChanged
+        if generation != lease.view.get("generation"):
+            raise MembershipChanged
+
     try:
         check_cancel()
+        if lease:
+            lease.phase = "profiling"
+            check_membership()
         if lending:
             await_gpu(runtime, lending, announce, authority, max_steps)
         emit("Running the pinned CUDA forward/backward smoke test.", stage="verifying")
@@ -277,6 +417,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             heartbeat = time.monotonic() + 4
             while time.monotonic() < deadline:
                 check_cancel()
+                check_membership()
                 if time.monotonic() >= heartbeat:
                     announce("verifying")
                     heartbeat = time.monotonic() + 4
@@ -313,15 +454,31 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             return
         if lending:
             await_gpu(runtime, lending, announce, authority, max_steps, memory_only=True)
+        if lease:
+            lease.phase = "active"
         with subprocess.Popen([*base, "train"], env=environment, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL) as process:
             try:
                 latest = initial["step"]
+                next_sample = 0
+                pressure = 0
                 while True:
                     check_cancel()
                     try:
+                        if lease and lending and lending.yield_gpu and time.monotonic() >= next_sample:
+                            next_sample = time.monotonic() + 3
+                            external = outside_cuda_memory(runtime, name)
+                            pressure = pressure + 1 if external is not None and external >= 1024 else 0
+                            if external is None:
+                                emit(auto_pause_note="This PC does not expose attributable CUDA memory here. Use Pause lending.")
+                            if pressure >= 3:
+                                lease.phase = "waiting"
+                                lease.send()
+                                emit("Another CUDA process needs GPU memory. Lending will retry when the GPU is free.",
+                                     stage="gpu_wait", cuda=False)
+                                raise MembershipChanged
                         announce("running")
-                        status = authority.json("/status")
+                        status = authority.json("/status", timeout=3 if lease else 40)
                         job_update(status, max_steps)
                         emit(stage="waiting" if role in status.get("pending", []) else "training")
                         if status["step"] > latest:
@@ -329,11 +486,15 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                             emit(f"Committed update {latest} of {max_steps}.")
                             record.setdefault("first_commit_seconds", round(time.monotonic() - start, 2))
                             record["committed_step"] = latest
+                        if latest < max_steps:
+                            check_membership()
                         if process.poll() is not None:
                             if latest < max_steps and process.returncode == 75 and lending:
                                 raise GpuContention
                             if latest < max_steps and process.returncode == 76:
                                 raise SetupError("The selected GPU could not be verified inside the worker.")
+                            if latest < max_steps and lease:
+                                raise GpuContention
                             if latest < max_steps:
                                 raise SetupError("Worker stopped before the job finished. Check the GPU and host, then retry the same invite.")
                             try:
@@ -343,6 +504,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                             emit("Training complete.", stage="complete")
                             break
                     except RouteError:
+                        check_membership()
                         if process.poll() is not None:
                             raise
                         emit("Host unreachable. Check the private route or stop lending and rejoin.", stage="disconnected")
@@ -367,9 +529,11 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         runtime.call("stop", "--time", "2", name)
         record["worker_wall_seconds"] = round(time.monotonic() - start, 2)
         save_json(record_path, record)
+        if lease:
+            marker.unlink(missing_ok=True)
 
 
-def wait_for_selection(runtime, authority, maximum, missing, lending):
+def wait_for_selection(runtime, authority, maximum, missing, lending, lease=None):
     required = GPU_MIN_MIB + (lending.reserve if lending else 0)
     window = IdleWindow(required, lending.idle_seconds if lending else 6)
     network = {}
@@ -380,11 +544,22 @@ def wait_for_selection(runtime, authority, maximum, missing, lending):
             check_cancel()
             sample = next((g for g in gpu_samples() if g["uuid"] == runtime.gpu["uuid"]), {})
             reason, _ = window.observe(sample, time.monotonic(), False)
+            if lease:
+                paused = lending and lending.pause.is_set()
+                if paused:
+                    reason = "Lending paused. Click Resume lending when you are ready."
+                phase = "paused" if paused else "waiting" if reason else "enrolled"
+                if phase != lease.phase:
+                    lease.phase = phase
+                    try:
+                        lease.send(phase)
+                    except RouteError:
+                        pass
             device = dict(runtime.gpu, free_mib=sample.get("free_mib"), utilization=sample.get("utilization"),
                           ready=reason is None, missing=missing, **network)
             try:
-                phase = authority.json("/execution/device", device)["phase"]
-                if phase == "selected":
+                phase = authority.json("/execution/device", device, timeout=3 if lease else 40)["phase"]
+                if phase == "selected" and (not lease or not paused and not reason):
                     check_cancel()
                     return True
                 status = authority.json("/status")
@@ -392,21 +567,23 @@ def wait_for_selection(runtime, authority, maximum, missing, lending):
                 if status["step"] >= maximum:
                     emit("The host finished training.", stage="complete")
                     return False
-                if phase == "standby":
+                if lease and paused:
+                    emit(reason, stage="paused", cuda=False)
+                elif phase == "standby" and not reason:
                     emit("Connected — on standby. The host currently has enough compute capacity.", stage="standby")
                 else:
-                    emit(reason or "GPU available. Waiting for the host to start the job.", stage="execution_wait")
+                    emit(reason or "GPU available. Waiting for the host to select a worker group.", stage="execution_wait", cuda=False)
                     if not sampled and reason is None:
                         sampled = True
                         started = time.monotonic()
-                        authority.json("/execution/status")
+                        authority.json("/execution/status", timeout=3 if lease else 40)
                         rtt = time.monotonic() - started
                         started = time.monotonic()
-                        with authority.open("/execution/probe") as response:
+                        with authority.open("/execution/probe", timeout=5) as response:
                             received = len(response.read(execution.PROBE_BYTES))
                         down = received / max(time.monotonic() - started - rtt, 0.001)
                         started = time.monotonic()
-                        authority.json("/execution/probe", "0" * (execution.PROBE_BYTES - 2))
+                        authority.json("/execution/probe", "0" * (execution.PROBE_BYTES - 2), timeout=5)
                         up = execution.PROBE_BYTES / max(time.monotonic() - started - rtt, 0.001)
                         network = dict(rtt=rtt, down=down, up=up, probe_seconds=time.monotonic() - started)
                 last_phase = phase
@@ -415,7 +592,7 @@ def wait_for_selection(runtime, authority, maximum, missing, lending):
                     emit("Waiting for the host. Check the private route or stop lending.", stage="disconnected")
             interruptible_wait(2)
     finally:
-        if cancelled():
+        if cancelled() and not lease:
             try:
                 authority.json("/execution/device", dict(runtime.gpu, ready=False, missing=missing))
             except SetupError:
@@ -423,23 +600,27 @@ def wait_for_selection(runtime, authority, maximum, missing, lending):
 
 
 class ExecutionStart:
-    def __init__(self, authority, timing_path, threshold):
+    def __init__(self, authority, timing_path, threshold, policy):
         self.authority = authority
         self.timing_path = timing_path
         self.threshold = threshold
+        self.policy = policy
 
     def start(self, manual):
         history = json.loads(self.timing_path.read_bytes()) if self.timing_path.is_file() else []
         return self.authority.json("/execution/start", dict(manual=manual, history=history[-96:],
-                                                            threshold=self.threshold))
+                                                            threshold=self.threshold, **self.policy))
+
+    def control(self, action):
+        return self.authority.json("/execution/control", action)
 
 
-def execution_lobby(runtime, authority, timing_path, threshold, pairing):
+def execution_lobby(runtime, authority, timing_path, threshold, pairing, policy):
     status = authority.json("/execution/status")
+    manager = ExecutionStart(authority, timing_path, threshold, policy)
     if status["plan"]:
-        emit(execution=status)
+        emit(execution=status, execution_manager=manager)
         return status["plan"]
-    manager = ExecutionStart(authority, timing_path, threshold)
     while True:
         check_cancel()
         status = authority.json("/execution/device", dict(runtime.gpu, ready=True, missing=0))
@@ -507,13 +688,23 @@ def guest(runtime, args, state, save, state_dir):
         invite = retained["invite"] if retained else parse_invite(invite_text.strip())
         if retained and retained.get("ca"):
             ca = Path(retained["ca"])
-        try:
-            authority, manifest = get_manifest(invite, ca, save)
-        except RouteError:
-            if args.noninteractive or ca or not (ca := path_prompt("PEM certificate from your tunnel host")):
-                raise
-            authority, manifest = get_manifest(invite, ca, save)
-            save(tunnel_ca=str(ca))
+        if retained and state.get("lending_armed"):
+            while True:
+                check_cancel()
+                try:
+                    authority, manifest = get_manifest(invite, ca, save)
+                    break
+                except RouteError:
+                    emit("Temporarily disconnected. Retrying the enrolled job.", stage="disconnected")
+                    interruptible_wait(3)
+        else:
+            try:
+                authority, manifest = get_manifest(invite, ca, save)
+            except RouteError:
+                if args.noninteractive or ca or not (ca := path_prompt("PEM certificate from your tunnel host")):
+                    raise
+                authority, manifest = get_manifest(invite, ca, save)
+                save(tunnel_ca=str(ca))
         status = authority.json("/status")
     image = invite["image_id"]
     planning = bool(manifest["training"].get("execution_selection"))
@@ -545,6 +736,7 @@ def guest(runtime, args, state, save, state_dir):
              step=status["step"], expected_download=remaining, static_asset_bytes=size)
         return
     lending = getattr(args, "lending", None)
+    elastic = bool(training.get("elastic"))
     if planning:
         if link:
             check_cancel()
@@ -559,63 +751,81 @@ def guest(runtime, args, state, save, state_dir):
         missing = sum(item["bytes"] for item in ([archive] if cold else []) + files
                       if not (cache / item["path"]).is_file()
                       or (cache / item["path"]).stat().st_size != item["bytes"])
-        if not wait_for_selection(runtime, authority, max_steps, missing, lending):
-            return
-    began = time.monotonic() if planning else began
-    emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
-         stage="downloading", total_assets=size)
-    if not args.noninteractive:
-        print(f"Cache: {cache}. Enter keeps it. Type a path to use another drive.")
-        cache = path_prompt("Cache directory", cache)
-        preload = path_prompt("Verified USB/LAN preload folder, if supplied", preload)
-    cache.mkdir(parents=True, exist_ok=True)
-    save(guest_cache=str(cache), preload=str(preload) if preload else None)
-    with app_lock(cache / ".se315.lock"):
-        check_cancel()
-        choose_storage(runtime, cache, preload, archive, files, image)
-        records = []
-        base_path = None
-        for item in ([archive] if cold else []) + files:
-            path, source, moved = obtain(authority, item, cache, preload)
-            records.append({"file": item["path"], "source": source, "downloaded_bytes": moved})
-            if item is archive:
-                base_path = path
-        if not cold:
-            emit("Reused the pinned worker image." if image_reused else "Reused the existing verified base image.")
-        ensure_worker(runtime, image, base_path)
-        if link:
+        if elastic:
             check_cancel()
-            pair_client.probe_container(runtime, link, authority, ca, WINDOWS)
-            granted = authority.json("/pairing/redeem", {})
-            if granted["job"] != invite["job"]:
-                raise SetupError("The host returned a different job. Retry the same pairing link.")
-            invite["token"] = granted["token"]
-            save_json(retained_path, {"invite": invite, "ca": str(ca) if ca else None})
-            authority = Authority(invite, ca, pin=bool(ca))
-            emit("Enrolled. You can reopen SE-315 and rejoin this job without a new link.",
-                 stage="enrolled", enrolled=True)
-        elif not retained:
-            folder = state_dir / "private"
-            folder.mkdir(mode=0o700, exist_ok=True)
-            save_json(folder / ("guest-" + invite["job"] + ".json"),
-                      {"invite": invite, "ca": str(ca) if ca else None})
-            save(guest_job=invite["job"])
-        lending = getattr(args, "lending", None)
-        if lending and GPU_MIN_MIB + lending.reserve > runtime.gpu["total_mib"]:
-            raise SetupError("The memory reserve exceeds the selected GPU’s capacity. Reduce it in Advanced settings.")
-        backoff = 2
-        while True:
-            try:
-                worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only,
-                       max_steps=max_steps, lending=lending,
-                       telemetry={"assets": records, "image_reused": image_reused,
-                                  "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
-                break
-            except GpuContention:
-                emit(f"CUDA ran out of memory. Waiting {backoff} seconds before rechecking the selected GPU.",
-                     stage="gpu_wait", cuda=False, manual_gpu_start=False)
-                interruptible_wait(backoff)
-                backoff = min(30, backoff * 2)
+            save(lending_armed=True, lending_paused=bool(lending and lending.pause.is_set()))
+            emit(elastic_lending=True)
+        elif not wait_for_selection(runtime, authority, max_steps, missing, lending):
+            return
+    from contextlib import nullcontext
+    with Lease(authority, invite["role"]) if elastic else nullcontext() as lease:
+        if lease and not wait_for_selection(runtime, authority, max_steps, missing, lending, lease):
+            save(lending_armed=False, lending_paused=False)
+            return
+        if lease:
+            lease.phase = "profiling"
+        began = time.monotonic() if planning else began
+        emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
+             stage="downloading", total_assets=size)
+        if not args.noninteractive:
+            print(f"Cache: {cache}. Enter keeps it. Type a path to use another drive.")
+            cache = path_prompt("Cache directory", cache)
+            preload = path_prompt("Verified USB/LAN preload folder, if supplied", preload)
+        cache.mkdir(parents=True, exist_ok=True)
+        save(guest_cache=str(cache), preload=str(preload) if preload else None)
+        with app_lock(cache / ".se315.lock"):
+            check_cancel()
+            choose_storage(runtime, cache, preload, archive, files, image)
+            records = []
+            base_path = None
+            for item in ([archive] if cold else []) + files:
+                path, source, moved = obtain(authority, item, cache, preload)
+                records.append({"file": item["path"], "source": source, "downloaded_bytes": moved})
+                if item is archive:
+                    base_path = path
+            if not cold:
+                emit("Reused the pinned worker image." if image_reused else "Reused the existing verified base image.")
+            ensure_worker(runtime, image, base_path)
+            if link:
+                check_cancel()
+                pair_client.probe_container(runtime, link, authority, ca, WINDOWS)
+                granted = authority.json("/pairing/redeem", {})
+                if granted["job"] != invite["job"]:
+                    raise SetupError("The host returned a different job. Retry the same pairing link.")
+                invite["token"] = granted["token"]
+                save_json(retained_path, {"invite": invite, "ca": str(ca) if ca else None})
+                authority = Authority(invite, ca, pin=bool(ca))
+                emit("Enrolled. You can reopen SE-315 and rejoin this job without a new link.",
+                     stage="enrolled", enrolled=True)
+            elif not retained:
+                folder = state_dir / "private"
+                folder.mkdir(mode=0o700, exist_ok=True)
+                save_json(folder / ("guest-" + invite["job"] + ".json"),
+                          {"invite": invite, "ca": str(ca) if ca else None})
+                save(guest_job=invite["job"])
+            lending = getattr(args, "lending", None)
+            if lending and GPU_MIN_MIB + lending.reserve > runtime.gpu["total_mib"]:
+                raise SetupError("The memory reserve exceeds the selected GPU’s capacity. Reduce it in Advanced settings.")
+            if lease:
+                lease.phase = "profiling"
+                run_elastic_worker(runtime, invite, authority, cache, state_dir, ca=ca,
+                                   max_steps=max_steps, lease=lease, lending=lending,
+                                   telemetry={"assets": records, "image_reused": image_reused})
+                save(lending_armed=False, lending_paused=False)
+                return
+            backoff = 2
+            while True:
+                try:
+                    worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only,
+                           max_steps=max_steps, lending=lending,
+                           telemetry={"assets": records, "image_reused": image_reused,
+                                      "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
+                    break
+                except GpuContention:
+                    emit(f"CUDA ran out of memory. Waiting {backoff} seconds before rechecking the selected GPU.",
+                         stage="gpu_wait", cuda=False, manual_gpu_start=False)
+                    interruptible_wait(backoff)
+                    backoff = min(30, backoff * 2)
 
 
 
@@ -840,12 +1050,17 @@ def host_setup(runtime, args, state, save, state_dir):
             timings = None
             timing_path = state_dir / "private" / "device-performance.json"
             if manifest["training"].get("execution_selection"):
-                plan = execution_lobby(runtime, authority, timing_path, getattr(args, "threshold", execution.BENEFIT), endpoint)
+                plan = execution_lobby(runtime, authority, timing_path, getattr(args, "threshold", execution.BENEFIT), endpoint,
+                                       getattr(args, "elastic_policy", {}))
             if not project or authority.json("/status")["step"] < manifest["training"]["max_steps"]:
-                worker(runtime, invite, authority, cache, state_dir,
-                       network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
-                       model_source=assets / "qwen",
-                       prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
+                options = dict(network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
+                               model_source=assets / "qwen", prepare_only=args.prepare_only,
+                               max_steps=manifest["training"]["max_steps"])
+                if manifest["training"].get("elastic"):
+                    with Lease(authority, "host") as lease:
+                        run_elastic_worker(runtime, invite, authority, cache, state_dir, lease=lease, **options)
+                else:
+                    worker(runtime, invite, authority, cache, state_dir, **options)
             if plan:
                 timings = authority.json("/execution/history")
         finally:

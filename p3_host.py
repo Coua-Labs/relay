@@ -137,7 +137,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     if project:
         command.extend(['--submitted', '/submitted/recipe.json'])
     if execution:
-        command.extend(['--execution-selection', execution])
+        command.extend(['--execution-selection', execution, '--elastic'])
     started = time.perf_counter()
     try:
         output = docker(*command)
@@ -173,7 +173,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
     if execution:
         new['execution_modules'] = {}
-        for module in ('adaptive.py', 'scheduling.py', 'execution.py'):
+        for module in ('adaptive.py', 'scheduling.py', 'execution.py', 'elastic.py'):
             shutil.copyfile(ROOT / module, target / module)
             new['execution_modules'][module] = sha(target / module)
     write(target/'manifest.json',new)
@@ -214,7 +214,10 @@ def start(name):
             mount.extend(project_mounts(Path(c['project'])))
         modules = manifest.get('execution_modules')
         if modules:
-            if set(modules) != {'adaptive.py', 'scheduling.py', 'execution.py'}:
+            expected = {'adaptive.py', 'scheduling.py', 'execution.py'}
+            if manifest['training'].get('elastic'):
+                expected.add('elastic.py')
+            if set(modules) != expected:
                 raise ValueError('Unexpected execution coordinator modules.')
             for module, digest in modules.items():
                 snapshot = job(name) / module

@@ -88,11 +88,12 @@ def estimate(group, records, job):
     else:
         counts, critical = allocation(job["batch"], costs, low)
     coordinator = max(r.get("coordinator", 0) for r in records)
+    residual = max(r.get("residual", 0) for r in records)
     export = max(r.get("export", 0) for r in records) if job.get("export") else 0
-    total = max(startup) + cold_time + job["steps"] * (critical + coordinator) + export
+    total = max(startup) + cold_time + job["steps"] * (critical + coordinator + residual) + export
     uncertainty = max(.12, min(.5, max(r.get("spread", .15) for r in records)))
     return {"split": dict(zip((d["role"] for d in group), counts)), "seconds": round(total, 3),
-            "startup": round(max(startup) + cold_time, 3), "update": round(critical + coordinator, 4),
+            "startup": round(max(startup) + cold_time, 3), "update": round(critical + coordinator + residual, 4),
             "range": [round(total * (1 - uncertainty), 3), round(total * (1 + uncertainty), 3)],
             "confidence": "moderate" if uncertainty <= .2 else "low"}
 
@@ -180,6 +181,17 @@ def choose(devices, history, job, *, threshold=BENEFIT, manual=None, now=None):
 def measurements(rows, devices, job, stamp):
     """Summarize completed receipts only. No rows, addresses or credentials survive."""
     result = []
+    residuals = []
+    for row in rows:
+        if row.get("step", 0) < 1 or any(w.get("injected_compute_delay_seconds") for w in row["workers"]):
+            continue
+        critical = max((w.get("actual_compute_seconds", 0) + w.get("adapter_download_seconds", 0)
+                        + w.get("_receive_seconds", 0) + w.get("data_ready_wait_seconds", 0)
+                        for w in row["workers"]), default=0)
+        elapsed = row.get("coordinator_step_seconds", 0)
+        overhead = row.get("aggregation_seconds", 0) + row.get("optimizer_seconds", 0)
+        if critical and elapsed:
+            residuals.append(max(0, elapsed - critical - overhead))
     for device in devices:
         role = device["role"]
         samples = [w for row in rows for w in row["workers"] if w["worker"] == role]
@@ -199,6 +211,7 @@ def measurements(rows, devices, job, stamp):
                            exposed_input=med(w.get("data_ready_wait_seconds", 0) for w in samples),
                            input_wait=med(w.get("data_transfer_seconds", 0) for w in samples),
                            coordinator=med(row.get("aggregation_seconds", 0) + row.get("optimizer_seconds", 0) for row in rows),
+                           residual=statistics.median(residuals) if residuals else 0,
                            export=device.get("export", 0)))
     return result
 
@@ -289,6 +302,9 @@ class Selection:
                 self.db.execute("INSERT INTO execution_plan VALUES(1,?)", (json.dumps(plan),))
                 self.apply(plan)
                 self.authority._plan(0)
+                callback = getattr(self.authority, "on_initial_selection", None)
+                if callback:
+                    callback()
         except Exception:
             self.authority.workers = config["workers"] = list(self.roles)
             if previous is None:

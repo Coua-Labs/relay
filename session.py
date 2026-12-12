@@ -83,6 +83,14 @@ class Authority:
             result['clients'].update(self.clients_live)
         return result
 
+    def current_receipts(self):
+        return self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
+                               (self.state['step'],)).fetchall()
+
+    def ready_to_commit(self, entries):
+        expected = self.config.get('workers', ['host', 'guest'])
+        return bool(expected) and {row[0] for row in entries} == set(expected)
+
     def submit(self, role, payload, receive_seconds=0):
         if payload.get('worker') != role:
             raise ValueError('worker mismatch')
@@ -95,11 +103,12 @@ class Authority:
         if old:
             if old[0] != payload_digest:
                 raise ValueError('conflicting duplicate')
-            entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
-                                      (self.state['step'],)).fetchall()
-            if len(entries) == len(self.config.get('workers', ['host', 'guest'])):
+            entries = self.current_receipts()
+            if self.ready_to_commit(entries):
                 self.commit(entries)
             return dict(self.status(), duplicate=True)
+        if self.config.get('elastic') and role not in self.workers:
+            raise ValueError('inactive worker')
         assignment = self.assignment(role)
         if key != {k: assignment[k] for k in key}:
             raise ValueError('stale or incorrect assignment/version')
@@ -123,9 +132,8 @@ class Authority:
         with self.db:
             self.db.execute('INSERT INTO receipts VALUES(?,?,?,?,?,?,?)',
                 (keytext, payload_digest, key['step'], role, raw, payload['count'], canonical(stored_metadata)))
-        entries = self.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',
-                                  (self.state['step'],)).fetchall()
-        if len(entries) == len(self.config.get('workers', ['host', 'guest'])):
+        entries = self.current_receipts()
+        if self.ready_to_commit(entries):
             self.commit(entries)
         return dict(self.status(), duplicate=False)
 
@@ -250,6 +258,7 @@ def serve(root, bind, port, launcher_events=False):
         authority = Authority(root)
     secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
     selection = getattr(authority, 'selection', None)
+    elastic = selection if authority.config.get('elastic') else None
     paired_path = Path(root) / 'pairing-host.json'
     enrollment = None
     if paired_path.is_file():
@@ -278,7 +287,9 @@ def serve(root, bind, port, launcher_events=False):
             supplied = self.headers.get('Authorization', '').removeprefix('Bearer ')
             if selection:
                 role = next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
-                return role if role == 'host' or role and enrollment and enrollment.enrolled(role) else None
+                with authority.lock:
+                    return role if role == 'host' or role and enrollment and enrollment.enrolled(role) and (
+                        not elastic or elastic.lifecycle(role) != 'revoked') else None
             if enrollment is not None and not guest_enrolled:
                 return 'host' if hmac.compare_digest(secrets_['host'], supplied) else None
             return next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
@@ -317,12 +328,16 @@ def serve(root, bind, port, launcher_events=False):
                         return self.send(400, {'error': 'Invalid pairing action.'})
                 with authority.lock:
                     if action is not None:
-                        if selection and selection.plan and action != 'status':
+                        if selection and selection.plan and not elastic and action != 'status':
                             return self.send(409, {'error': 'The worker group is already selected.'})
                         reply = enrollment.manage(action)
                     elif method == 'POST' and path == '/pairing/redeem':
                         slot = enrollment.authorize(credential, device, redeem=True) or 'guest'
                         guest_enrolled = True
+                        if elastic and slot not in elastic.leases:
+                            elastic.remember(slot, 'enrolled')
+                        if elastic and elastic.lifecycle(slot) == 'revoked':
+                            raise EnrollmentError(410, 'This enrollment was revoked.')
                         reply = {'job': authority.manifest['job'], 'token': secrets_[slot], 'role': slot}
                     elif method == 'GET' and path == '/pairing/preview':
                         slot = enrollment.authorize(credential, device) or 'guest'
@@ -357,7 +372,7 @@ def serve(root, bind, port, launcher_events=False):
                 if self.path == '/execution/probe':
                     from execution import PROBE_BYTES
                     return self.send(200, b'\0' * PROBE_BYTES, binary=True)
-                if self.path not in ('/status', '/manifest') and (
+                if self.path not in (('/status', '/manifest', '/assignment') if elastic else ('/status', '/manifest')) and (
                         not selection.plan or role not in authority.workers):
                     return self.send(403, {'error': 'This device has no training assignment.'})
             if launcher_events and self.path == '/probe':
@@ -429,18 +444,25 @@ def serve(root, bind, port, launcher_events=False):
                 queued=time.perf_counter()
                 with authority.lock:
                     acquired=time.perf_counter()
-                    if role in authority.status()['pending']:
-                        entries=authority.db.execute('SELECT worker,blob,count,metadata FROM receipts WHERE step=? ORDER BY worker',(authority.state['step'],)).fetchall()
-                        if len(entries)==len(authority.config.get('workers',['host','guest'])):
+                    if elastic:
+                        elastic.tick()
+                    elif role in authority.status()['pending']:
+                        entries = authority.current_receipts()
+                        if authority.ready_to_commit(entries):
                             authority.commit(entries)
                     if authority.state['step']>=authority.config['max_steps']:
                         value={'done':True,**authority.status()}
-                    elif role in authority.status()['pending']:
+                    elif (elastic and (not elastic.plan or role not in authority.workers)) or role in authority.status()['pending']:
                         value={'waiting':True,**authority.status()}
-                    else:value=authority.assignment(role)
+                    else:
+                        value=authority.assignment(role)
+                        if elastic:
+                            elastic.dispatched(role, value)
                     if 'policy' in authority.config:
                         value['_coordinator_queue_seconds']=acquired-queued
                         value['_coordinator_service_seconds']=time.perf_counter()-acquired
+                if elastic and role != 'host':
+                    value.pop('plan', None)
                 assigned = 'adapter' in value
                 if assigned:
                     trace('dispatch_begin', role, value['step'], time.perf_counter())
@@ -461,6 +483,9 @@ def serve(root, bind, port, launcher_events=False):
                         status['execution_planning'] = True
                         if role == 'host':
                             status['execution'] = selection.status(role)
+                        elif elastic:
+                            status.pop('plan', None)
+                            status['elastic_guest'] = elastic.status(role)
                     if enrollment is not None and role == 'host':
                         status['pairing'] = enrollment.status()
                     return self.send(200, status)
@@ -483,15 +508,27 @@ def serve(root, bind, port, launcher_events=False):
                         return self.send(200, {'bytes': len(raw)})
                     value = json.loads(raw)
                     with authority.lock:
+                        if elastic and self.path == '/execution/heartbeat':
+                            return self.send(200, elastic.heartbeat(role, value))
+                        if elastic and role == 'host' and self.path == '/execution/control':
+                            if value.get('action') == 'revoke':
+                                elastic.revoke(value['role'])
+                            elif value.get('action') == 'allow':
+                                elastic.allow(value['role'], value['allowed'])
+                            else:
+                                raise ValueError('Unknown device action.')
+                            return self.send(200, elastic.status(role))
                         if self.path == '/execution/device':
                             selection.offer(role, value)
+                            if elastic:
+                                elastic.tick()
                             return self.send(200, selection.status(role))
                         if self.path == '/execution/start' and role == 'host':
                             return self.send(200, selection.start(value))
                     return self.send(403, {'error': 'Only the host can select the worker group.'})
                 except (ValueError, TypeError, KeyError, AttributeError) as error:
                     return self.send(409, {'error': str(error)})
-            if selection and (not selection.plan or role not in authority.workers):
+            if selection and (not selection.plan or role not in authority.workers) and (not elastic or self.path != '/result'):
                 return self.send(403, {'error': 'This device has no training assignment.'})
             if launcher_events and self.path in ('/client', '/probe'):
                 try:
@@ -552,7 +589,11 @@ def serve(root, bind, port, launcher_events=False):
                 began=time.perf_counter()
                 received=began-headers_at
                 with authority.lock:
+                    if elastic:
+                        elastic.tick()
                     result = authority.submit(role, payload, received)
+                if elastic and role != 'host':
+                    result.pop('plan', None)
                 submitted_at=time.perf_counter()
                 result['coordinator_service_seconds']=submitted_at-began
                 result['server_receive_seconds']=received
@@ -566,7 +607,15 @@ def serve(root, bind, port, launcher_events=False):
                 self.send(409, {'error': str(e)})
 
     print(json.dumps({'serving': True, 'port': port}), flush=True)
-    ThreadingHTTPServer((bind, port), Handler).serve_forever()
+    with ThreadingHTTPServer((bind, port), Handler) as server:
+        if elastic:
+            def monitor():
+                while True:
+                    time.sleep(1)
+                    with authority.lock:
+                        elastic.tick()
+            threading.Thread(target=monitor, daemon=True).start()
+        server.serve_forever()
 
 
 if __name__ == '__main__':
@@ -590,6 +639,7 @@ if __name__ == '__main__':
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
     c.add_argument('--execution-selection', choices=('auto', 'manual'))
+    c.add_argument('--elastic', action='store_true')
     for name in ('serve', 'resume', 'status'):
         x = sub.add_parser(name)
         x.add_argument('--root', required=True)
@@ -609,6 +659,8 @@ if __name__ == '__main__':
             options.update(lr=submitted['learning_rate'], batch_policy='submitted sequential full batches')
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
+            if a.elastic:
+                options['elastic'] = True
         create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options,submitted)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))

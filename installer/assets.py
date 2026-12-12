@@ -77,14 +77,14 @@ class Authority:
                 raise SetupError("Select the PEM certificate provided privately by the host.") from None
         self.opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context), NoRedirect())
 
-    def open(self, route, offset=0, value=None):
+    def open(self, route, offset=0, value=None, timeout=40):
         headers = {"Authorization": "Bearer " + self.invite["token"]}
         if offset:
             headers["Range"] = f"bytes={offset}-"
         data = json.dumps(value).encode() if value is not None else None
         req = Request(self.invite["url"] + route, headers=headers, data=data)
         try:
-            return self.opener.open(req, timeout=40)
+            return self.opener.open(req, timeout=timeout)
         except HTTPError as exc:
             if route.startswith("/pairing/"):
                 if exc.code == 410:
@@ -104,8 +104,8 @@ class Authority:
             raise RouteError("Cannot reach the private HTTPS session. Check the tunnel or Tailscale "
                              "sign-in and device share. For a private certificate, select the PEM from the host.") from None
 
-    def json(self, route, value=None):
-        with self.open(route, value=value) as response:
+    def json(self, route, value=None, *, timeout=40):
+        with self.open(route, value=value, timeout=timeout) as response:
             return json.load(response)
 
 

@@ -75,6 +75,9 @@
             <summary>Advanced settings</summary>
             <div class="advanced-fields">
               <label id="gpu-reserve-field" hidden>Extra GPU memory reserve (MiB)<input id="gpu_reserve" type="number" min="0" max="65536" value="0"></label>
+              <label id="yield-field" hidden>Pause lending when I need my GPU
+                <select id="yield_gpu"><option value="off">Manual pause</option><option value="on">Auto-pause when detectable</option></select>
+              </label>
               <label id="gpu-idle-field" hidden>GPU quiet interval (seconds)<input id="gpu_idle" type="number" min="4" max="120" value="6"></label>
               <div class="wide" id="route-fields" hidden>
                 <label for="endpoint">Private HTTPS route override</label>
@@ -84,6 +87,8 @@
               <div id="batch-field"><label for="batch">Global batch</label><select id="batch"><option>8</option><option>32</option><option>64</option><option id="solo-batch">512</option></select></div>
               <div id="steps-field"><label for="steps">Updates</label><input type="number" min="1" max="6" id="steps" value="2"></div>
               <label id="threshold-field" hidden>Minimum estimated benefit (%)<input id="threshold" type="number" min="0" max="50" value="10"></label>
+              <label id="lease-field" hidden>Heartbeat timeout (seconds)<input id="lease_seconds" type="number" min="6" max="180" value="15"></label>
+              <label id="cooldown-field" hidden>Planning cooldown (seconds)<input id="cooldown" type="number" min="0" max="600" value="45"></label>
               <div id="port-field"><label for="port">Coordinator port</label><input type="number" min="1024" max="65535" id="port" value="8871"></div>
               <div id="policy-field"><label for="policy">Work split</label><select id="policy"><option value="adaptive">Automatic split</option><option value="equal">Fixed equal split</option></select></div>
               <div id="delivery-field"><label for="delivery">Guest input delivery</label><select id="delivery"><option value="bundle">Verified bundle</option><option value="individual">Individual requests</option></select></div>
@@ -106,6 +111,7 @@
           <div class="counter"><strong id="commits">0</strong><span id="maximum"></span></div>
           <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
           <p class="status-message" id="message" role="status"></p>
+          <p class="muted" id="auto-pause-note" hidden></p>
           <p class="muted" id="enrolled-note" hidden>Enrolled on this PC. You can stop and rejoin this job without a new link.</p>
           <p class="muted" id="notebook-job" hidden></p>
           <div id="download" hidden><p id="download-file"></p><progress id="download-progress" aria-label="Asset download"></progress><p class="muted" id="download-text"></p></div>
@@ -115,6 +121,7 @@
             <button id="revoke" class="quiet" type="button" hidden>Revoke unused link</button>
             <button id="device-share-job" class="quiet" type="button" hidden>Open Tailscale device share</button>
             <button class="quiet" type="button" id="gpu-now" hidden>Start on this GPU now</button>
+            <button id="pause-lending" class="quiet" type="button" hidden>Pause lending</button>
               <button id="stop" class="danger" type="button">Stop job</button>
             <button id="resume" class="primary" type="button" hidden>Resume job</button>
           </div>
@@ -124,6 +131,7 @@
             <p id="execution-estimate" class="muted"></p>
             <ul id="execution-devices"></ul>
             <details id="execution-why" hidden><summary>Why this selection?</summary><ul id="execution-reasons"></ul></details>
+            <details id="membership-history" hidden><summary>Membership history</summary><ul id="membership-events"></ul></details>
             <button id="execution-start" class="primary" type="button" hidden>Start with available devices</button>
           </section>
         </section>

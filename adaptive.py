@@ -28,11 +28,15 @@ class AdaptiveAuthority(session.Authority):
         self.state.setdefault('split',{})
         self.step_started=time.perf_counter()
         self.selection = None
+        self.on_initial_selection = None
         if self.config.get('execution_selection'):
             from execution import Selection
+            if self.config.get('elastic'):
+                from elastic import ElasticSelection
+                Selection = ElasticSelection
             self.selection = Selection(self, len(train.pack(self.state['adapter'])))
         self.recovered=bool(self.db.execute('SELECT 1 FROM plans WHERE step=?',(self.state['step'],)).fetchone())
-        if not self.selection or self.selection.plan:
+        if (not self.selection or self.selection.plan) and (not self.config.get('elastic') or self.workers and self.state['step'] < self.config['max_steps']):
             with self.db:
                 self._plan(self.state['step'])
 
@@ -40,9 +44,16 @@ class AdaptiveAuthority(session.Authority):
         rows=scheduling.global_rows(self.rows,step,self.config['global_batch'])
         if len({r['id'] for r in rows})!=len(rows):
             raise ValueError('global batch repeats an example; enlarge the dataset/pools')
-        plan=scheduling.choose(self.config,rows,self.state['observed'],self.files,self.state['split'])
+        previous = self.state['split']
+        if set(previous) != set(self.workers):
+            previous = {}
+        plan=scheduling.choose(self.config,rows,self.state['observed'],self.files,previous)
         plan.update(step=step,global_examples=[r['id'] for r in rows],created_unix=time.time())
-        plan['plan_id']=session.sha(session.canonical([step,plan['assignments']]))
+        identity = [step,plan['assignments']]
+        if self.config.get('elastic'):
+            plan['generation'] = self.selection.generation
+            identity.extend([self.manifest['job'], plan['generation']])
+        plan['plan_id']=session.sha(session.canonical(identity))
         return plan
 
     def _plan(self,step,tentative=False):
@@ -72,6 +83,7 @@ class AdaptiveAuthority(session.Authority):
             'assignment':session.sha(session.canonical([plan['plan_id'],role,ids])),
             'worker':role,'examples':ids,'inputs':[self.files[k] for k in ids],
             'plan_id':plan['plan_id'],'provisional':False,
+            **({'generation': plan['generation']} if 'generation' in plan else {}),
             'adapter_sha256':session.sha(adapter),'adapter':base64.b64encode(adapter).decode()}
 
     def next_assignment(self,role):
@@ -141,7 +153,7 @@ class AdaptiveAuthority(session.Authority):
     def submit(self,role,payload,receive_seconds=0):
         # The original receipt digest/key/schema/count/finite checks remain authoritative.
         self.receiving_seconds=receive_seconds
-        if role not in self.workers:raise ValueError('inactive worker')
+        if role not in self.workers and not self.config.get('elastic'):raise ValueError('inactive worker')
         if self.state['step']>=self.config['max_steps'] and payload['step']>=self.state['step']:
             raise ValueError('job complete')
         return super().submit(role,payload,receive_seconds)
@@ -161,6 +173,20 @@ class AdaptiveAuthority(session.Authority):
 
     def _commit(self,entries):
         start=time.perf_counter();step=self.state['step'];plan=self._plan(step)
+        if self.config.get('elastic'):
+            expected = plan['assignments']
+            actual = {role: json.loads(metadata) for role, _, _, metadata in entries}
+            if actual.keys() != expected.keys():
+                raise ValueError('receipt membership does not match the current plan')
+            covered = [example for batch in expected.values() for example in batch]
+            if sorted(covered) != sorted(plan['global_examples']) or len(set(covered)) != self.config['global_batch']:
+                raise ValueError('receipt plan must cover the global batch exactly once')
+            for role, _, count, metadata in entries:
+                info = actual[role]
+                if (info['examples'] != expected[role] or
+                        info['assignment'] != session.sha(session.canonical([plan['plan_id'], role, expected[role]])) or
+                        info['version'] != self.state['version'] or count != train.count([self.byid[k] for k in expected[role]])):
+                    raise ValueError('receipt does not match current generation, adapter version or target count')
         mean=train.aggregate([(train.unpack(e[1]),e[2]) for e in entries])
         if not all(train.torch.isfinite(v).all() for v in mean.values()):
             raise ValueError('nonfinite global gradient')
@@ -185,7 +211,8 @@ class AdaptiveAuthority(session.Authority):
             self.db.execute('UPDATE state SET blob=? WHERE id=1',(session.serialize(state),))
             self.db.execute('INSERT INTO commits VALUES(?,?)',(step,session.canonical(details)))
             self.state=state
-            self._plan(step+1)  # Commit actual next plan atomically with optimizer/cursor/receipt visibility.
+            if not self.config.get('elastic'):
+                self._plan(step+1)  # Legacy membership remains immutable.
             if os.environ.get('PILOT_CRASH')=='before_commit':os._exit(71)
         self.state=state
         if os.environ.get('PILOT_CRASH')=='after_commit':os._exit(72)
