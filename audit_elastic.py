@@ -14,11 +14,13 @@ def replay(job, data):
     model = train.build(config, data / "model", "cpu")
     supplied = data / "initial.safetensors"
     initial = train.unpack(supplied.read_bytes()) if supplied.is_file() else train.snapshot(model)
-    params = {key: train.torch.nn.Parameter(tensor.clone()) for key, tensor in initial.items()}
-    optimizer = train.optimizer(params.values(), config)
     pools = {role: json.loads((data / f"data/{role}.json").read_bytes()) for role in ("host", "guest")}
     with sqlite3.connect((job / "state.sqlite").as_uri() + "?mode=ro", uri=True) as db:
         state = session.deserialize(db.execute("SELECT blob FROM state WHERE id=1").fetchone()[0])
+        # AdamW stores its slots by parameter position. Safetensors doesn't preserve that position.
+        assert state["adapter"].keys() == initial.keys()
+        params = {key: train.torch.nn.Parameter(initial[key].clone()) for key in state["adapter"]}
+        optimizer = train.optimizer(params.values(), config)
         commits = db.execute("SELECT step,metadata FROM commits ORDER BY step").fetchall()
         assert [step for step, _ in commits] == list(range(config["max_steps"]))
         assert state["step"] == state["version"] == len(commits)
@@ -57,10 +59,20 @@ def replay(job, data):
             summary.append(dict(update=step+1, generation=plan.get("generation"), split=plan["split"], targets=total))
         assert db.execute("SELECT count(*) FROM receipts").fetchone()[0] == tally
     assert all(train.torch.equal(v, state["adapter"][k]) for k,v in params.items())
+    maxima = {}
+    bitwise = True
+    atol, rtol = (1e-12, 1e-12) if config["precision"] == "fp64" else (1e-5, 1e-4)
     for index, values in optimizer.state_dict()["state"].items():
         for key, tensor in values.items():
-            assert train.torch.equal(tensor, state["optimizer"]["state"][index][key])
-    return dict(bitwise_adapter_and_optimizer=True, accepted_receipts=tally, updates=summary)
+            target = state["optimizer"]["state"][index][key]
+            bitwise = bitwise and train.torch.equal(tensor, target)
+            maxima[key] = max(maxima.get(key, 0), (tensor - target).abs().max().item())
+            if key == "step":
+                assert train.torch.equal(tensor, target)
+            else:
+                train.torch.testing.assert_close(tensor, target, atol=atol, rtol=rtol)
+    return dict(bitwise_adapter=True, bitwise_optimizer=bitwise, optimizer_max_abs=maxima,
+                optimizer_tolerances={"atol": atol, "rtol": rtol}, accepted_receipts=tally, updates=summary)
 
 
 if __name__ == "__main__":

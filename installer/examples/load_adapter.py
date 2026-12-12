@@ -16,7 +16,7 @@ def load_and_check(directory):
     options = ({"revision": data["source"]["model_revision"]} if source == data["source"]["model"]
                else {"local_files_only": True})
     torch.set_num_threads(2)
-    model = AutoModelForCausalLM.from_pretrained(source, dtype=torch.float32, attn_implementation="eager", **options)
+    model = AutoModelForCausalLM.from_pretrained(source, torch_dtype=torch.float32, attn_implementation="eager", **options)
     model = PeftModel.from_pretrained(model, str(directory)).eval()
     recorded = data["evaluation"]
     row = recorded["example"]
