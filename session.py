@@ -249,11 +249,12 @@ def serve(root, bind, port, launcher_events=False):
     else:
         authority = Authority(root)
     secrets_ = json.loads((Path(root) / 'secrets.json').read_text())
+    selection = getattr(authority, 'selection', None)
     paired_path = Path(root) / 'pairing-host.json'
     enrollment = None
     if paired_path.is_file():
-        from pairing import Enrollment, EnrollmentError
-        enrollment = Enrollment(authority.db)
+        from pairing import Enrollment, EnrollmentError, Roster
+        enrollment = Roster(authority.db, selection.roles[1:]) if selection else Enrollment(authority.db)
         pairing_host = json.loads(paired_path.read_text())['host']
         guest_enrolled = enrollment.status()['state'] == 'enrolled'
     if launcher_events:
@@ -275,6 +276,9 @@ def serve(root, bind, port, launcher_events=False):
 
         def role(self):
             supplied = self.headers.get('Authorization', '').removeprefix('Bearer ')
+            if selection:
+                role = next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
+                return role if role == 'host' or role and enrollment and enrollment.enrolled(role) else None
             if enrollment is not None and not guest_enrolled:
                 return 'host' if hmac.compare_digest(secrets_['host'], supplied) else None
             return next((r for r, token in secrets_.items() if hmac.compare_digest(token, supplied)), None)
@@ -313,16 +317,21 @@ def serve(root, bind, port, launcher_events=False):
                         return self.send(400, {'error': 'Invalid pairing action.'})
                 with authority.lock:
                     if action is not None:
+                        if selection and selection.plan and action != 'status':
+                            return self.send(409, {'error': 'The worker group is already selected.'})
                         reply = enrollment.manage(action)
                     elif method == 'POST' and path == '/pairing/redeem':
-                        enrollment.authorize(credential, device, redeem=True)
+                        slot = enrollment.authorize(credential, device, redeem=True) or 'guest'
                         guest_enrolled = True
-                        reply = {'job': authority.manifest['job'], 'token': secrets_['guest']}
+                        reply = {'job': authority.manifest['job'], 'token': secrets_[slot], 'role': slot}
                     elif method == 'GET' and path == '/pairing/preview':
-                        enrollment.authorize(credential, device)
-                        reply = {'manifest': authority.manifest_for('guest'), 'host': pairing_host,
-                                 'step': authority.state['step'], 'expires': enrollment.status()['expires']}
+                        slot = enrollment.authorize(credential, device) or 'guest'
+                        reply = {'manifest': authority.manifest_for(slot), 'host': pairing_host,
+                                 'step': authority.state['step'], 'expires': enrollment.status()['expires'],
+                                 'execution': bool(selection)}
                     elif method == 'GET' and path.startswith('/pairing/artifact/'):
+                        if selection:
+                            return self.send(403, {'error': 'Enroll and wait for worker selection.'})
                         enrollment.authorize(credential, device)
                         return True
                     else:
@@ -338,6 +347,19 @@ def serve(root, bind, port, launcher_events=False):
             role = 'guest' if pairing_asset else self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})
+            if selection:
+                if self.path == '/execution/status':
+                    with authority.lock:
+                        return self.send(200, selection.status(role))
+                if self.path == '/execution/history' and role == 'host':
+                    with authority.lock:
+                        return self.send(200, selection.history())
+                if self.path == '/execution/probe':
+                    from execution import PROBE_BYTES
+                    return self.send(200, b'\0' * PROBE_BYTES, binary=True)
+                if self.path not in ('/status', '/manifest') and (
+                        not selection.plan or role not in authority.workers):
+                    return self.send(403, {'error': 'This device has no training assignment.'})
             if launcher_events and self.path == '/probe':
                 return self.send(200, b'\0' * 1094464, binary=True)
             if hasattr(authority,'next_assignment') and self.path=='/next':
@@ -435,6 +457,10 @@ def serve(root, bind, port, launcher_events=False):
                     return self.send(200, manifest)
                 if self.path == '/status':
                     status = authority.status()
+                    if selection:
+                        status['execution_planning'] = True
+                        if role == 'host':
+                            status['execution'] = selection.status(role)
                     if enrollment is not None and role == 'host':
                         status['pairing'] = enrollment.status()
                     return self.send(200, status)
@@ -446,6 +472,27 @@ def serve(root, bind, port, launcher_events=False):
             role = self.role()
             if not role:
                 return self.send(401, {'error': 'authentication required'})
+            if selection and self.path.startswith('/execution/'):
+                try:
+                    from execution import PROBE_BYTES
+                    size = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < size <= PROBE_BYTES:
+                        raise ValueError('Invalid planning request size.')
+                    raw = self.rfile.read(size)
+                    if self.path == '/execution/probe':
+                        return self.send(200, {'bytes': len(raw)})
+                    value = json.loads(raw)
+                    with authority.lock:
+                        if self.path == '/execution/device':
+                            selection.offer(role, value)
+                            return self.send(200, selection.status(role))
+                        if self.path == '/execution/start' and role == 'host':
+                            return self.send(200, selection.start(value))
+                    return self.send(403, {'error': 'Only the host can select the worker group.'})
+                except (ValueError, TypeError, KeyError, AttributeError) as error:
+                    return self.send(409, {'error': str(error)})
+            if selection and (not selection.plan or role not in authority.workers):
+                return self.send(403, {'error': 'This device has no training assignment.'})
             if launcher_events and self.path in ('/client', '/probe'):
                 try:
                     size = int(self.headers.get('Content-Length', 0))
@@ -542,6 +589,7 @@ if __name__ == '__main__':
     c.add_argument('--input-delivery', choices=['bundle','individual'])
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
+    c.add_argument('--execution-selection', choices=('auto', 'manual'))
     for name in ('serve', 'resume', 'status'):
         x = sub.add_parser(name)
         x.add_argument('--root', required=True)
@@ -559,6 +607,8 @@ if __name__ == '__main__':
         submitted = json.loads(a.submitted.read_bytes()) if a.submitted else None
         if submitted:
             options.update(lr=submitted['learning_rate'], batch_policy='submitted sequential full batches')
+        if a.execution_selection:
+            options['execution_selection'] = a.execution_selection
         create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options,submitted)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))

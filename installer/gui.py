@@ -27,9 +27,9 @@ from events import Cancelled, capture, check_cancel, emit
 from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume
 
 HERE = Path(__file__).resolve().parent
-ROLES = ("solo", "shared", "guest")
+ROLES = ("auto", "solo", "shared", "guest")
 SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
-            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle")
+            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold")
 
 
 def read(path, default=None):
@@ -52,6 +52,15 @@ def snapshot(job):
         role: len(entries) for role, entries in commit.get("plan", {}).get("assignments", {}).items()}}
 
 
+def saved_plan(checkpoint):
+    try:
+        with closing(sqlite3.connect(checkpoint.as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
+            row = db.execute("SELECT value FROM execution_plan WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else None
+    except sqlite3.OperationalError:
+        return None
+
+
 class Controller:
     def __init__(self, directory):
         self.directory = directory
@@ -60,6 +69,7 @@ class Controller:
         self.manual_gpu = threading.Event()
         self.invite_path = None
         self.pairing_manager = None
+        self.execution_manager = None
         self.setup = read(directory / "setup.json", {})
         self.preferences = read(directory / "preferences.json", {})
         if "role" not in self.preferences and self.setup.get("role") == "guest":
@@ -117,6 +127,9 @@ class Controller:
             manager = fields.pop("pairing_manager", None)
             if manager:
                 self.pairing_manager = manager
+            execution_manager = fields.pop("execution_manager", None)
+            if execution_manager:
+                self.execution_manager = execution_manager
             if path:
                 self.invite_path = path
                 self.view["invite_available"] = True
@@ -162,7 +175,8 @@ class Controller:
         adapter = checkpoint.parent / "adapter"
         exported = read(adapter / "se315_result.json")
         if exported:
-            return dict(exported, id=name, stage="complete", checkpoint=str(checkpoint), adapter_path=str(adapter))
+            return dict(exported, id=name, stage="complete", checkpoint=str(checkpoint), adapter_path=str(adapter),
+                        execution_plan=saved_plan(checkpoint))
         current = self.state()
         if current.get("project_id") != name:
             saved = read(submission / "status.json", {})
@@ -172,12 +186,13 @@ class Controller:
             stage = "exporting" if current.get("busy") else "interrupted"
         return {"id": name, "job_id": current.get("coordinator_job"), "stage": stage,
                 "message": current.get("message"), "checkpoint": str(checkpoint),
-                "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"]}
+                "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"],
+                "execution_plan": current.get("execution", {}).get("plan")}
 
     def submit_project(self, data):
         with self.guard:
             mode = self.setup.get("project_mode")
-            if mode not in ("solo", "shared"):
+            if mode not in ("auto", "solo", "shared"):
                 raise SetupError("Choose a notebook training mode under Open notebook or project in SE-315.")
             try:
                 name = project_job.stage(self.directory / "submissions", data)
@@ -230,8 +245,8 @@ class Controller:
                                       (("batch", 8), ("steps", 2), ("port", 8871)))
             except ValueError:
                 raise SetupError("Enter a valid batch size, update count, and coordinator port.") from None
-            if (batch not in ((8, 32, 64, 512) if role == "solo" else (8, 32, 64))
-                    or not 1 <= steps <= 6 or not 1024 <= port <= 65535):
+            if (not project and (batch not in (8, 32, 64, 512) or not 1 <= steps <= 6)
+                    or not 1024 <= port <= 65535):
                 raise SetupError("Check the batch, 1–6 updates, and coordinator port in Advanced settings.")
             policy, delivery, prefetch = (settings.get(key, default) for key, default in
                                           (("policy", "adaptive"), ("delivery", "bundle"), ("prefetch", "on")))
@@ -251,10 +266,17 @@ class Controller:
                     raise SetupError("Choose a reserve of 0–65536 MiB and an idle interval of 4–120 seconds.")
                 if action in ("start", "resume"):
                     lending = SimpleNamespace(reserve=reserve, idle_seconds=idle, manual=self.manual_gpu)
+            try:
+                threshold = float(settings.get("threshold") or 10) / 100
+            except ValueError:
+                raise SetupError("Enter a minimum estimated benefit from 0 to 50 percent.") from None
+            if not 0 <= threshold <= .5:
+                raise SetupError("Enter a minimum estimated benefit from 0 to 50 percent.")
             self.manual_gpu.clear()
             self.stop.clear()
             self.invite_path = None
             self.pairing_manager = None
+            self.execution_manager = None
             retained = {key: self.view[key] for key in ("checkpoint", "job", "step", "last_allocation", "policy", "prefetch")
                         if action == "resume" and key in self.view}
             previous_gpu = self.view.get("gpu") if role == self.view.get("role") else None
@@ -270,7 +292,7 @@ class Controller:
                 if action != "resume":
                     se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
                                     "dataset_fingerprint": spec["dataset_fingerprint"]})
-            if role in ("solo", "shared"):
+            if role != "guest":
                 self.resume = {"role": role, "name": name, "settings": settings}
                 if project:
                     self.resume["project"] = str(project)
@@ -280,7 +302,8 @@ class Controller:
                 jobs=self.path(settings.get("jobs")),
                 preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
                 invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
-                shared=role == "shared", share=share,
+                shared=role in ("auto", "shared"), share=share, threshold=threshold,
+                execution={"auto": "auto", "shared": "manual"}.get(role),
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
                 policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending,
@@ -322,7 +345,7 @@ class Controller:
                         se315.host_setup(runtime, args, self.setup, save, self.directory)
                     elif role == "solo":
                         self.solo(runtime, args, save)
-                    elif role == "shared":
+                    elif role in ("auto", "shared"):
                         se315.host_setup(runtime, args, self.setup, save, self.directory)
                     else:
                         se315.guest(runtime, args, self.setup, save, self.directory)
@@ -427,7 +450,7 @@ def handler(controller, key):
                 return self.respond(403, {"error": "Open SE-315 from its installed shortcut."})
             try:
                 count = int(self.headers.get("Content-Length", "0"))
-                if not 0 < count <= (4 * 1024**2 if self.path == "/api/project-submit" else 16384):
+                if not 0 < count <= (32 * 1024**2 if self.path == "/api/project-submit" else 16384):
                     raise ValueError
                 data = json.loads(self.rfile.read(count))
                 if not isinstance(data, dict):
@@ -435,8 +458,8 @@ def handler(controller, key):
                 if self.path == "/api/project-scan":
                     return self.respond(200, {"candidates": project_scan.scan(data["path"])})
                 elif self.path == "/api/project-profile":
-                    if data.get("mode") not in ("solo", "shared"):
-                        raise SetupError("Choose Train on this PC or Host a shared session.")
+                    if data.get("mode") not in ("auto", "solo", "shared"):
+                        raise SetupError("Choose Automatic, This PC only, or Shared session.")
                     with controller.guard:
                         controller.preferences_for(data["mode"], data.get("settings", {}))
                         controller.setup["project_mode"] = data["mode"]
@@ -445,6 +468,15 @@ def handler(controller, key):
                     return self.respond(200, controller.submit_project(data))
                 elif self.path == "/api/start":
                     controller.begin(data)
+                elif self.path == "/api/execution-start":
+                    with controller.guard:
+                        manager = controller.execution_manager
+                        if not manager or controller.stop.is_set() or controller.view.get("stage") != "planning":
+                            raise SetupError("Wait for setup to finish before starting.")
+                    try:
+                        manager.start(data.get("manual", []))
+                    except SetupError:
+                        raise SetupError("The plan could not start. Select only ready devices and check that the coordinator is reachable.") from None
                 elif self.path == "/api/gpu-now":
                     with controller.guard:
                         if (controller.view.get("stage") != "gpu_wait" or

@@ -15,6 +15,11 @@ MODEL_SHA = "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
 CONFIG_SHA = "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b"
 
 
+SUPPORTED_BATCHES = (8, 32, 64, 128, 256, 512, 1024, 2048, 8192)
+MAX_ROWS = 65_536
+MAX_SUBMISSION = 32 * 1024**2
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
@@ -71,8 +76,9 @@ def collect(trainer):
     require(args.lr_scheduler_type == "constant", "lr_scheduler_type", "'constant'")
     require(math.isfinite(args.learning_rate) and 0 < args.learning_rate <= .01, "learning_rate", "a value in (0, 0.01]")
     steps, batch = args.max_steps, args.gradient_accumulation_steps
-    require(1 <= steps <= 6, "max_steps", "an explicit value from 1 to 6")
-    require(batch in (8, 32, 64), "gradient_accumulation_steps", "8, 32 or 64")
+    require(type(steps) is int and steps > 0, "max_steps", "an explicit positive update count")
+    require(batch in SUPPORTED_BATCHES, "gradient_accumulation_steps", str(SUPPORTED_BATCHES))
+    require(steps * batch <= MAX_ROWS, "max_steps × gradient_accumulation_steps", f"at most {MAX_ROWS} rows per submission")
 
     model = trainer.model
     require(type(model) is PeftModelForCausalLM and type(model.get_base_model()) is Qwen2ForCausalLM,
@@ -145,8 +151,11 @@ def service():
 
 
 def request(path, data=None):
+    payload = canonical(data) if data is not None else None
+    if payload is not None and len(payload) > MAX_SUBMISSION:
+        raise ValueError("SE-315 limits a submitted recipe, dataset and adapter to 32 MiB.")
     origin, key = service()
-    req = Request(origin + "/api/" + path, data=canonical(data) if data is not None else None,
+    req = Request(origin + "/api/" + path, data=payload,
                   headers={"Origin": origin, "X-SE315-Key": key, "Content-Type": "application/json"})
     try:
         with build_opener(ProxyHandler({})).open(req, timeout=20) as answer:

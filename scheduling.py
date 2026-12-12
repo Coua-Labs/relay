@@ -31,6 +31,35 @@ def allocation(rows, workers, counts):
     return result
 
 
+def bounded_candidates(rows, workers, observed, old, equal, limit):
+    """Use the affine minimax starting point and refine against the exact row costs."""
+    from execution import allocation as minimax
+    total = len(rows)
+    mean = sum(sum(t != -100 for t in r['labels'][1:]) for r in rows) / total
+    protected = sum(bool(r.get('host_only')) for r in rows)
+    lower = [max(1, p - limit, e if p > e else 1, protected if w == 'host' else 1)
+             for w, p, e in zip(workers, old, equal)]
+    upper = [min(p + limit, e if p < e else total) for p, e in zip(old, equal)]
+    costs = [(max(1e-9, mean / observed[w]['tokens_per_second'] + observed[w].get('fetch_seconds_per_file', 0)),
+              observed[w].get('transfer_seconds', 0)) for w in workers]
+    try:
+        best, _ = minimax(total, costs, lower, upper)
+    except ValueError:
+        return [old]
+    candidates = {tuple(old), tuple(best)}
+    for i, n in enumerate(best):
+        if n <= lower[i]:
+            continue
+        for j, m in enumerate(best):
+            if i == j or m >= upper[j]:
+                continue
+            proposal = best[:]
+            proposal[i] -= 1
+            proposal[j] += 1
+            candidates.add(tuple(proposal))
+    return sorted(candidates)
+
+
 def choose(config, rows, observed, files, previous=None):
     workers=config['workers']; batch=len(rows)
     equal=tuple(batch//len(workers)+(i < batch%len(workers)) for i in range(len(workers)))
@@ -43,7 +72,10 @@ def choose(config, rows, observed, files, previous=None):
     known=all(observed.get(w,{}).get('tokens_per_second',0)>0 for w in workers)
     if config.get('robust_scheduler'):
         known=known and all(len(observed[w]['transfer_samples']) >= 3 for w in workers)
-    search = compositions(batch,len(workers)) if config['policy']=='adaptive' and known else [initial if config['policy']=='adaptive' else fixed]
+    if config['policy']=='adaptive' and known and (batch > 128 or len(workers) > 3):
+        search = bounded_candidates(rows, workers, observed, old, equal, limit)
+    else:
+        search = compositions(batch,len(workers)) if config['policy']=='adaptive' and known else [initial if config['policy']=='adaptive' else fixed]
     best=None;old_finish=None
     for counts in search:
         if any(abs(a-b)>limit for a,b in zip(counts,old)) and config['policy']=='adaptive' and known:

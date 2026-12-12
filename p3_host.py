@@ -103,12 +103,12 @@ def project_mounts(project):
 
 
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
-           pairing_host=None, project=None):
+           pairing_host=None, project=None, execution=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
     release = shared_release() if delivery else None
-    if delivery and (not release or workers != 'host,guest' and not project):
+    if delivery and (not release or workers != 'host,guest' and not (project or execution)):
         raise ValueError('Shared input delivery requires the packaged two-worker runtime.')
     image_id = release['image_id'] if release else IMAGE['image_id']
     actual = json.loads(docker('image','inspect', image_id))[0]
@@ -122,8 +122,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
     staged = target.with_name(target.name + '-prepare-' + uuid4().hex[:8]) if project else target
     relative = '/large/jobs/'+staged.name
-    extras = [*project_mounts(project), '--mount',
-              f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly'] if project else []
+    extras = project_mounts(project) if project else []
+    if project or execution:
+        extras += ['--mount', f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly']
     offline = ['--network', 'none'] if project else []
     command = ['run', '--rm', *offline, *container_owner(), *job_mounts(), *extras, image_id,
         'python','session.py','create','--root',relative,'--artifacts','/submitted' if project else '/large/qwen',
@@ -135,6 +136,8 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             command.append('--robust-scheduler')
     if project:
         command.extend(['--submitted', '/submitted/recipe.json'])
+    if execution:
+        command.extend(['--execution-selection', execution])
     started = time.perf_counter()
     try:
         output = docker(*command)
@@ -165,9 +168,14 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
         new['host_pairing_module_sha256']=sha(target/'pairing.py')
         write(target/'pairing-host.json', {'host': pairing_host})
-    elif project:
+    elif project or execution:
         shutil.copyfile(ROOT/'session.py', target/'coordinator.py')
         new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
+    if execution:
+        new['execution_modules'] = {}
+        for module in ('adaptive.py', 'scheduling.py', 'execution.py'):
+            shutil.copyfile(ROOT / module, target / module)
+            new['execution_modules'][module] = sha(target / module)
     write(target/'manifest.json',new)
     write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
         'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256'],
@@ -198,12 +206,21 @@ def start(name):
                 raise ValueError('pairing coordinator files differ from the pinned job')
             mount = ['--mount', f'type=bind,source={coordinator},target=/app/session.py,readonly',
                      '--mount', f'type=bind,source={pairing},target=/app/pairing.py,readonly']
-        elif c.get('project'):
+        elif c.get('project') or manifest.get('execution_modules'):
             coordinator = job(name)/'coordinator.py'
             module_hash = sha(coordinator)
             mount = ['--mount', f'type=bind,source={coordinator},target=/app/session.py,readonly']
         if c.get('project'):
             mount.extend(project_mounts(Path(c['project'])))
+        modules = manifest.get('execution_modules')
+        if modules:
+            if set(modules) != {'adaptive.py', 'scheduling.py', 'execution.py'}:
+                raise ValueError('Unexpected execution coordinator modules.')
+            for module, digest in modules.items():
+                snapshot = job(name) / module
+                if sha(snapshot) != digest:
+                    raise ValueError('Execution coordinator differs from this job checkpoint.')
+                mount.extend(['--mount', f'type=bind,source={snapshot},target=/app/{module},readonly'])
     elif c['image_id'] == IMAGE['image_id']:
         module=job(name)/'coordinator.py' if manifest.get('host_coordinator_module_sha256') else ROOT/'session.py'
         module_hash=sha(module)

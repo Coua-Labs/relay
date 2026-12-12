@@ -17,18 +17,21 @@
     <section id="home">
       <h1>GPU training</h1>
       <div class="roles" aria-label="Training role">
+        <button class="role" data-role="auto" type="button">
+          <span class="role-title">Automatic (recommended)</span><span>Choose the devices expected to finish first.</span>
+        </button>
         <button class="role" data-role="solo" type="button">
-          <span class="role-title">Train on this PC</span><span>Use one local GPU with prefetch on.</span>
+          <span class="role-title">This PC only</span><span>Use one local GPU with prefetch on.</span>
         </button>
         <button class="role" data-role="shared" type="button">
-          <span class="role-title">Host a shared session</span><span>Train with a guest over private HTTPS.</span>
+          <span class="role-title">Shared session</span><span>Choose which ready GPUs train together.</span>
         </button>
         <button class="role" data-role="guest" type="button">
           <span class="role-title">Lend my GPU</span><span>Join a host with a private pairing link.</span>
         </button>
       </div>
       <section class="panel setup" aria-labelledby="setup-title">
-        <div class="panel-head"><h2 id="setup-title">Train on this PC</h2><span id="home-status" class="pill" hidden></span></div>
+        <div class="panel-head"><h2 id="setup-title">This PC only</h2><span id="home-status" class="pill" hidden></span></div>
         <div class="facts" id="preset"></div>
         <p id="hardware" class="muted" hidden></p>
         <details id="project-panel">
@@ -40,8 +43,9 @@
             <label for="project-mode">Notebook training mode</label>
             <select id="project-mode">
               <option value="">Choose once</option>
-              <option value="solo">Train on this PC</option>
-              <option value="shared">Host a shared session</option>
+              <option value="auto">Automatic (recommended)</option>
+              <option value="solo">This PC only</option>
+              <option value="shared">Shared session</option>
             </select>
             <button class="quiet" type="button" id="project-save">Save notebook configuration</button>
             <label for="project-candidate">Candidate training calls</label>
@@ -79,6 +83,7 @@
               <div class="wide" id="share-field" hidden><label for="device-share-link">Tailscale device-share link (optional)</label><input id="device-share-link" type="password" spellcheck="false" autocomplete="off" placeholder="Include the host device share in the pairing link"></div>
               <div id="batch-field"><label for="batch">Global batch</label><select id="batch"><option>8</option><option>32</option><option>64</option><option id="solo-batch">512</option></select></div>
               <div id="steps-field"><label for="steps">Updates</label><input type="number" min="1" max="6" id="steps" value="2"></div>
+              <label id="threshold-field" hidden>Minimum estimated benefit (%)<input id="threshold" type="number" min="0" max="50" value="10"></label>
               <div id="port-field"><label for="port">Coordinator port</label><input type="number" min="1024" max="65535" id="port" value="8871"></div>
               <div id="policy-field"><label for="policy">Work split</label><select id="policy"><option value="adaptive">Automatic split</option><option value="equal">Fixed equal split</option></select></div>
               <div id="delivery-field"><label for="delivery">Guest input delivery</label><select id="delivery"><option value="bundle">Verified bundle</option><option value="individual">Individual requests</option></select></div>
@@ -114,6 +119,13 @@
             <button id="resume" class="primary" type="button" hidden>Resume job</button>
           </div>
           <p class="muted" id="pairing-expiry" hidden></p>
+          <section id="execution-panel" hidden>
+            <h3 id="execution-title">Available devices</h3>
+            <p id="execution-estimate" class="muted"></p>
+            <ul id="execution-devices"></ul>
+            <details id="execution-why" hidden><summary>Why this selection?</summary><ul id="execution-reasons"></ul></details>
+            <button id="execution-start" class="primary" type="button" hidden>Start with available devices</button>
+          </section>
         </section>
         <section class="panel" aria-labelledby="worker-title">
           <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>

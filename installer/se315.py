@@ -15,6 +15,7 @@ import time
 from urllib.parse import urlsplit
 from uuid import uuid4
 
+import execution
 import p3_host as host
 from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtain, origin, parse_invite, verified
 from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit, graphical
@@ -144,12 +145,14 @@ def get_manifest(invite, ca, save):
 def job_update(status, maximum):
     clients = {
         role: {key: value.get(key) for key in ("phase", "gpu_name", "gpu_uuid", "observed_unix")}
-        for role, value in status.get("clients", {}).items() if role in ("host", "guest")
+        for role, value in status.get("clients", {}).items() if role in execution.ROLES
     }
     emit(step=status["step"], maximum=maximum, clients=clients,
          last_allocation=status.get("last_allocation", {}), pending=status.get("pending", []),
          allocation_history=status.get("allocation_history", []), last_inputs=status.get("last_inputs", {}),
          scheduler_decision=status.get("scheduler_decision"), prefetched=status.get("prefetched", {}))
+    if "execution" in status:
+        emit(execution=status["execution"])
     if "pairing" in status:
         emit(pairing_state=status["pairing"])
 
@@ -300,6 +303,10 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         if result.get("pass") is not True or not result.get("gpu"):
             raise SetupError("The worker did not confirm CUDA. Check NVIDIA GPU access and retry.")
         record.update(verified_gpu_uuid=result.get("verified_uuid"), cuda_smoke=True, smoke_seconds=round(time.monotonic() - start, 2))
+        if initial.get("execution_planning"):
+            device = dict(runtime.gpu, ready=True, missing=0,
+                          startup=record["smoke_seconds"])
+            authority.json("/execution/device", device)
         emit("GPU ready. CUDA smoke passed.", stage="gpu_ready", cuda=True)
         announce("Ready")
         if prepare_only:
@@ -360,6 +367,88 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         runtime.call("stop", "--time", "2", name)
         record["worker_wall_seconds"] = round(time.monotonic() - start, 2)
         save_json(record_path, record)
+
+
+def wait_for_selection(runtime, authority, maximum, missing, lending):
+    required = GPU_MIN_MIB + (lending.reserve if lending else 0)
+    window = IdleWindow(required, lending.idle_seconds if lending else 6)
+    network = {}
+    sampled = False
+    last_phase = None
+    try:
+        while True:
+            check_cancel()
+            sample = next((g for g in gpu_samples() if g["uuid"] == runtime.gpu["uuid"]), {})
+            reason, _ = window.observe(sample, time.monotonic(), False)
+            device = dict(runtime.gpu, free_mib=sample.get("free_mib"), utilization=sample.get("utilization"),
+                          ready=reason is None, missing=missing, **network)
+            try:
+                phase = authority.json("/execution/device", device)["phase"]
+                if phase == "selected":
+                    check_cancel()
+                    return True
+                status = authority.json("/status")
+                job_update(status, maximum)
+                if status["step"] >= maximum:
+                    emit("The host finished training.", stage="complete")
+                    return False
+                if phase == "standby":
+                    emit("Connected — on standby. The host currently has enough compute capacity.", stage="standby")
+                else:
+                    emit(reason or "GPU available. Waiting for the host to start the job.", stage="execution_wait")
+                    if not sampled and reason is None:
+                        sampled = True
+                        started = time.monotonic()
+                        authority.json("/execution/status")
+                        rtt = time.monotonic() - started
+                        started = time.monotonic()
+                        with authority.open("/execution/probe") as response:
+                            received = len(response.read(execution.PROBE_BYTES))
+                        down = received / max(time.monotonic() - started - rtt, 0.001)
+                        started = time.monotonic()
+                        authority.json("/execution/probe", "0" * (execution.PROBE_BYTES - 2))
+                        up = execution.PROBE_BYTES / max(time.monotonic() - started - rtt, 0.001)
+                        network = dict(rtt=rtt, down=down, up=up, probe_seconds=time.monotonic() - started)
+                last_phase = phase
+            except RouteError:
+                if last_phase != "standby":
+                    emit("Waiting for the host. Check the private route or stop lending.", stage="disconnected")
+            interruptible_wait(2)
+    finally:
+        if cancelled():
+            try:
+                authority.json("/execution/device", dict(runtime.gpu, ready=False, missing=missing))
+            except SetupError:
+                pass
+
+
+class ExecutionStart:
+    def __init__(self, authority, timing_path, threshold):
+        self.authority = authority
+        self.timing_path = timing_path
+        self.threshold = threshold
+
+    def start(self, manual):
+        history = json.loads(self.timing_path.read_bytes()) if self.timing_path.is_file() else []
+        return self.authority.json("/execution/start", dict(manual=manual, history=history[-96:],
+                                                            threshold=self.threshold))
+
+
+def execution_lobby(runtime, authority, timing_path, threshold, pairing):
+    status = authority.json("/execution/status")
+    if status["plan"]:
+        emit(execution=status)
+        return status["plan"]
+    manager = ExecutionStart(authority, timing_path, threshold)
+    while True:
+        check_cancel()
+        status = authority.json("/execution/device", dict(runtime.gpu, ready=True, missing=0))
+        emit(execution=status, execution_manager=manager)
+        if status["plan"]:
+            return status["plan"]
+        emit("Copy a pairing link or start now with the devices already available." if pairing else
+             "Start now on this PC. To invite guests, configure a private route in Advanced.", stage="planning")
+        interruptible_wait(1)
 
 
 def guest(runtime, args, state, save, state_dir):
@@ -427,7 +516,9 @@ def guest(runtime, args, state, save, state_dir):
             save(tunnel_ca=str(ca))
         status = authority.json("/status")
     image = invite["image_id"]
-    if invite["role"] != "guest" or image not in (IMAGE, SHARED_IMAGE):
+    planning = bool(manifest["training"].get("execution_selection"))
+    valid_roles = execution.ROLES[1:] if planning else ("guest",)
+    if invite["role"] not in valid_roles or image not in (IMAGE, SHARED_IMAGE):
         raise SetupError("Request a guest invite for this SE-315 installer release.")
     archive, files = manifest_files(manifest, invite)
     training = manifest["training"]
@@ -453,6 +544,24 @@ def guest(runtime, args, state, save, state_dir):
         emit("Review the workload and click Lend when free.", stage="invite_ready", maximum=max_steps,
              step=status["step"], expected_download=remaining, static_asset_bytes=size)
         return
+    lending = getattr(args, "lending", None)
+    if planning:
+        if link:
+            check_cancel()
+            granted = authority.json("/pairing/redeem", {})
+            if granted["job"] != invite["job"] or granted.get("role") not in valid_roles:
+                raise SetupError("The host returned a different job or device slot. Retry the same pairing link.")
+            invite.update(role=granted["role"], token=granted["token"])
+            save_json(retained_path, {"invite": invite, "ca": str(ca) if ca else None})
+            authority = Authority(invite, ca, pin=bool(ca))
+            link = None
+        emit(enrolled=True, lending_role=invite["role"])
+        missing = sum(item["bytes"] for item in ([archive] if cold else []) + files
+                      if not (cache / item["path"]).is_file()
+                      or (cache / item["path"]).stat().st_size != item["bytes"])
+        if not wait_for_selection(runtime, authority, max_steps, missing, lending):
+            return
+    began = time.monotonic() if planning else began
     emit(f"Authorized release assets to check or download: {size:,} bytes. Assigned examples arrive during training.",
          stage="downloading", total_assets=size)
     if not args.noninteractive:
@@ -589,6 +698,7 @@ def host_setup(runtime, args, state, save, state_dir):
     host.JOB_ROOT = getattr(args, "jobs", None)
     host.DOCKER = runtime.command
     host.IMAGE["archive_path"] = str(archive)
+    mode = getattr(args, "execution", None)
     route = {}
     profile = state_dir / "private" / "route.json"
     if getattr(args, "shared", False):
@@ -596,7 +706,7 @@ def host_setup(runtime, args, state, save, state_dir):
         if profile.is_file() and not route:
             route = json.loads(profile.read_bytes())
     endpoint = args.host_endpoint or route.get("endpoint")
-    if getattr(args, "shared", False) and not endpoint:
+    if getattr(args, "shared", False) and not endpoint and mode != "auto":
         if not WINDOWS:
             raise SetupError("Configure the existing HTTPS/SSH route once in Advanced. SE-315 can reuse it after the guest verifies it.")
         endpoint = "T"
@@ -605,6 +715,8 @@ def host_setup(runtime, args, state, save, state_dir):
         args.port = int(route["port"])
     if WINDOWS and endpoint and endpoint.lower() == "t":
         endpoint = tailscale_host(save, args.port)
+    if mode == "auto" and not endpoint:
+        emit("Only this PC is available. To invite guests, set a private route in Advanced before opening a session.")
     if not args.noninteractive and not endpoint:
         print("Enter runs solo, offline with the verified assets. For a paired job, paste the private HTTPS "
               f"origin already forwarded to this PC on port {args.port}.")
@@ -634,7 +746,7 @@ def host_setup(runtime, args, state, save, state_dir):
         path = assets / "qwen" / item["path"]
         if not verified(path, item["bytes"], item["sha256"]):
             raise SetupError(f"Host asset {item['path']} is missing or changed. Restore the pinned host artifacts.")
-    job_key = "paired_job" if endpoint else "solo_job"
+    job_key = "automatic_job" if mode == "auto" else "paired_job" if endpoint else "solo_job"
     name = args.job_name or state.get(job_key) or ("installer-" + uuid4().hex[:10])
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name):
         raise SetupError("Use a job name of 1–40 lowercase letters, digits or hyphens.")
@@ -642,7 +754,7 @@ def host_setup(runtime, args, state, save, state_dir):
         check_cancel()
         save(**{job_key: name})
         existing = (host.job(name) / "host.json").is_file()
-        use_shared = bool((endpoint or project) and SHARED)
+        use_shared = bool((endpoint or project or mode) and SHARED)
         image = host.config(name)["image_id"] if existing else (SHARED_IMAGE if use_shared else IMAGE)
         if image not in (IMAGE, SHARED_IMAGE):
             raise SetupError("This retained job requires its matching SE-315 worker release.")
@@ -664,11 +776,11 @@ def host_setup(runtime, args, state, save, state_dir):
             if use_shared:
                 ensure_worker(runtime, SHARED_IMAGE, archive)
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
-                            workers="host,guest" if endpoint else "host",
-                            policy=getattr(args, "policy", "adaptive") if endpoint else "equal",
+                            workers=",".join(execution.ROLES) if endpoint and mode else "host,guest" if endpoint else "host",
+                            policy=("adaptive" if mode == "auto" else getattr(args, "policy", "adaptive")) if endpoint else "equal",
                             prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
-                            pairing_host=socket.gethostname()[:80] if getattr(args, "shared", False) else None,
-                            project=project)
+                            pairing_host=socket.gethostname()[:80] if endpoint and getattr(args, "shared", False) else None,
+                            project=project, execution=mode)
             else:
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest" if endpoint else "host")
@@ -723,31 +835,53 @@ def host_setup(runtime, args, state, save, state_dir):
                     emit("Share this host device with your guest in Tailscale if they do not already have access.")
             manifest_files(authority.json("/manifest"), invite)
             check_space(cache, GIB // 2, "host example cache volume")
+            final = {}
+            plan = None
+            timings = None
+            timing_path = state_dir / "private" / "device-performance.json"
+            if manifest["training"].get("execution_selection"):
+                plan = execution_lobby(runtime, authority, timing_path, getattr(args, "threshold", execution.BENEFIT), endpoint)
             if not project or authority.json("/status")["step"] < manifest["training"]["max_steps"]:
                 worker(runtime, invite, authority, cache, state_dir,
                        network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
                        model_source=assets / "qwen",
                        prepare_only=args.prepare_only, max_steps=manifest["training"]["max_steps"])
+            if plan:
+                timings = authority.json("/execution/history")
         finally:
             try:
                 final = authority.json("/status")
                 job_update(final, manifest["training"]["max_steps"])
-                if endpoint and (route_selection.lower() == "t" or final.get("clients", {}).get("guest")):
+                if endpoint and (route_selection.lower() == "t" or any(r != "host" for r in final.get("clients", {}))
+                                 or any(d["role"] != "host" for d in final.get("execution", {}).get("devices", []))):
                     save(verified_host_route={"endpoint": route_selection, "port": config["port"],
                                               "ca": str(ca_path) if ca_path else None})
             except SetupError:
                 pass
             runtime.call("stop", config["container"])
             runtime.call("rm", config["container"])
+        export_seconds = 0
         if project:
             check_cancel()
+            export_started = time.monotonic()
             emit("Exporting the PEFT adapter and recording its evaluation.", stage="exporting")
             runner = Path(project_job.__file__).resolve()
             host.docker("run", "--rm", "--network", "none", *host.container_owner(), *host.job_mounts(),
                         *host.project_mounts(project), "--mount", f"type=bind,source={runner},target=/app/project_job.py,readonly",
                         config["image_id"], "python", "/app/project_job.py", "/large/jobs/" + host.job(name).name,
                         "/submitted")
+            export_seconds = time.monotonic() - export_started
             emit("Training and adapter export complete.", stage="complete", adapter_path=str(host.job(name) / "adapter"))
+        if plan and final.get("step") == manifest["training"]["max_steps"]:
+            emit(execution_elapsed=round(time.time() - plan["started_unix"], 2))
+            if timings:
+                for timing in timings:
+                    if timing["local"]:
+                        timing["export"] = round(export_seconds, 2)
+                previous = json.loads(timing_path.read_bytes()) if timing_path.is_file() else []
+                timing_path.parent.mkdir(mode=0o700, exist_ok=True)
+                save_json(timing_path, (previous + timings)[-96:])
+
 
 
 def main():

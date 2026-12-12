@@ -27,9 +27,14 @@ class AdaptiveAuthority(session.Authority):
         self.state.setdefault('observed',{})
         self.state.setdefault('split',{})
         self.step_started=time.perf_counter()
+        self.selection = None
+        if self.config.get('execution_selection'):
+            from execution import Selection
+            self.selection = Selection(self, len(train.pack(self.state['adapter'])))
         self.recovered=bool(self.db.execute('SELECT 1 FROM plans WHERE step=?',(self.state['step'],)).fetchone())
-        with self.db:
-            self._plan(self.state['step'])
+        if not self.selection or self.selection.plan:
+            with self.db:
+                self._plan(self.state['step'])
 
     def _build(self,step):
         rows=scheduling.global_rows(self.rows,step,self.config['global_batch'])

@@ -12,6 +12,10 @@ MODEL = "Qwen/Qwen2.5-0.5B"
 REVISION = "060db6499f32faf8b98477b0a26969ef7d8b9987"
 
 
+SUPPORTED_BATCHES = (8, 32, 64, 128, 256, 512, 1024, 2048, 8192)
+MAX_ROWS = 65_536
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
@@ -26,7 +30,7 @@ def digest(blob):
 
 def stage(root, data):
     rows, batch, steps = data["rows"], data["batch"], data["steps"]
-    if (type(batch) is not int or batch not in (8, 32, 64) or type(steps) is not int or not 1 <= steps <= 6
+    if (type(batch) is not int or batch not in SUPPORTED_BATCHES or type(steps) is not int or not 1 <= steps <= MAX_ROWS // batch
             or not isinstance(rows, list) or len(rows) != batch * steps
             or not 0 < data["learning_rate"] <= .01 or not re.fullmatch("[0-9a-f]{64}", data["frozen_sha256"])):
         raise ValueError("Invalid submitted recipe.")

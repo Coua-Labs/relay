@@ -1,11 +1,12 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
-const titles = {solo: "Train on this PC", shared: "Host a shared session", guest: "Lend my GPU"};
+const titles = {auto: "Automatic", solo: "This PC only", shared: "Shared session", guest: "Lend my GPU"};
 const stages = {
   checking: "Checking this PC", ready: "Ready to join", invite_ready: "Pairing preview",
   network_action: "Private network setup needed", enrolled: "Enrolled",
-  gpu_wait: "Waiting for GPU",
+  gpu_wait: "Waiting for GPU", planning: "Choosing devices", execution_wait: "Waiting for host selection",
+  standby: "On standby",
   exporting: "Exporting adapter",
   starting: "Starting job", downloading: "Checking and downloading assets",
   verifying: "Checking CUDA", gpu_ready: "GPU ready", training: "Training",
@@ -13,8 +14,10 @@ const stages = {
   stopped: "Stopped", error: "Needs attention", complete: "Completed"
 };
 const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs",
-  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle"];
-let role = "solo";
+  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold"];
+let role = "auto";
+const manualDevices = new Set();
+let planningJob;
 let state = {};
 let initialized = false;
 let showingJob = false;
@@ -66,9 +69,10 @@ function settings() {
   const fields = configKeys.filter(field => {
     if (field.startsWith("gpu_")) return role === "guest";
     if (field === "host_assets") return role !== "guest";
-    if (["endpoint", "port", "policy", "delivery", "prefetch"].includes(field)) return role === "shared";
+    if (["endpoint", "port", "policy", "delivery", "prefetch", "threshold"].includes(field)) return hostingShared();
     if (field === "steps" || field === "batch" || field === "jobs") return role !== "guest";
-    if (field === "ca" || field === "preload") return role === "guest";
+    if (field === "ca") return role === "guest" || hostingShared();
+    if (field === "preload") return role === "guest";
     return true;
   });
   return Object.fromEntries(fields.map(field => [field, byId(field).value.trim() ||
@@ -81,7 +85,6 @@ function applySettings() {
   const saved = state.settings?.[role] || {};
   for (const field of configKeys) if (field !== "gpu_uuid") byId(field).value = saved[field] ?? defaults[field] ?? "";
   byId("gpu_uuid").value = saved.gpu_uuid || "";
-  if (role !== "solo" && byId("batch").value === "512") byId("batch").value = "8";
   byId("cache").placeholder = role === "guest" ? (state.guest_cache || "") : (state.host_cache || "");
 }
 
@@ -101,6 +104,8 @@ function deliveryLabel(mode) {
   return {bundle: "Verified bundles", individual: "Individual requests", legacy: "Individual requests (legacy runtime)"}[mode] || "";
 }
 
+function hostingShared() { return role === "auto" || role === "shared"; }
+
 function renderHome() {
   visible("project-panel", role !== "guest");
   if (!byId("project-mode").value && state.project_mode) byId("project-mode").value = state.project_mode;
@@ -110,17 +115,18 @@ function renderHome() {
   });
   text("setup-title", titles[role]);
   visible("host-fields", role !== "guest");
-  visible("route-fields", role === "shared");
-  visible("share-field", role === "shared" && state.windows);
+  visible("route-fields", hostingShared());
+  visible("share-field", hostingShared() && state.windows);
   visible("tailscale", state.windows);
   visible("invite-fields", role === "guest");
-  visible("port-field", role === "shared");
-  for (const field of ["policy", "delivery", "prefetch"]) visible(`${field}-field`, role === "shared");
+  visible("port-field", hostingShared());
+  for (const field of ["policy", "delivery", "prefetch"]) visible(`${field}-field`, hostingShared());
   visible("batch-field", role !== "guest");
   visible("steps-field", role !== "guest");
   visible("jobs-field", role !== "guest");
-  visible("solo-batch", role === "solo");
-  visible("ca-field", role === "guest" || role === "shared");
+  visible("solo-batch", true);
+  visible("threshold-field", role === "auto");
+  visible("ca-field", role === "guest" || hostingShared());
   visible("preload-field", role === "guest");
   visible("check", role === "guest");
   const guestStatus = state.role === "guest" && role === "guest" && isCheck();
@@ -131,8 +137,8 @@ function renderHome() {
   else facts("Qwen 2.5 0.5B · LoRA", `Batch ${byId("batch").value}`,
     role === "solo" ? "1 worker · Prefetch on" :
       byId("policy").value === "adaptive" ? "Automatic split" : fixed(Number(byId("batch").value)),
-    role === "shared" && deliveryLabel(byId("delivery").value),
-    role === "shared" && (byId("prefetch").value === "on" ? "Prefetch one batch" : "Prefetch off"));
+    hostingShared() && deliveryLabel(byId("delivery").value),
+    hostingShared() && (byId("prefetch").value === "on" ? "Prefetch one batch" : "Prefetch off"));
   visible("home-status", Boolean(guestStage));
   text("home-status", guestStage || "");
   byId("home-status").dataset.kind = state.stage || "";
@@ -160,12 +166,57 @@ function renderHome() {
   visible("device-share", guestStatus && state.stage === "network_action" && state.device_share_available);
   visible("rejoin", role === "guest" && state.has_guest_enrollment && !state.busy && state.stage !== "complete");
   const confirmed = role === "guest" && previewed && byId("invite").value.trim() === previewed && state.stage === "invite_ready";
-  text("start", role === "solo" ? "Start training" : role === "shared" ? "Start shared session" : confirmed ? "Lend when free" : "Preview pairing");
+  text("start", role === "solo" ? "Start training" : hostingShared() ? "Open session" : confirmed ? "Lend when free" : "Preview pairing");
   byId("start").disabled = state.busy || submitting || (role === "guest" && !byId("invite").value.trim());
   byId("check").disabled = state.busy || submitting;
 }
 
+function renderExecution() {
+  const execution = state.execution;
+  visible("execution-panel", Boolean(execution));
+  if (!execution) return;
+  if (planningJob !== state.job) {
+    manualDevices.clear();
+    planningJob = state.job;
+  }
+  const plan = execution.plan;
+  const planning = state.stage === "planning" && !plan;
+  const duration = seconds => seconds >= 60 ? `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s` : `${Math.round(seconds)}s`;
+  text("execution-title", plan ? `Using ${plan.selected.length} of ${execution.devices.length} reported devices` : "Available devices");
+  const estimate = !plan ? "Start whenever you’re ready. Devices can only join the worker group before Start."
+    : plan.seconds == null ? "Estimated completion unavailable. Compatible timing data is insufficient."
+      : `Estimated completion ${duration(plan.seconds)} · range ${plan.range.map(duration).join("–")}${plan.saved_seconds > 0 ? ` · estimated savings ${duration(plan.saved_seconds)} (${(plan.improvement * 100).toFixed(0)}%)` : ""}`;
+  text("execution-estimate", estimate + (state.execution_elapsed == null ? "" : ` · measured elapsed ${duration(state.execution_elapsed)}`));
+  const label = r => r === "host" ? "This PC" : `Guest ${r.slice(5) || 1}`;
+  byId("execution-devices").replaceChildren(...execution.devices.map(device => {
+    const item = document.createElement("li");
+    const caption = document.createElement("label");
+    if (planning && execution.mode === "manual" && device.role !== "host") {
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.disabled = !device.ready;
+      if (!device.ready) manualDevices.delete(device.role);
+      checkbox.checked = manualDevices.has(device.role);
+      checkbox.addEventListener("change", () => checkbox.checked ? manualDevices.add(device.role) : manualDevices.delete(device.role));
+      caption.append(checkbox);
+    }
+    const count = plan?.split[device.role];
+    const stateLabel = plan ? count ? `Selected · ${(count * 100 / state.batch).toFixed(0)}% initial batch` : "Standby"
+      : device.ready ? "Available" : "Waiting for GPU";
+    caption.append([`${label(device.role)}`, device.name, stateLabel].filter(Boolean).join(" · "));
+    item.append(caption);
+    return item;
+  }));
+  visible("execution-start", planning);
+  visible("execution-why", Boolean(plan));
+  const reasons = Object.entries(plan?.reasons || {});
+  byId("execution-reasons").replaceChildren(...(reasons.length ? reasons.map(([r, reason]) => `${label(r)} · ${reason}`)
+    : [execution.mode === "manual" ? "The host selected this device group." : "The selected group had the best supported estimate after the minimum benefit and uncertainty checks."])
+    .map(reason => Object.assign(document.createElement("li"), {textContent: reason})));
+}
+
 function renderJob() {
+  renderExecution();
   const jobRole = state.role || role;
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
   text("job-title", titles[jobRole]);
@@ -190,9 +241,11 @@ function renderJob() {
   byId("progress").value = state.step || 0;
 
   const clients = state.clients || {};
-  const sameGpu = clients.host?.gpu_uuid && clients.host.gpu_uuid === clients.guest?.gpu_uuid;
-  text("topology", sameGpu ? "2 workers sharing 1 GPU" : jobRole === "solo" ? "Local GPU" : "");
-  const roles = jobRole === "solo" ? ["host"] : jobRole === "guest" ? ["guest"] : ["host", "guest"];
+  const identities = (state.execution?.plan?.selected || ["host", "guest"]).map(r => clients[r]?.gpu_uuid).filter(Boolean);
+  const sameGpu = identities.length > new Set(identities).size;
+  text("topology", sameGpu ? "Workers sharing a physical GPU" : jobRole === "solo" ? "Local GPU" : "");
+  const roles = jobRole === "solo" ? ["host"] : jobRole === "guest" ? [state.lending_role || "guest"]
+    : state.execution ? state.execution.plan?.selected || [] : ["host", "guest"];
   const names = {host: jobRole === "solo" ? "Local worker" : "Host", guest: jobRole === "guest" ? "Your GPU" : "Guest"};
   const pending = state.pending || [];
   const connected = client => Boolean(client?.observed_unix && Date.now() / 1000 - client.observed_unix < 12 &&
@@ -203,7 +256,7 @@ function renderJob() {
     const container = document.createElement("div");
     container.className = "worker";
     const title = document.createElement("strong");
-    title.textContent = names[workerRole];
+    title.textContent = jobRole === "guest" ? "Your GPU" : names[workerRole] || workerRole;
     const count = document.createElement("span");
     count.className = "allocation";
     count.textContent = allocation === undefined ? "—" : `${allocation} examples last update`;
@@ -212,14 +265,14 @@ function renderJob() {
       : pending.includes(workerRole) ? "Receipt received" : connected(client)
         ? ({preflight:"Connected, waiting for GPU", verifying:"Checking CUDA", Ready:"GPU ready", running:"Training"}[client.phase] || "Connected")
         : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
-    const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? "guest" : "host") && state.gpu?.name);
+    const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host") && state.gpu?.name);
     detail.textContent = [condition, gpuName].filter(Boolean).join(" · ");
     container.append(title, count, detail);
     return container;
   }));
   const history = state.allocation_history || [];
   const decision = state.scheduler_decision || history.at(-1);
-  const historyShown = jobRole === "shared" && (decision || history.length);
+  const historyShown = ["shared", "auto"].includes(jobRole) && (decision || history.length);
   visible("history", Boolean(historyShown));
   if (historyShown) {
     text("decision", {warming: "Warming up on committed updates", kept: "Kept the previous split",
@@ -273,8 +326,8 @@ function renderJob() {
   byId("stop").disabled = state.stage === "stopping";
   text("stop", jobRole === "guest" ? "Stop lending" : "Stop job");
   const pairing = state.pairing_state;
-  const canPair = jobRole === "shared" && state.invite_available && !terminal;
-  visible("copy", canPair && pairing?.state !== "enrolled");
+  const canPair = ["shared", "auto"].includes(jobRole) && state.invite_available && !terminal && !state.execution?.plan;
+  visible("copy", canPair && !["enrolled", "full"].includes(pairing?.state) && !state.execution?.plan);
   visible("regenerate", canPair && ["active", "expired", "revoked"].includes(pairing?.state));
   visible("revoke", canPair && pairing?.state === "active");
   visible("device-share-job", jobRole === "guest" && state.stage === "network_action" && state.device_share_available);
@@ -307,7 +360,7 @@ async function poll() {
     state = next;
     if (!initialized) {
       initialized = true;
-      role = state.settings?.role || state.role || "solo";
+      role = state.settings?.role || state.role || "auto";
       showingJob = Boolean(state.stage && !isCheck());
       applySettings();
     }
@@ -324,7 +377,7 @@ async function start(action) {
   const invite = byId("invite").value.trim();
   try {
     state = await api("start", {role, action, settings: settings(),
-      share: role === "shared" ? byId("device-share-link").value.trim() : undefined,
+      share: hostingShared() ? byId("device-share-link").value.trim() : undefined,
       invite: role === "guest" && action !== "check" ? invite : undefined});
     if (action === "preview") previewed = invite;
     if (action === "start" || action === "resume") {
@@ -374,6 +427,12 @@ byId("invite").addEventListener("input", () => {
   pasteTimer = setTimeout(previewWhenReady, 300);
 });
 for (const field of ["batch", "policy", "delivery", "prefetch"]) byId(field).addEventListener("change", render);
+byId("execution-start").addEventListener("click", async () => {
+  byId("execution-start").disabled = true;
+  try { state = await api("execution-start", {manual: [...manualDevices]}); render(); }
+  catch (error) { alertUser(error.message); }
+  finally { byId("execution-start").disabled = false; }
+});
 byId("check").addEventListener("click", () => start("check"));
 byId("resume").addEventListener("click", () => start("resume"));
 byId("rejoin").addEventListener("click", () => start("resume"));
