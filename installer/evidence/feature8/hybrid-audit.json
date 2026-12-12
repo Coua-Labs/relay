@@ -1,0 +1,58 @@
+{
+  "bitwise_adapter_and_optimizer": true,
+  "accepted_receipts": 10,
+  "updates": [
+    {
+      "update": 1,
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 8128
+    },
+    {
+      "update": 2,
+      "generation": 1,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8128
+    },
+    {
+      "update": 3,
+      "generation": 2,
+      "split": {
+        "host": 64
+      },
+      "targets": 8128
+    },
+    {
+      "update": 4,
+      "generation": 3,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8128
+    },
+    {
+      "update": 5,
+      "generation": 3,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8128
+    },
+    {
+      "update": 6,
+      "generation": 3,
+      "split": {
+        "guest": 40,
+        "host": 24
+      },
+      "targets": 8128
+    }
+  ]
+}
