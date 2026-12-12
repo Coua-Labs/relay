@@ -60,10 +60,10 @@ class PairClient(Authority):
         self.auth = link["secret"] + ("." + device if device else "")
         super().__init__({"url": link["url"], "token": self.auth}, ca, pin=True)
 
-    def open(self, route, offset=0, value=None):
+    def open(self, route, offset=0, value=None, timeout=40):
         if route.startswith("/artifact/"):
             route = "/pairing" + route
-        return super().open(route, offset, value)
+        return super().open(route, offset, value, timeout)
 
 
 def certificate(link, state_dir):
