@@ -40,3 +40,15 @@ if __name__ == "__main__":
         assert path.read_bytes() == data and action == "resumed" and network == len(data) - 5
         assert obtain(authority, item, root) == (path, "reused", 0)
         assert authority.offsets == [5]
+
+
+# Guest preview and delivery must accept every supported notebook accumulation size.
+from assets import manifest_files
+from project_job import SUPPORTED_BATCHES
+
+release = {"id": "fixture", "platform": "linux/amd64", "archive_bytes": 1, "archive_sha256": "a" * 64}
+for batch in SUPPORTED_BATCHES:
+    manifest = {"image": release, "job": "fixture", "schema": 2,
+                "training": {"precision": "fp32", "microbatch": 1, "global_batch": batch}, "files": []}
+    archive, files = manifest_files(manifest, {"job": "fixture", "image_id": "fixture"})
+    assert archive["path"] == "worker.tar.gz" and files == []
