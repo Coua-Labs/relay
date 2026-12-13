@@ -28,7 +28,7 @@ def digest(blob):
     return hashlib.sha256(blob).hexdigest()
 
 
-def stage(root, data):
+def stage(root, data, *, allow_new=True):
     rows, batch, steps = data["rows"], data["batch"], data["steps"]
     if (type(batch) is not int or batch not in SUPPORTED_BATCHES or type(steps) is not int or not 1 <= steps <= MAX_ROWS // batch
             or not isinstance(rows, list) or len(rows) != batch * steps
@@ -52,6 +52,8 @@ def stage(root, data):
     destination = root / name
     if destination.is_dir():
         return name
+    if not allow_new:
+        return None
     root.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=".submission-", dir=root))
     try:

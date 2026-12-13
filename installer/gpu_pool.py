@@ -192,6 +192,10 @@ class Job:
     def adapter_path(self):
         return self.status.get("adapter_path")
 
+    def cancel(self):
+        """Cancel this job while it is waiting in the queue."""
+        request("project-cancel", {"id": self.id})
+
     def wait(self, timeout=None):
         """Wait for durable completion and adapter export."""
         deadline = None if timeout is None else time.monotonic() + timeout
@@ -199,7 +203,7 @@ class Job:
             status = self.status
             if status["stage"] == "complete":
                 return status
-            if status["stage"] in ("stopped", "error", "interrupted"):
+            if status["stage"] in ("stopped", "error", "interrupted", "cancelled"):
                 raise RuntimeError(status["message"])
             if deadline is not None and time.monotonic() >= deadline:
                 raise TimeoutError("The SE-315 job is still active. Use the same handle to keep waiting.")

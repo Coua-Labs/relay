@@ -1,0 +1,59 @@
+# SE-315 product completion
+
+## Baseline and execution order
+
+The integration branch is `codex/se315-product-completion`, based on `a392c35` from `feature/elastic-gpu-participation`. It includes Windows and Ubuntu packaging, the desktop controller, local and shared training, one-code pairing, idle lending, notebook submission, GPU selection, and elastic recovery. The separate `codex/two-vm-gpu-test` checkout at `7711310` holds experimental evidence, including the shared-GPU batch-8192 prefetch run. Its unrelated working files stay in that checkout. The RTX/T4 warm and bundled trials in the course submission are historical results.
+
+- [x] Establish the baseline using the proposal, Assignment 2, original project specification, release review, product source, and retained verification.
+- [x] Feature 13. Verify the baseline, harden restart and admission, and validate the persistent queue.
+- [ ] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
+- [ ] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
+- [ ] Feature 11. Measure installation and cache storage, then reduce the footprint.
+- [ ] Feature 10. Tune microbatches, validate precision modes, and measure communication.
+- [ ] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
+- [ ] Package the release, write the user documentation, and rehearse the demonstration.
+
+## Phase 1
+
+The GUI controller owns admission and persists the FIFO with atomic file replacement. Notebook submissions are deduplicated by the existing content ID. At most one operation runs at once and up to eight notebook submissions can wait. The queue pins the settings selected at submission, exposes positions, records timestamps, and supports cancellation from the desktop or Python handle. After a controller restart it checks for a completed export, then attempts to reopen the interrupted job under its original ID before taking the next job. Direct GUI training and lending retain their existing interactive workflows.
+
+Notebook coordinator preparation now publishes the job directory after writing the coordinator configuration and module pins. This prevents a restart from treating the gap between creation and configuration as a retained job with missing files. The notebook wheel is version 0.3.1. The application installer identifies its payload by hash, and the shared worker remains `se315-3.1` at `sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa`.
+
+### Reproduction
+
+Run the installer checks from the repository root. The feature checks use the pinned worker image already available locally.
+
+```powershell
+Get-ChildItem installer/check_*.py | ForEach-Object {
+    python -X utf8 $_.FullName
+    if ($LASTEXITCODE) { throw "Failed check $($_.Name)" }
+}
+node --check installer/app.js
+$src = (Get-Location).Path
+$image = 'sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa'
+docker run --rm --pull never --network none --mount "type=bind,source=$src,target=/feature,readonly" $image python /feature/check_elastic.py
+docker run --rm --pull never --network none --mount "type=bind,source=$src,target=/feature,readonly" $image python /feature/check_execution.py
+python replay_elastic.py
+python installer/build.py --out dist/phase1 --base-archive PATH_TO_PINNED_WORKER_ARCHIVE
+```
+
+### Independent-device drill
+
+1. Use a matching installer on each test machine, and record the installer hash, worker digest, OS, driver, and `nvidia-smi --query-gpu=name,uuid,memory.total --format=csv` locally on each. Keep the pairing code and device IDs out of shared reports. Record whether the route is local, direct WAN, or relayed.
+2. Preload verified assets. On the host set notebook mode to **Shared session** and submit the example Trainer. Start locally, pair the guest, admit it, and capture an update with both workers and the selected assignment.
+3. Disconnect the guest during a subsequent update. Record the first solo commit and its generation. Reconnect, confirm that the same enrollment is readmitted, and capture another guest receipt. Restart the coordinator during a later update and reopen the original job. Record manual steps and pause-to-first-commit durations.
+4. Preserve the frozen test input and coordinator SQLite database after the job stops. Confirm gapless optimizer versions, exact example coverage, accepted receipts for the final plans, and archived abandoned receipts. Run `audit_elastic.py` using the matching runtime and mounted test input. The deterministic `check_elastic.py` suite also sends stale and conflicting receipts and checks that they do not apply.
+5. Use `installer/examples/load_adapter.py` in a separate process with the pinned base. Record the result with the export time and mark the evaluation input so training-row reload checks can be distinguished from held-out evaluation.
+
+This workstation exposes one physical RTX 5060 Ti. The prior Windows and Ubuntu VM exercises in `installer/FEATURE8_ELASTIC.md` used aliases of the same physical GPU. Those results can verify replay and recovery on those fixtures. Independent-device participation, heterogeneous quality, and production-scale speedup require separate evidence.
+
+
+### Results
+
+- All five installer regression scripts passed, along with the JavaScript syntax check, ten elastic CPU tests, the GPU selection replay, and the scheduler timing replay. The queue fixture covered duplicate submissions, its eight-job bound, cancellation, controller restart, start failure, and FIFO handoff.
+- Built both installers and the 0.3.1 wheel using the pinned archive. The Windows packaged payload served the app and notebook API in an isolated state directory. Ubuntu 26.04 in WSL installed the candidate under an isolated home and served its desktop assets and authenticated queue status.
+- In 88.77 seconds, the packaged Windows notebook API accepted a job and cancelled a second waiting submission. The controller process was killed after the first durable commit and restarted against the same state directory. The original job produced two commits with eight examples each and one host receipt per commit. Independent CPU replay found exact coverage of 120 and 126 valid targets and bitwise equality of the adapter and optimizer. A fresh process loaded the exported adapter and matched the training-row reload loss of 5.7700624466.
+- Phase 1 package artifacts and local logs are under `dist/phase1/`. This run exercised the packaged notebook API with a retained Trainer submission fixture. Full interactive Trainer submission from a fresh notebook, current guest pairing and disconnect on a second machine, physical power-loss recovery, and installed GPU out-of-memory behavior remain pending. The existing shared-GPU VM evidence remains historical.
+
+Phase 1 code and these results are recorded in the `Add persistent notebook queue and harden baseline recovery` commit. Next is Feature 12.
+

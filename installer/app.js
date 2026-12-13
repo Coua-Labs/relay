@@ -392,7 +392,38 @@ function renderJob() {
   visible("background", state.busy && !terminal);
 }
 
+function renderQueue() {
+  const jobs = state.queue || [];
+  visible("job-queue", jobs.length > 0);
+  text("queue-summary", jobs.length === 1 ? "1 notebook job waiting" : jobs.length + " notebook jobs waiting");
+  const list = byId("queue-list");
+  const ids = jobs.map(job => job.id).join(",");
+  if (list.dataset.ids === ids) return;
+  list.dataset.ids = ids;
+  list.replaceChildren(...jobs.map(job => {
+    const item = document.createElement("li");
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "quiet";
+    cancel.textContent = "Cancel";
+    cancel.setAttribute("aria-label", "Cancel queued job " + job.id);
+    cancel.addEventListener("click", async () => {
+      cancel.disabled = true;
+      try {
+        state = await api("project-cancel", {id: job.id});
+        render();
+      } catch (error) {
+        alertUser(error.message);
+        cancel.disabled = false;
+      }
+    });
+    item.append(job.id + " ", cancel);
+    return item;
+  }));
+}
+
 function render() {
+  renderQueue();
   visible("home", !showingJob);
   visible("job-screen", showingJob);
   visible("top-action", showingJob || (state.stage && !isCheck()));

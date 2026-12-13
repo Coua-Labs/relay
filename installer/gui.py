@@ -27,6 +27,7 @@ from events import Cancelled, capture, check_cancel, emit
 from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume
 
 HERE = Path(__file__).resolve().parent
+QUEUE_LIMIT = 8
 ROLES = ("auto", "solo", "shared", "guest")
 SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
             "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu")
@@ -109,7 +110,24 @@ class Controller:
         if previous.get("project_id") and not previous.get("adapter_path") and previous.get("stage") == "complete":
             previous.update(stage="stopped", message="Resume the retained job to finish adapter export.")
         self.view = dict(previous, busy=False, invite_available=False)
-        if self.setup.get("lending_armed") and self.setup.get("guest_job") and previous.get("role") == "guest":
+        self.queue_path = directory / "project-queue.json"
+        self.projects = read(self.queue_path, {})
+        for name, record in self.projects.items():
+            if record["status"] != "running":
+                continue
+            project = directory / "submissions" / name
+            saved = read(project / "status.json", {})
+            checkpoint = Path(record["checkpoint"])
+            if (checkpoint.parent / "adapter" / "se315_result.json").is_file():
+                self.update_project(name, status="completed", finished_at=time.time())
+            elif (saved.get("finished_at") and saved["finished_at"] > record.get("attempt_started_at", 0)
+                    and saved.get("stage") in ("error", "stopped")):
+                self.update_project(name, status="failed" if saved["stage"] == "error" else "stopped",
+                                    finished_at=saved["finished_at"], message=saved.get("message"))
+            else:
+                self.update_project(name, status="recovering")
+        self.start_next()
+        if not self.view.get("busy") and self.setup.get("lending_armed") and self.setup.get("guest_job") and previous.get("role") == "guest":
             self.begin({"role": "guest", "action": "resume"})
 
     def state(self):
@@ -131,6 +149,8 @@ class Controller:
                 and state.get("stage") in ("stopped", "error")))
             state["has_guest_enrollment"] = bool(self.setup.get("guest_job"))
             state["project_mode"] = self.setup.get("project_mode")
+            state["queue"] = [{"id": name, "position": position, "submitted_at": self.projects[name]["submitted_at"]}
+                              for position, name in enumerate(self.waiting(), 1)]
             return state
 
     def report(self, message=None, **fields):
@@ -176,10 +196,55 @@ class Controller:
             se315.save_json(self.directory / "preferences.json", self.preferences)
             return selected
 
+    def waiting(self):
+        return [name for name, record in self.projects.items() if record["status"] == "queued"]
+
+    def update_project(self, name, **fields):
+        # The controller lock serializes the single writer and atomic replacement.
+        projects = dict(self.projects, **{name: dict(self.projects.get(name, {}), **fields)})
+        se315.save_json(self.queue_path, projects)
+        self.projects = projects
+
+    def cancel_project(self, name):
+        with self.guard:
+            if not isinstance(name, str) or name not in self.waiting():
+                raise SetupError("This job is no longer waiting in the queue.")
+            self.update_project(name, status="cancelled", finished_at=time.time(),
+                                message="Cancelled while waiting in the queue.")
+
+    def start_next(self):
+        while not self.view.get("busy"):
+            name = next((name for name, record in self.projects.items()
+                         if record["status"] == "recovering"), None)
+            waiting = self.waiting()
+            if not name and not waiting:
+                break
+            name = name or waiting[0]
+            record = self.projects[name]
+            project = self.directory / "submissions" / name
+            try:
+                self.begin({"role": record["role"], "action": "start"}, project=project, queued=record)
+            except (SetupError, OSError, ValueError, KeyError) as error:
+                self.update_project(name, status="failed", finished_at=time.time(),
+                                    message=str(error) if isinstance(error, SetupError)
+                                    else "Could not start the saved notebook job. Check its files and app storage.")
+
     def project_status(self, name):
+        with self.guard:
+            return self.read_project_status(name)
+
+    def read_project_status(self, name):
         if not re.fullmatch(r"project-[0-9a-f]{24}", name):
             raise SetupError("Invalid notebook job ID.")
         submission = self.directory / "submissions" / name
+        record = self.projects.get(name, {})
+        status = record.get("status")
+        timing = {key: record.get(key) for key in ("submitted_at", "started_at", "finished_at")}
+        if status in ("queued", "cancelled") or (status == "failed" and record.get("message")):
+            position = self.waiting().index(name) + 1 if status == "queued" else None
+            return dict(timing, id=name, status=status, queue_position=position,
+                        stage={"failed": "error"}.get(status, status),
+                        message=record.get("message") or f"Waiting in queue at position {position}.")
         registered = read(submission / "registered.json")
         if registered is None:
             raise SetupError("This installed app has no submission with that ID.")
@@ -187,16 +252,19 @@ class Controller:
         adapter = checkpoint.parent / "adapter"
         exported = read(adapter / "se315_result.json")
         if exported:
-            return dict(exported, id=name, stage="complete", checkpoint=str(checkpoint), adapter_path=str(adapter),
+            return dict(exported, **timing, id=name, status="completed", stage="complete",
+                        checkpoint=str(checkpoint), adapter_path=str(adapter),
                         execution_plan=saved_plan(checkpoint), participation=saved_participation(checkpoint))
-        current = self.state()
+        current = self.view
         if current.get("project_id") != name:
             saved = read(submission / "status.json", {})
             current = saved or {"stage": "interrupted", "message": "This submission is retained. Open the app to recover it."}
         stage = current.get("stage")
         if stage == "complete":
             stage = "exporting" if current.get("busy") else "interrupted"
-        return {"id": name, "job_id": current.get("coordinator_job"), "stage": stage,
+        if status == "running" and (stage == "recovering" or current.get("execution", {}).get("recovering")):
+            status = "recovering"
+        return {**timing, "id": name, "job_id": current.get("coordinator_job"), "stage": stage, "status": status,
                 "message": current.get("message"), "checkpoint": str(checkpoint),
                 "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"],
                 "execution_plan": current.get("execution", {}).get("plan"),
@@ -209,19 +277,24 @@ class Controller:
             mode = self.setup.get("project_mode")
             if mode not in ("auto", "solo", "shared"):
                 raise SetupError("Choose a notebook training mode under Open notebook or project in SE-315.")
+            submissions = self.directory / "submissions"
             try:
-                name = project_job.stage(self.directory / "submissions", data)
+                name = project_job.stage(submissions, data, allow_new=len(self.waiting()) < QUEUE_LIMIT)
             except (ValueError, TypeError, KeyError) as error:
                 raise SetupError("The submitted dataset or recipe is invalid.") from error
-            project = self.directory / "submissions" / name
-            if (project / "registered.json").exists():
+            if name is None:
+                raise SetupError("Eight notebook jobs are already waiting. Cancel a queued job or wait for a slot.")
+            if name in self.projects or (submissions / name / "registered.json").is_file():
                 return {"id": name}
-            if self.view.get("busy"):
-                raise SetupError("Another job is active. Stop or finish it before submitting a new notebook job.")
-            self.begin({"role": mode, "action": "start"}, project=project)
+            if len(self.waiting()) >= QUEUE_LIMIT:
+                raise SetupError("Eight notebook jobs are already waiting. Cancel a queued job or wait for a slot.")
+            settings = dict(self.preferences.get(mode, {}))
+            settings["jobs"] = str(self.path(settings.get("jobs")) or self.directory / "project-jobs")
+            self.update_project(name, role=mode, settings=settings, status="queued", submitted_at=time.time())
+            self.start_next()
             return {"id": name}
 
-    def begin(self, data, project=None):
+    def begin(self, data, project=None, queued=None):
         with self.guard:
             if self.view["busy"]:
                 raise SetupError("SE-315 already has an active operation. Open its job screen.")
@@ -242,10 +315,12 @@ class Controller:
                 if self.resume.get("project"):
                     project = Path(self.resume["project"])
             else:
-                settings = self.preferences_for(role, data.get("settings", {}))
+                settings = queued["settings"] if queued else self.preferences_for(role, data.get("settings", {}))
                 name = "gui-" + uuid4().hex[:12]
             if project:
                 spec = read(project / "recipe.json")
+                if spec is None:
+                    raise SetupError("The saved notebook recipe is missing. Restore the submission folder.")
                 name = project.name
                 settings = dict(settings, batch=spec["batch"], steps=spec["steps"], prefetch="on",
                                 jobs=settings.get("jobs") or str(self.directory / "project-jobs"))
@@ -292,6 +367,22 @@ class Controller:
                                   for key, default in (("lease_seconds", 15), ("cooldown", 45))}
             except ValueError:
                 raise SetupError("Enter a valid heartbeat timeout and planning cooldown.") from None
+            if project:
+                checkpoint = self.path(settings["jobs"]) / ("p3-" + name) / "state.sqlite"
+                was_recovering = queued and queued["status"] == "recovering"
+                if action != "resume":
+                    se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
+                                    "dataset_fingerprint": spec["dataset_fingerprint"]})
+            if role != "guest":
+                resume = {"role": role, "name": name, "settings": settings}
+                if project:
+                    resume["project"] = str(project)
+                se315.save_json(self.directory / "retained-job.json", resume)
+                self.resume = resume
+            if project and name in self.projects:
+                self.update_project(name, status="running", checkpoint=str(checkpoint),
+                                    started_at=self.projects[name].get("started_at") or time.time(),
+                                    attempt_started_at=time.time(), finished_at=None, message=None)
             self.pause_gpu.clear()
             if role == "guest" and action == "resume" and self.setup.get("lending_armed") and self.setup.get("lending_paused"):
                 self.pause_gpu.set()
@@ -310,16 +401,11 @@ class Controller:
                 self.view["gpu"] = previous_gpu
             self.view.update(retained)
             if project:
-                checkpoint = self.path(settings["jobs"]) / ("p3-" + name) / "state.sqlite"
                 self.view.update(project_id=name, dataset_fingerprint=spec["dataset_fingerprint"])
-                if action != "resume":
-                    se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
-                                    "dataset_fingerprint": spec["dataset_fingerprint"]})
-            if role != "guest":
-                self.resume = {"role": role, "name": name, "settings": settings}
-                if project:
-                    self.resume["project"] = str(project)
-                se315.save_json(self.directory / "retained-job.json", self.resume)
+                if was_recovering:
+                    self.view.update(stage="recovering", checkpoint=str(checkpoint),
+                                     message="Reopening the interrupted notebook job.")
+                    self.view.update(snapshot(checkpoint.parent) or {})
             args = SimpleNamespace(
                 host_assets=self.path(settings.get("host_assets")), cache=self.path(settings.get("cache")),
                 jobs=self.path(settings.get("jobs")),
@@ -398,7 +484,16 @@ class Controller:
                     self.view["busy"] = False
                     se315.save_json(self.directory / "last-screen.json", self.view)
                     if args.project:
-                        se315.save_json(args.project / "status.json", self.view)
+                        project = args.project
+                        finished = time.time()
+                        se315.save_json(project / "status.json", dict(self.view, finished_at=finished))
+                        if project.name in self.projects:
+                            stage = self.view.get("stage")
+                            checkpoint = Path(self.projects[project.name]["checkpoint"])
+                            exported = (checkpoint.parent / "adapter" / "se315_result.json").is_file()
+                            status = "completed" if exported else "stopped" if stage in ("stopped", "complete") else "failed"
+                            self.update_project(project.name, status=status, finished_at=finished)
+                    self.start_next()
 
     def solo(self, runtime, args, save):
         assets, archive = se315.host_source(args, self.setup, save)
@@ -495,6 +590,8 @@ def handler(controller, key):
                         se315.save_json(controller.directory / "setup.json", controller.setup)
                 elif self.path == "/api/project-submit":
                     return self.respond(200, controller.submit_project(data))
+                elif self.path == "/api/project-cancel":
+                    controller.cancel_project(data.get("id"))
                 elif self.path == "/api/start":
                     controller.begin(data)
                 elif self.path == "/api/execution-start":

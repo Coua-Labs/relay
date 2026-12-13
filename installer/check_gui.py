@@ -29,3 +29,60 @@ if __name__ == "__main__":
         state = Controller(root).state()
         assert state["can_resume"] and state["job"] == "example"
         assert state["step"] == 1 and state["last_allocation"] == {"host": 1, "guest": 1}
+
+
+    import base64
+    from unittest.mock import patch
+    import gui
+    from assets import SetupError
+
+    with TemporaryDirectory() as folder, patch("gui.threading.Thread") as thread:
+        root = Path(folder)
+        save_json(root / "setup.json", {"project_mode": "solo"})
+        controller = Controller(root)
+
+        def submit(index):
+            row = {"tokens": [1, index + 2], "labels": [-100, index + 2]}
+            data = dict(batch=8, steps=1, rows=[row] * 8, learning_rate=.0002,
+                        frozen_sha256="a" * 64, initial=base64.b64encode(bytes(64)).decode())
+            return controller.submit_project(data)["id"]
+
+        active, *waiting = [submit(index) for index in range(9)]
+        assert thread.call_count == 1 and controller.project_status(active)["status"] == "running"
+        assert submit(0) == active and submit(8) == waiting[-1]
+        try:
+            submit(9)
+        except SetupError as error:
+            assert "already waiting" in str(error)
+        else:
+            raise AssertionError("The ninth waiting job was accepted")
+        assert len(list((root / "submissions").iterdir())) == 9
+        assert controller.project_status(waiting[-1])["queue_position"] == 8
+
+        controller.cancel_project(waiting[0])
+        assert controller.project_status(waiting[0])["status"] == "cancelled"
+        assert controller.project_status(waiting[1])["queue_position"] == 1
+        new = submit(9)
+        started = controller.project_status(active)["started_at"]
+
+        controller = Controller(root)
+        assert controller.project_status(active)["status"] == "recovering"
+        assert controller.project_status(active)["started_at"] == started
+        assert controller.project_status(new)["queue_position"] == 8
+
+        (root / "submissions" / waiting[1] / "recipe.json").unlink()
+
+        def finish(runtime, args, *_):
+            output = Path(controller.project_status(args.job_name)["checkpoint"]).parent / "adapter"
+            output.mkdir(parents=True)
+            save_json(output / "se315_result.json", {"completed_updates": 1})
+            gui.emit(stage="complete")
+
+        with patch("gui.Runtime"), patch("gui.se315.host_setup", side_effect=finish):
+            controller.run(*thread.call_args.kwargs["args"])
+        result = controller.project_status(active)
+        assert result["status"] == "completed"
+        assert result["submitted_at"] <= result["started_at"] <= result["finished_at"]
+        assert controller.project_status(waiting[1])["status"] == "failed"
+        assert controller.project_status(waiting[2])["status"] == "running"
+        assert controller.project_status(new)["queue_position"] == 6

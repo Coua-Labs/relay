@@ -7,13 +7,13 @@ Install the wheel in the environment that constructs your Trainer. The verified 
 In a Jupyter kernel:
 
 ~~~python
-%pip install "/path/to/gpu_pool-0.1.0-py3-none-any.whl"
+%pip install "/path/to/gpu_pool-0.3.1-py3-none-any.whl"
 ~~~
 
 In a Python environment:
 
 ~~~shell
-python -m pip install "/path/to/gpu_pool-0.1.0-py3-none-any.whl"
+python -m pip install "/path/to/gpu_pool-0.3.1-py3-none-any.whl"
 ~~~
 
 Replace the candidate training call with:
@@ -50,3 +50,5 @@ Open [the example notebook](examples/train.ipynb) or run [train.py](examples/tra
 from load_adapter import load_and_check
 model, loss = load_and_check("/path/to/exported/adapter")
 ~~~
+
+The app runs one training job at a time and holds up to eight waiting notebook submissions in order. Use the desktop queue or call `job.cancel()` while the job is waiting. Use `job.status["queue_position"]` to read its position. Reopening the app restores the queue and attempts to resume an interrupted notebook job before starting the next one.

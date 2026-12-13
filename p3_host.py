@@ -141,45 +141,45 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     started = time.perf_counter()
     try:
         output = docker(*command)
+        new = json.loads((staged/'manifest.json').read_text())
+        assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
+        signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
+        if project:
+            assert signature(new['files']) == signature(f for f in BASELINE['files'] if f['path'].startswith('model/'))
+        else:
+            assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
+            assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
+        if release:
+            new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
+                                release_sha256=release['delta_sha256'])
+            new['host_coordinator_module_sha256']=release['modules']['session.py']
+        else:
+            new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
+            shutil.copyfile(ROOT/'session.py',staged/'coordinator.py')
+        if pairing_host is not None:
+            assert release and not local
+            shutil.copyfile(ROOT/'session.py', staged/'coordinator.py')
+            shutil.copyfile(ROOT/'pairing.py', staged/'pairing.py')
+            new['host_coordinator_module_sha256']=sha(staged/'coordinator.py')
+            new['host_pairing_module_sha256']=sha(staged/'pairing.py')
+            write(staged/'pairing-host.json', {'host': pairing_host})
+        elif project or execution:
+            shutil.copyfile(ROOT/'session.py', staged/'coordinator.py')
+            new['host_coordinator_module_sha256']=sha(staged/'coordinator.py')
+        if execution:
+            new['execution_modules'] = {}
+            for module in ('adaptive.py', 'scheduling.py', 'execution.py', 'elastic.py'):
+                shutil.copyfile(ROOT / module, staged / module)
+                new['execution_modules'][module] = sha(staged / module)
+        write(staged/'manifest.json',new)
+        write(staged/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
+            'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256'],
+            **({'project': str(project)} if project else {})})
         if project:
             staged.rename(target)
     finally:
         if project and staged.is_dir() and staged.resolve().parent == target.parent.resolve():
             shutil.rmtree(staged)
-    new = json.loads((target/'manifest.json').read_text())
-    assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
-    signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
-    if project:
-        assert signature(new['files']) == signature(f for f in BASELINE['files'] if f['path'].startswith('model/'))
-    else:
-        assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
-        assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
-    if release:
-        new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
-                            release_sha256=release['delta_sha256'])
-        new['host_coordinator_module_sha256']=release['modules']['session.py']
-    else:
-        new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
-        shutil.copyfile(ROOT/'session.py',target/'coordinator.py')
-    if pairing_host is not None:
-        assert release and not local
-        shutil.copyfile(ROOT/'session.py', target/'coordinator.py')
-        shutil.copyfile(ROOT/'pairing.py', target/'pairing.py')
-        new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
-        new['host_pairing_module_sha256']=sha(target/'pairing.py')
-        write(target/'pairing-host.json', {'host': pairing_host})
-    elif project or execution:
-        shutil.copyfile(ROOT/'session.py', target/'coordinator.py')
-        new['host_coordinator_module_sha256']=sha(target/'coordinator.py')
-    if execution:
-        new['execution_modules'] = {}
-        for module in ('adaptive.py', 'scheduling.py', 'execution.py', 'elastic.py'):
-            shutil.copyfile(ROOT / module, target / module)
-            new['execution_modules'][module] = sha(target / module)
-    write(target/'manifest.json',new)
-    write(target/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
-        'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256'],
-        **({'project': str(project)} if project else {})})
     write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
         'seconds':time.perf_counter()-started,'result':json.loads(output.splitlines()[-1]),
         'image_id':actual['Id'],'archive_sha256':IMAGE['archive_sha256'],

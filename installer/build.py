@@ -29,11 +29,11 @@ FILES = {
 
 
 def build_client(folder):
-    info = "gpu_pool-0.3.0.dist-info"
-    output = folder / "gpu_pool-0.3.0-py3-none-any.whl"
+    info = "gpu_pool-0.3.1.dist-info"
+    output = folder / "gpu_pool-0.3.1-py3-none-any.whl"
     files = {
         "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
-        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.3.0\nRequires-Python: >=3.11\n",
+        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.3.1\nRequires-Python: >=3.11\n",
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
     records = []
