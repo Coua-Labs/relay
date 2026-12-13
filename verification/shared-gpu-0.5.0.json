@@ -1,0 +1,166 @@
+{
+  "measured": {
+    "scope": "two logical CUDA replicas on one physical GPU, Docker Desktop, in-process receipt delivery",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "physical_gpu_count": 1,
+    "accepted": {
+      "host": 4,
+      "guest": 2
+    },
+    "abandoned_receipts": 1,
+    "runtime_seconds": 27.675,
+    "pause_to_recovered_commit_seconds": 1.676,
+    "peak_reserved_vram_bytes": 4353687552
+  },
+  "replay": {
+    "bitwise_adapter": true,
+    "bitwise_optimizer": true,
+    "optimizer_max_abs": {
+      "step": 0,
+      "exp_avg": 0,
+      "exp_avg_sq": 0
+    },
+    "optimizer_tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "accepted_receipts": 6,
+    "updates": [
+      {
+        "update": 1,
+        "generation": 0,
+        "split": {
+          "host": 8
+        },
+        "targets": 93
+      },
+      {
+        "update": 2,
+        "generation": 1,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": 86
+      },
+      {
+        "update": 3,
+        "generation": 2,
+        "split": {
+          "host": 8
+        },
+        "targets": 93
+      },
+      {
+        "update": 4,
+        "generation": 3,
+        "split": {
+          "guest": 4,
+          "host": 4
+        },
+        "targets": 86
+      }
+    ]
+  },
+  "reload": {
+    "verified": true,
+    "loss": 6.2801032066345215
+  },
+  "audit": {
+    "scope": "shared-gpu",
+    "worker_image": "local-shared-cuda-fixture",
+    "receipts": {
+      "host": 4,
+      "guest": 2
+    },
+    "commits": [
+      {
+        "update": 1,
+        "generation": 0,
+        "workers": {
+          "host": {
+            "examples": 8,
+            "targets": 93,
+            "compute_seconds": 14.487342673997773,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          }
+        },
+        "committed_at": 1797183817.4748487,
+        "recovered": false
+      },
+      {
+        "update": 2,
+        "generation": 1,
+        "workers": {
+          "guest": {
+            "examples": 4,
+            "targets": 40,
+            "compute_seconds": 0.20330646999718738,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          },
+          "host": {
+            "examples": 4,
+            "targets": 46,
+            "compute_seconds": 0.20321420399704948,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          }
+        },
+        "committed_at": 1797183818.7294047,
+        "recovered": false
+      },
+      {
+        "update": 3,
+        "generation": 2,
+        "workers": {
+          "host": {
+            "examples": 8,
+            "targets": 93,
+            "compute_seconds": 0.3805996099981712,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          }
+        },
+        "committed_at": 1797183820.9859219,
+        "recovered": false
+      },
+      {
+        "update": 4,
+        "generation": 3,
+        "workers": {
+          "guest": {
+            "examples": 4,
+            "targets": 40,
+            "compute_seconds": 0.2058675560001575,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          },
+          "host": {
+            "examples": 4,
+            "targets": 46,
+            "compute_seconds": 0.201638118000119,
+            "input_bytes": null,
+            "adapter_seconds": null,
+            "gradient_upload_seconds": null,
+            "peer_wait_seconds": null
+          }
+        },
+        "committed_at": 1797183822.8916757,
+        "recovered": true
+      }
+    ]
+  },
+  "windows_and_wsl_reported_same_gpu": true
+}
