@@ -72,6 +72,18 @@ The earlier sizing measured about **15.01 GiB** of component bytes on one drive 
 
 Runtime references: [Python embedded package](https://www.python.org/downloads/release/python-31312/) · [Windows WSL install](https://learn.microsoft.com/en-us/windows/wsl/install) · [Docker Desktop GPU support](https://docs.docker.com/desktop/features/gpu/) · [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/) · [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) · [Tailscale on Windows](https://tailscale.com/docs/install/windows).
 
+## Check setup and storage
+
+Open **First-run checks and storage** to review the operating system, NVIDIA driver, Docker, RAM and free space. Opening a training or lending role runs the existing CUDA and private-route checks. The disk figures separate the worker archive, model files, notebook submissions and checkpoint folders.
+
+A local-only notebook job can use its verified Docker image without an archive on disk. Cold installation and sharing a session still require the pinned archive. When the exact Docker image is present, the app can remove a verified `worker.tar.gz` from its default guest cache. This action leaves model files, checkpoints, adapters, custom cache folders and Docker images in place.
+
+## Upgrade or remove the launcher
+
+Open the newer download as you would on first install. It sets the shortcut to the newer payload and reuses your application data. Exit the existing controller after its active operation finishes before opening the new version. The package version appears in the title bar. Install the matching notebook wheel in your notebook environment.
+
+To remove the launchers, first let training finish or stop it from the app. Remove the **SE-315** Start menu shortcut on Windows, or the **SE-315** application entry and `~/.local/bin/se315` link on Ubuntu. The immutable payload folders are under the app data `releases` folder. Keep the parent app data directory or back it up if you need settings and checkpoints. Removing a launcher does not remove Docker or user data.
+
 ## Rebuild
 
 Run `python installer/build.py --out PATH --base-archive PATH_TO_ADAPTIVE_WORKER_FINAL_TAR_GZ` on Windows. Add `--linux-only` to build Ubuntu only. The build verifies the existing worker archive against the pinned size and SHA-256 before assembling the shared worker layer. Run `python -X utf8 installer/check_assets.py` for the resume regression check.

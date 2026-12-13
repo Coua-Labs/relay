@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="top"><div class="top-inner">
-    <div class="brand"><span class="mark" aria-hidden="true">SE</span><span>SE-315</span><span class="product">Training</span></div>
+    <div class="brand"><span class="mark" aria-hidden="true">SE</span><span>SE-315</span><span class="product" id="app-version">Training</span></div>
     <button class="quiet" id="top-action" type="button" hidden>Open current job</button>
   </div></header>
   <main>
@@ -28,6 +28,15 @@
       </div>
     </details>
     <section id="home">
+      <details id="setup-checks">
+        <summary>First-run checks and storage</summary>
+        <div class="report-controls">
+          <button id="check-storage" class="quiet" type="button">Check this computer</button>
+          <button id="clean-storage" class="quiet" type="button" hidden>Remove downloaded worker archive</button>
+        </div>
+        <p class="muted" id="storage-message" role="status" hidden></p>
+        <dl class="metric-grid" id="storage-result"></dl>
+      </details>
       <h1>GPU training</h1>
       <div class="roles" aria-label="Training role">
         <button class="role" data-role="auto" type="button">

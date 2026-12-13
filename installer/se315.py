@@ -887,7 +887,7 @@ def host_source(args, state, save):
         assets = assets / "artifacts"
     assets = assets.resolve()
     archive = assets / Path(host.IMAGE["archive_path"].replace("\\", "/")).name
-    if not archive.is_file() or (not getattr(args, "project", None) and not (assets / "qwen/source.json").is_file()):
+    if not getattr(args, "project", None) and (not archive.is_file() or not (assets / "qwen/source.json").is_file()):
         raise SetupError("That folder is missing the pinned worker export or reference assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
     try:
@@ -991,6 +991,9 @@ def host_setup(runtime, args, state, save, state_dir):
         image = host.config(name)["image_id"] if existing else (SHARED_IMAGE if use_shared else IMAGE)
         if image not in (IMAGE, SHARED_IMAGE):
             raise SetupError("This retained job requires its matching SE-315 worker release.")
+        if not archive.is_file() and (not project or endpoint or not runtime.loaded(image)):
+            raise SetupError("The verified worker archive is required for a cold start or a private shared session. "
+                             "Restore it to the host asset folder.")
         if not runtime.loaded(image) and not runtime.loaded(IMAGE):
             runtime.import_space(20 * GIB)
             if not verified(archive, host.IMAGE["archive_bytes"], host.IMAGE["archive_sha256"]):

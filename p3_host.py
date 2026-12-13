@@ -136,7 +136,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     actual = json.loads(docker('image','inspect', image_id))[0]
     assert actual['Id'] == image_id and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
     archive = Path(IMAGE['archive_path'])
-    assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
+    loaded_archive = not archive.is_file() and bool(project) and workers == "host"
+    if not loaded_archive:
+        assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
     assets = model_root(project)
     expected = model_files(project) if project else {item["path"]: (item["bytes"], item["sha256"])
                                                      for item in BASELINE["files"]}
@@ -159,6 +161,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             command.append('--robust-scheduler')
     if project:
         command.extend(['--submitted', '/submitted/recipe.json'])
+    if loaded_archive:
+        command.extend(['--loaded-archive-bytes', str(IMAGE['archive_bytes']),
+                        '--loaded-archive-sha256', IMAGE['archive_sha256']])
     if execution:
         command.extend(['--execution-selection', execution, '--elastic'])
     started = time.perf_counter()

@@ -552,6 +552,46 @@ async function refreshReport() {
   } finally { reportPending = false; }
 }
 
+async function checkStorage() {
+  const button = byId("check-storage");
+  const message = byId("storage-message");
+  button.disabled = true;
+  visible("storage-message", true);
+  message.textContent = "Checking local hardware, Docker, and app storage…";
+  try {
+    const report = await api("storage", {role, host_assets: byId("host_assets").value, jobs: byId("jobs").value});
+    const checks = Object.entries(report.checks);
+    const totals = Object.entries(report.storage).map(([name, size]) =>
+      [name, size == null ? "Unavailable" : bytes(size)]);
+    byId("storage-result").replaceChildren(...[...checks, ...totals].map(([name, value]) => {
+      const item = document.createElement("div");
+      item.append(Object.assign(document.createElement("dt"), {textContent: name}),
+        Object.assign(document.createElement("dd"), {textContent: value}));
+      return item;
+    }));
+    message.textContent = "Checked at " + new Date(report.checked_at * 1000).toLocaleTimeString();
+    visible("clean-storage", Boolean(report.reclaimable));
+  } catch (error) {
+    message.textContent = error.message;
+    visible("clean-storage", false);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+byId("check-storage").addEventListener("click", checkStorage);
+byId("clean-storage").addEventListener("click", async () => {
+  if (!window.confirm("Remove the downloaded worker archive from this app’s default cache? The installed runtime will remain available.")) return;
+  const button = byId("clean-storage");
+  button.disabled = true;
+  try {
+    const result = await api("storage-clean", {});
+    await checkStorage();
+    text("storage-message", "Reclaimed " + bytes(result.reclaimed) + ".");
+  } catch (error) { alertUser(error.message); }
+  finally { button.disabled = false; }
+});
+
 async function downloadReport(format) {
   const name = byId("report-job").value;
   try {
@@ -623,6 +663,8 @@ async function poll() {
       role = state.settings?.role || state.role || "auto";
       showingJob = Boolean(state.stage && !isCheck());
       applySettings();
+      if (state.release?.version) text("app-version", "Training " + state.release.version);
+      byId("setup-checks").open = !state.host_default && !state.has_guest_enrollment && !state.busy;
     }
     render();
     if (showingJob) void refreshReport();

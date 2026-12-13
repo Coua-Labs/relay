@@ -22,6 +22,7 @@ import se315
 import project_job
 import project_scan
 import reporting
+import storage_info
 import train_on_pc
 from assets import GIB, SetupError, verified
 from events import Cancelled, capture, check_cancel, emit
@@ -154,6 +155,7 @@ class Controller:
             state["host_cache"] = self.setup.get("host_cache", str(se315.HOME / "host-cache"))
             state["guest_cache"] = self.setup.get("guest_cache", str(se315.HOME / "cache"))
             state["windows"] = WINDOWS
+            state["release"] = read(HERE / "release.json", {})
             state["can_resume"] = bool(not state.get("busy") and (
                 state.get("role") == "guest" and self.setup.get("guest_job") and state.get("stage") != "complete"
                 or self.resume and state.get("checkpoint") and state.get("stage") in ("stopped", "error")
@@ -662,7 +664,26 @@ def handler(controller, key):
                 data = json.loads(self.rfile.read(count))
                 if not isinstance(data, dict):
                     raise ValueError
-                if self.path == "/api/project-scan":
+                if self.path == "/api/storage":
+                    preferences = controller.preferences.get(data.get("role"), {})
+                    assets = controller.path(data.get("host_assets") or preferences.get("host_assets")
+                                             or controller.setup.get("host_assets"))
+                    if assets and (assets / "artifacts").is_dir():
+                        assets /= "artifacts"
+                    jobs = controller.path(data.get("jobs") or preferences.get("jobs"))
+                    return self.respond(200, storage_info.inventory(controller.directory, HERE, assets,
+                                            jobs or controller.directory / "project-jobs", se315.SHARED_IMAGE, se315.host.IMAGE))
+                elif self.path == "/api/storage-clean":
+                    with controller.guard:
+                        if controller.view.get("busy"):
+                            raise SetupError("Wait for the app to finish its active operation before cleaning the cache.")
+                        cache = controller.directory / "cache"
+                        if not cache.is_dir():
+                            raise SetupError("The default guest cache has no downloaded worker archive.")
+                        with se315.app_lock(cache / ".se315.lock"):
+                            reclaimed = storage_info.cleanup_archive(controller.directory, se315.SHARED_IMAGE, se315.host.IMAGE)
+                    return self.respond(200, {"reclaimed": reclaimed})
+                elif self.path == "/api/project-scan":
                     return self.respond(200, {"candidates": project_scan.scan(data["path"])})
                 elif self.path == "/api/project-profile":
                     if data.get("mode") not in ("auto", "solo", "shared"):

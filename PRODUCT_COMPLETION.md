@@ -8,7 +8,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 - [x] Feature 13. Verify the baseline, harden restart and admission, and validate the persistent queue.
 - [x] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
 - [x] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
-- [ ] Feature 11. Measure installation and cache storage, then reduce the footprint.
+- [x] Feature 11. Measure installation and cache storage, then reduce the footprint.
 - [ ] Feature 10. Tune microbatches, validate precision modes, and measure communication.
 - [ ] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
 - [ ] Package the release, write the user documentation, and rehearse the demonstration.
@@ -76,4 +76,26 @@ The notebook controller and packaged workers support the pinned Qwen2.5-0.5B and
 - The pinned worker keeps the existing fixed LoRA recipe and microbatch. Changes to LoRA rank, alpha, dropout, and target modules remain outside the candidate. Checkpointing remains per update, and evaluation runs at export. See `COMPATIBILITY.md` for the exact supported recipe.
 
 Phase 3 is recorded in the `Support pinned SmolLM2 and text dataset fine-tuning` commit. Next is Feature 11.
+
+
+## Phase 4
+
+Added first-run diagnostics, a storage inventory, verified default-cache archive cleanup, and a shared application and wheel version record with the worker digest. Warm local notebook sessions now use an already installed exact worker image even if the host archive is absent. Cold starts and shared sessions still require the pinned archive.
+
+| Storage or startup item | Measured on this workstation |
+| --- | ---: |
+| Windows package before / after | 11,087,360 / 11,090,944 bytes |
+| Ubuntu package before / after | 124,946 / 128,223 bytes |
+| Extracted Windows payload before version metadata | 21,926,521 bytes |
+| Worker archive download | 4,011,648,851 bytes |
+| Docker-reported worker image size | 4,019,771,396 bytes |
+| Qwen / SmolLM2 model folders | 999,602,341 / 271,170,301 bytes |
+| Qwen reference dataset cache | 3,658,571 bytes |
+| One SmolLM2 checkpoint SQLite file | 4,853,760 bytes |
+| Archive required on disk for a warm local notebook host before / after | 4,011,648,851 / 0 bytes |
+| Isolated Ubuntu launcher open, older package / new package / repeat | 612 / 213 / 81 ms |
+
+The exact archive was reclaimed from an isolated app cache while retaining the original host asset. The packaged warm Windows path then trained SmolLM2 without an archive and reloaded the adapter with held-out loss 6.6666746. The 54.75-second run includes Trainer construction and reload and is a workflow check, with no matched speedup comparison. Isolated Ubuntu upgrade retained settings and the Windows payload and both installers rebuilt. Removing the isolated Ubuntu shortcuts preserved data. Windows shortcut removal and fresh GPU runtime import were not exercised. The 20 GiB peak import figure remains a budget. This host had roughly 11.1 GB free, so a controlled cold import and peak temporary storage measurement remain pending.
+
+Phase 4 is recorded in the `Report setup and storage and reuse installed runtimes` commit. Next is Feature 10.
 

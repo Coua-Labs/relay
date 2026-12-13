@@ -170,7 +170,7 @@ class Authority:
 
 
 def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None, options=None,
-           submitted=None):
+           submitted=None, loaded_archive=None):
     root, artifacts = Path(root), Path(artifacts)
     root.mkdir(parents=True, exist_ok=False)
     # Local-only location record avoids symlink privileges and large source copies.
@@ -211,8 +211,14 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
                 roles = ['guest'] if rel == 'data/guest.json' else ['host']
             files.append({'path': rel, 'sha256': digest(path), 'bytes': path.stat().st_size,
                           'kind': kind, 'roles': roles})
-    image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': digest(archive),
-        'archive_bytes': Path(archive).stat().st_size, 'archive_path': 'worker.tar.gz'}
+    if loaded_archive:
+        if not submitted or config.get("workers") != ["host"]:
+            raise ValueError("A local-only notebook job is required to use an already loaded runtime.")
+        archive_bytes, archive_sha256 = loaded_archive
+    else:
+        archive_bytes, archive_sha256 = Path(archive).stat().st_size, digest(archive)
+    image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': archive_sha256,
+        'archive_bytes': archive_bytes, 'archive_path': 'worker.tar.gz'}
     manifest = {'schema': 2 if options else 1, 'job': secrets.token_hex(12), 'image': image,
         'source': json.loads((artifacts / 'source.json').read_text()), 'files': files, 'training': config}
     write(root / 'manifest.json', manifest)
@@ -643,6 +649,8 @@ if __name__ == '__main__':
     c.add_argument('--input-delivery', choices=['bundle','individual'])
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
+    c.add_argument('--loaded-archive-bytes', type=int)
+    c.add_argument('--loaded-archive-sha256')
     c.add_argument('--execution-selection', choices=('auto', 'manual'))
     c.add_argument('--elastic', action='store_true')
     for name in ('serve', 'resume', 'status'):
@@ -667,7 +675,14 @@ if __name__ == '__main__':
             options['execution_selection'] = a.execution_selection
             if a.elastic:
                 options['elastic'] = True
-        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,options,submitted)
+        loaded_archive = None
+        if a.loaded_archive_bytes is not None or a.loaded_archive_sha256 is not None:
+            if not a.loaded_archive_bytes or a.loaded_archive_bytes < 0 or not re.fullmatch(
+                    r"[a-f0-9]{64}", a.loaded_archive_sha256 or ""):
+                raise ValueError("Invalid loaded archive pin.")
+            loaded_archive = (a.loaded_archive_bytes, a.loaded_archive_sha256)
+        create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,
+               options, submitted, loaded_archive)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))
     else:

@@ -495,7 +495,7 @@ progress::-moz-progress-bar {
   }
 }
 
-#job-queue, #job-reports {
+#job-queue, #job-reports, #setup-checks {
   margin-bottom: 14px;
 }
 

@@ -4,6 +4,7 @@ import argparse
 import base64
 import gzip
 import hashlib
+import json
 from io import BytesIO
 import os
 from pathlib import Path
@@ -16,12 +17,13 @@ import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
+VERSION = "0.4.0"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
     **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
-                                     "project_job.py", "project_scan.py", "reporting.py")},
+                                     "project_job.py", "project_scan.py", "reporting.py", "storage_info.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
                                      "execution.py", "elastic.py", "scheduling.py", "model_profiles.py", "evidence/manifest.json",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
@@ -29,12 +31,12 @@ FILES = {
 
 
 def build_client(folder):
-    info = "gpu_pool-0.4.0.dist-info"
-    output = folder / "gpu_pool-0.4.0-py3-none-any.whl"
+    info = f"gpu_pool-{VERSION}.dist-info"
+    output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
     files = {
         "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
         "model_profiles.py": (ROOT / "model_profiles.py").read_bytes(),
-        info + "/METADATA": b"Metadata-Version: 2.1\nName: gpu-pool\nVersion: 0.4.0\nRequires-Python: >=3.11\n",
+        info + "/METADATA": f"Metadata-Version: 2.1\nName: gpu-pool\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
     records = []
@@ -97,7 +99,10 @@ def main():
         built = Path(temporary)
         record = worker_release.build(args.base_archive, built)
         print("Pinned shared worker " + record["image_id"])
-        files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json")}}
+        release = {"version": VERSION, "notebook_version": VERSION, "worker_image": record["image_id"],
+                   "worker_tag": record["tag"]}
+        (built / "release.json").write_text(json.dumps(release, indent=2) + "\n", encoding="utf-8")
+        files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json", "release.json")}}
         linux = folder / "SE315-Ubuntu-x64.run"
         build_linux(linux, files)
         artifacts = [linux, build_client(folder)]
