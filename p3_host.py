@@ -1,12 +1,14 @@
 """Host-only stdlib control plane; reuses the verified image and frozen assets."""
 import argparse
 import base64
+from contextlib import closing
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import time
 import urllib.request
@@ -207,7 +209,10 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
                 shutil.copyfile(ROOT / module, staged / module)
                 new['execution_modules'][module] = sha(staged / module)
         write(staged/'manifest.json',new)
-        write(staged/'host.json', {'name':name,'port':port,'container':'se315-p3-authority-'+name,
+        container = 'se315-p3-authority-' + name
+        if project:
+            container += '-' + new['job'][:8]
+        write(staged/'host.json', {'name':name,'port':port,'container':container,
             'image_id':image_id,'coordinator_module_sha256':new['host_coordinator_module_sha256'],
             **({'project': str(project)} if project else {})})
         if project:
@@ -224,6 +229,19 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     if local:
         invites(name,'http://127.0.0.1:'+str(port),True)
     print('Created bounded job; no GPU worker was started.')
+
+
+def owns_job_mount(container):
+    source, target = (JOB_ROOT, "/large/jobs") if JOB_ROOT is not None else (ARTIFACTS, "/large")
+    return any(mount["Destination"] == target and mount["Type"] == "bind"
+               and Path(mount["Source"]).resolve() == source.resolve() for mount in container["Mounts"])
+
+
+def use_rollback_journal(checkpoint):
+    # Let SQLite fold committed WAL pages into the database while the authority is stopped.
+    with closing(sqlite3.connect(checkpoint.resolve().as_uri() + "?mode=rw", uri=True, timeout=8)) as db:
+        if db.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+            raise RuntimeError("Could not reopen the Windows checkpoint. Close other readers and resume again.")
 
 
 def start(name):
@@ -270,13 +288,22 @@ def start(name):
     c['coordinator_module_sha256']=module_hash
     write(job(name)/'host.json',c)
     existing=subprocess.run([*DOCKER,'inspect',c['container']],capture_output=True,text=True)
+    windows = os.name == "nt"
+    checkpoint = job(name) / "state.sqlite"
     if existing.returncode==0:
         container=json.loads(existing.stdout)[0]
         assert container['Image']==c['image_id'] and container['Config']['Labels'].get('se315.p3.host')=='true', 'container name belongs to another service'
-        assert '/large/jobs/'+job(name).name in container['Config']['Cmd'], 'container belongs to another job'
-        if not container['State']['Running']:docker('start',c['container'])
+        if '/large/jobs/'+job(name).name not in container['Config']['Cmd'] or not owns_job_mount(container):
+            raise RuntimeError("Docker could not start the coordinator. This container belongs to a different job folder.")
+        if not container['State']['Running']:
+            if windows:
+                use_rollback_journal(checkpoint)
+            docker('start',c['container'])
     else:
-        docker('run','-d','--name',c['container'],'--label','se315.p3.host=true', *container_owner(),
+        if windows:
+            use_rollback_journal(checkpoint)
+        journal = ["--env", "SE315_ROLLBACK_JOURNAL=1"] if windows else []
+        docker('run','-d','--name',c['container'],'--label','se315.p3.host=true', *container_owner(), *journal,
             '-p','127.0.0.1:'+str(c['port'])+':8765',
             *job_mounts(), *mount,
             c['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')

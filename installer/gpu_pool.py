@@ -281,7 +281,8 @@ def fit_text(source, *, column="text", model=MODEL, model_path=None, steps=2, ba
     if (type(steps) is not int or steps < 1 or type(batch) is not int or batch not in SUPPORTED_BATCHES
             or steps * batch > MAX_ROWS or type(sequence_length) is not int or not 2 <= sequence_length <= 128
             or type(validation_rows) is not int or not 0 <= validation_rows <= 32
-            or not math.isfinite(learning_rate) or not 0 < learning_rate <= .01
+            or type(learning_rate) not in (int, float) or not math.isfinite(learning_rate)
+            or not 0 < learning_rate <= .01
             or type(seed) is not int or not 0 <= seed <= 2**32 - 1):
         raise ValueError("Check the update count, batch, learning rate, seed, validation size, and sequence length.")
     count = steps * batch + validation_rows

@@ -16,12 +16,17 @@ from worker import request as base_request, result
 from input_bundle import fetch, get, validate
 
 
-def request(url,route,token,payload=None):
-    while True:
-        try:return base_request(url,route,token,payload)
-        except (urllib.error.URLError,TimeoutError,ConnectionError) as e:
-            if isinstance(e,urllib.error.HTTPError) and e.code in (401,403,409):raise
-            time.sleep(.25)  # Replays the identical payload after a lost acknowledgement.
+def request(url, route, token, payload=None):
+    for attempt in range(5):
+        try:
+            return base_request(url, route, token, payload)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            rejected = (isinstance(error, urllib.error.HTTPError)
+                        and 400 <= error.code < 500 and error.code not in (408, 429))
+            if rejected or attempt == 4:
+                raise
+            # Replays the identical payload after a lost acknowledgement.
+            time.sleep(.25 * 2**attempt)
 
 
 def next_wait_delay(delay):

@@ -3,11 +3,13 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import statistics
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 from threading import Thread
 from time import monotonic, sleep
 from urllib.request import urlopen
 
-from adaptive_worker import next_wait_delay
+from adaptive_worker import next_wait_delay, request
 
 
 class Waiting(BaseHTTPRequestHandler):
@@ -35,6 +37,28 @@ def measure(server, backed_off):
         if backed_off:
             delay = next_wait_delay(delay)
 
+
+with patch("adaptive_worker.time.sleep"), patch("adaptive_worker.base_request",
+                                                side_effect=[URLError("interrupted"), (True, 0, 0)]) as remote:
+    payload = {"version": 0}
+    assert request("loopback", "/result", "fixture", payload) == (True, 0, 0)
+    assert all(call.args[-1] is payload for call in remote.call_args_list)
+with patch("adaptive_worker.time.sleep"), patch("adaptive_worker.base_request",
+                                                side_effect=URLError("unreachable")) as remote:
+    try:
+        request("loopback", "/status", "fixture")
+    except URLError:
+        assert remote.call_count == 5
+    else:
+        raise AssertionError("Connection failure was swallowed.")
+with patch("adaptive_worker.base_request",
+           side_effect=HTTPError("loopback", 409, "stale", {}, None)) as remote:
+    try:
+        request("loopback", "/result", "fixture", {})
+    except HTTPError:
+        assert remote.call_count == 1
+    else:
+        raise AssertionError("The worker retried a rejected receipt.")
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Waiting) as server:
     thread = Thread(target=server.serve_forever, daemon=True)

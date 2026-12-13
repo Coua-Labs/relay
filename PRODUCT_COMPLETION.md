@@ -10,7 +10,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 - [x] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
 - [x] Feature 11. Measure installation and cache storage, then reduce the footprint.
 - [x] Feature 10. Tune microbatches, validate precision modes, and measure communication.
-- [ ] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
+- [x] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
 - [ ] Package the release, write the user documentation, and rehearse the demonstration.
 
 ## Phase 1
@@ -120,3 +120,11 @@ The local package logs are under `dist/phase5/`, `dist/phase5-microbatch/`, and 
 
 Phase 5 is recorded in the `Tune notebook workers and account for calibrated execution` commit. Next is integrated Feature 13 validation.
 
+
+## Phase 6
+
+Ran the complete local installer and protocol suites, the actual Windows installer, and Ubuntu 26.04 WSL installation and upgrade. The Qwen hard-stop trial initially found a Windows bind-mounted SQLite WAL startup failure. The launcher now folds retained WAL data before starting a stopped Windows authority and uses rollback journaling for new Windows coordinators. New notebook jobs get distinct coordinator names, and the launcher verifies the checkpoint mount before reopening an existing container. The existing committed update survived conversion.
+
+The final Windows build restarted both the controller and the Docker authority after update 1, finished with two exact commits, and exported the Qwen adapter. The SmolLM2 JSONL job used Auto BF16, committed 84 valid targets, and exported and reloaded its adapter. Independent replay matched both adapters and optimizer states bit for bit from the stored receipts. The final package also rendered the desktop reports at two screen sizes. Read \`FINAL_VERIFICATION.md\` for results and assignment status.
+
+The final independent-GPU test, off-host restore, representative queue and availability SLOs, and new WAN performance grid remain open. The Windows installed test, WSL launcher, CPU fixtures and prior shared-GPU VMs each cover a specific scope. Next is the local 0.5.0 release bundle and demo handoff.

@@ -3,6 +3,7 @@
 from contextlib import closing
 import sqlite3
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -86,3 +87,23 @@ if __name__ == "__main__":
         assert controller.project_status(waiting[1])["status"] == "failed"
         assert controller.project_status(waiting[2])["status"] == "running"
         assert controller.project_status(new)["queue_position"] == 6
+
+    import p3_host
+    from p3_host import use_rollback_journal
+
+    with TemporaryDirectory() as folder:
+        checkpoint = Path(folder) / "state.sqlite"
+        with patch.object(p3_host, "JOB_ROOT", Path(folder)):
+            mount = {"Type": "bind", "Destination": "/large/jobs", "Source": folder}
+            assert p3_host.owns_job_mount({"Mounts": [mount]})
+            assert not p3_host.owns_job_mount({"Mounts": [dict(mount, Source=str(Path(folder) / "other"))]})
+        writer = ("import os, sqlite3, sys; db=sqlite3.connect(sys.argv[1]); "
+                  "db.execute('PRAGMA journal_mode=WAL'); db.execute('CREATE TABLE commits(step INTEGER)'); "
+                  "db.execute('INSERT INTO commits VALUES(0)'); db.commit(); os._exit(0)")
+        subprocess.run([sys.executable, "-c", writer, str(checkpoint)], check=True)
+        assert checkpoint.with_suffix(".sqlite-wal").is_file()
+        use_rollback_journal(checkpoint)
+        with closing(sqlite3.connect(checkpoint)) as db:
+            assert db.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+            assert db.execute("SELECT step FROM commits").fetchall() == [(0,)]
+        assert not checkpoint.with_suffix(".sqlite-wal").exists()

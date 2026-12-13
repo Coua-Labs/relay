@@ -520,8 +520,10 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                         if latest < max_steps:
                             check_membership()
                         if process.poll() is not None:
-                            if latest < max_steps and process.returncode == 75 and lending:
-                                raise GpuContention
+                            if latest < max_steps and process.returncode == 75:
+                                if lending:
+                                    raise GpuContention
+                                raise SetupError("CUDA ran out of memory on this host. Free GPU memory, then resume the retained job.")
                             if latest < max_steps and process.returncode == 76:
                                 raise SetupError("The selected GPU could not be verified inside the worker.")
                             if latest < max_steps and lease:

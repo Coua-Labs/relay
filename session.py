@@ -45,7 +45,10 @@ class Authority:
         self.artifacts = Path(self.locations['artifacts'])
         self.config = self.manifest['training']
         self.db = sqlite3.connect(self.root / 'state.sqlite', check_same_thread=False)
-        self.db.execute('PRAGMA journal_mode=WAL')
+        if os.environ.get("SE315_ROLLBACK_JOURNAL") == "1":
+            self.db.execute("PRAGMA journal_mode=DELETE")
+        else:
+            self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute('PRAGMA synchronous=FULL')
         self.lock = threading.RLock()
         self.rows = {role: json.loads((self.artifacts / f'data/{role}.json').read_text())

@@ -290,6 +290,8 @@ class Controller:
         adapter = checkpoint.parent / "adapter"
         exported = read(adapter / "se315_result.json")
         if exported:
+            if timing["finished_at"] is None:
+                timing["finished_at"] = (adapter / "se315_result.json").stat().st_mtime
             return dict(exported, **timing, id=name, status="completed", stage="complete",
                         checkpoint=str(checkpoint), adapter_path=str(adapter),
                         execution_plan=saved_plan(checkpoint), participation=saved_participation(checkpoint))
