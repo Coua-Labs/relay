@@ -7,13 +7,13 @@ Install the wheel in the environment that constructs your Trainer. The verified 
 In a Jupyter kernel:
 
 ~~~python
-%pip install "/path/to/gpu_pool-0.4.0-py3-none-any.whl"
+%pip install "/path/to/gpu_pool-0.5.0-py3-none-any.whl"
 ~~~
 
 In a Python environment:
 
 ~~~shell
-python -m pip install "/path/to/gpu_pool-0.4.0-py3-none-any.whl"
+python -m pip install "/path/to/gpu_pool-0.5.0-py3-none-any.whl"
 ~~~
 
 Replace the candidate training call with:
@@ -52,3 +52,11 @@ model, loss = load_and_check("/path/to/exported/adapter")
 ~~~
 
 The app runs one training job at a time and holds up to eight waiting notebook submissions in order. Use the desktop queue or call `job.cancel()` while the job is waiting. Use `job.status["queue_position"]` to read its position. Reopening the app restores the queue and attempts to resume an interrupted notebook job before starting the next one.
+
+## Worker optimization
+
+**Standard FP32** is the default. The **Worker optimization** setting in the notebook panel can calibrate microbatch 1, 2, or 4 on each GPU. The calibration uses the current model and the submitted sequence-length bound and reuses compatible profiles on later runs. The worker retries at microbatch 1 after a larger batch runs out of memory.
+
+The BF16 and FP16 modes use CUDA autocast with FP32 gradients and optimizer state. Auto tries BF16 if the GPU supports it. Each mixed-precision mode compares a small sample against FP32 before training and falls back to FP32 if it exceeds the error limits. FP16 retries with a lower loss scale first if a gradient is non-finite. View the effective mode, compute time, calibration time, and peak reserved VRAM in the JSON report.
+
+Use matching app versions for shared notebook optimization. Calibration can outweigh the gains for short jobs.

@@ -143,6 +143,8 @@ class ElasticSelection(Selection):
                 self.profiled_step = step
                 current = [d for d in self.devices() if d["role"] in workers]
                 job = dict(self.job, steps=self.authority.config["max_steps"] - step)
+                if job.get("worker_program"):
+                    job["warm_roles"] = workers
                 records = self.settings.get("history", []) + self.history()
                 valid = [[r for r in records if compatible(r, d, job, self.clock())] for d in current]
                 prediction = estimate(current, [max(r, key=lambda x: x["stamp"]) for r in valid], job) if current and all(valid) else None
@@ -199,6 +201,8 @@ class ElasticSelection(Selection):
         known = {d["role"]: d for d in devices}
         can_join = {r for r, d in known.items() if d["ready"] or r in old or r == "host"}
         config = dict(self.job, steps=self.authority.config["max_steps"] - self.authority.state["step"])
+        if config.get("worker_program"):
+            config["warm_roles"] = old
         if "host" not in can_join:
             surviving = [r for r in old if r in can_join]
             if not surviving and self.mode == "manual":

@@ -9,7 +9,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 - [x] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
 - [x] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
 - [x] Feature 11. Measure installation and cache storage, then reduce the footprint.
-- [ ] Feature 10. Tune microbatches, validate precision modes, and measure communication.
+- [x] Feature 10. Tune microbatches, validate precision modes, and measure communication.
 - [ ] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
 - [ ] Package the release, write the user documentation, and rehearse the demonstration.
 
@@ -98,4 +98,25 @@ Added first-run diagnostics, a storage inventory, verified default-cache archive
 The exact archive was reclaimed from an isolated app cache while retaining the original host asset. The packaged warm Windows path then trained SmolLM2 without an archive and reloaded the adapter with held-out loss 6.6666746. The 54.75-second run includes Trainer construction and reload and is a workflow check, with no matched speedup comparison. Isolated Ubuntu upgrade retained settings and the Windows payload and both installers rebuilt. Removing the isolated Ubuntu shortcuts preserved data. Windows shortcut removal and fresh GPU runtime import were not exercised. The 20 GiB peak import figure remains a budget. This host had roughly 11.1 GB free, so a controlled cold import and peak temporary storage measurement remain pending.
 
 Phase 4 is recorded in the `Report setup and storage and reuse installed runtimes` commit. Next is Feature 10.
+
+
+## Phase 5
+
+Notebook workers can opt into measured microbatches of 1, 2, or 4. They cache profiles keyed by model, sequence length, precision, GPU, and runtime. Calibration uses free-memory headroom, and a larger microbatch that runs out of memory retries at 1. BF16 and FP16 use autocast with FP32 gradient sums and optimizer state. The worker checks precision support and sample gradient and loss quality. FP16 reduces scaling after overflow, and a failed mixed-precision gate falls back to FP32. Standard FP32 with microbatch 1 remains the default.
+
+The package pins the shipped worker program while retaining the base image digest. Updated workers back off idle assignment polling, reuse the manifest they already obtained, and report separate timing for compute, calibration, transfers, aggregation, and peer waits where measured. Scheduling keeps timings separate by model and worker program, uses the effective compute rates, and includes setup, cache, and observed replay costs. Existing manual controls and automatic preference for local work remain.
+
+| Check | Result |
+| --- | --- |
+| FP32 SmolLM2 compute only, RTX 5060 Ti, 3 paired warm trials at batch 8 | Microbatch 4 took a median 0.135 s versus 0.497 s. Paired median speedup 3.68×. Calibration 0.321 s after kernel warm-up. Relative gradient L2 difference 0.000286. |
+| FP32 loss comparison | Initial average-loss difference 1.32e-5 exceeded a 1e-5 gate. It passed the revised 5e-5 bound for different CUDA batch shapes. The separate gradient norm bound remained 0.001. |
+| BF16 / FP16 on submitted SmolLM2 rows | Relative gradient L2 differences 0.03234 / 0.00809 and valid-target average loss differences 0.00408 / 0.00104, within 0.08 / 0.12 bounds. |
+| BF16 synthetic stress | The original test exceeded the gradient bound. The calibration guard detected the stress case and subsequent FP32 fallback passed. |
+| Packaged SmolLM2, one warm local update from submission through reload | Standard FP32 57.50 s and Auto 57.73 s, one run each. Auto selected BF16 and microbatch 4, recorded about 15.40 s calibration and 983,564,288 bytes peak reserved VRAM. Both committed 84 targets. Held-out loss was 6.6666746 / 6.6666279. No whole-job speedup was demonstrated. |
+| Idle assignment polling, three paired 0.8-second loopback waits | Median 75 → 12 requests. Detection latency was about 5 → 35 ms, with a 125 ms client interval cap. |
+| Scheduler | Fixture held a cold guest in standby for a short job and selected it when longer remaining work amortized setup. Existing regression covers selection without compatible device timings. |
+
+The local package logs are under `dist/phase5/`, `dist/phase5-microbatch/`, and `dist/phase5-precision/`. No current independent-GPU, WAN, sustained-slowdown, warm batch-1024, or fresh batch-2048 speedup was measured. The historical comparisons remain in the course submission. The eligible CUDA modes above were checked on one RTX 5060 Ti and one small benchmark model.
+
+Phase 5 is recorded in the `Tune notebook workers and account for calibrated execution` commit. Next is integrated Feature 13 validation.
 

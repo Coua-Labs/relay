@@ -96,6 +96,22 @@ def coordinator(job, token):
             process.wait(timeout=10)
 
 
+def tuning_estimate_regression():
+    host = dict(role="host", uuid="h", ready=True, missing=0)
+    guest = dict(role="guest", uuid="g", ready=True, missing=16_000, down=8_000, up=8_000)
+    spec = dict(adapter=10, gradient=10, batch=8, steps=1, targets=100, image="pin", recipe="tuned")
+    records = [dict(uuid=device["uuid"], local=device["role"] == "host", stamp=1,
+                    recipe="tuned", image="pin", targets_per_example=100, rate=1000)
+               for device in (host, guest)]
+    records[1].update(calibration=4, recovery_per_update=.01, microbatch=4, precision="fp32")
+    assert execution.choose([host, guest], records, spec, now=1)["selected"] == ["host"]
+    assert execution.choose([host, guest], records, dict(spec, steps=60), now=1)["selected"] == ["host", "guest"]
+    cold = execution.estimate([host, guest], records, spec)
+    warm = execution.estimate([host, guest], records, dict(spec, warm_roles=["host", "guest"]))
+    assert cold["startup"] == 6 and warm["startup"] == 0
+    return {"cold_seconds": cold["seconds"], "warm_seconds": warm["seconds"]}
+
+
 def transfer_regression():
     evidence = Path(__file__).parent / "evidence/adaptive/overnight/historical-replay.json"
     sample = json.loads(evidence.read_bytes())[0]["worked_transition"]["measured"]["host"]
@@ -111,6 +127,7 @@ def transfer_regression():
 
 
 def run():
+    tuning_estimate_regression()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         assets, job = root / "assets", root / "job"

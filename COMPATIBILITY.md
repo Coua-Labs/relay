@@ -6,7 +6,8 @@
 | Submission | Stock Hugging Face Trainer or `gpu_pool.fit_text()`. The latter accepts local TXT, CSV, JSON, and JSONL or a loaded map-style dataset. |
 | Text input | One nonempty line per TXT example. CSV needs a header. JSON is an array of objects or strings. JSONL holds one object or string per line. `column` defaults to `text`. |
 | Tokens | 2–128 tokens after removing right padding. Padding labels must be `-100`. Nonpadding labels can also be masked. Each training row needs at least one valid shifted target. |
-| Training | Explicit updates with a supported batch of 8, 32, 64, 128, 256, 512, 1024, 2048, or 8192. Constant learning rate in (0, 0.01], seed, microbatch 1, unquantized FP32, eager attention, and AdamW. |
+| Training | Explicit updates with a supported batch of 8, 32, 64, 128, 256, 512, 1024, 2048, or 8192. Constant learning rate in (0, 0.01], seed, eager attention, and AdamW with FP32 master parameters. The default is FP32 with microbatch 1. |
+| Optional optimization | Per-GPU microbatches of 1, 2, or 4. CUDA BF16 and FP16 autocast are opt-in, with hardware checks and FP32 fallback. CUDA kernel checks used SmolLM2 on an RTX 5060 Ti. See [the notebook guide](installer/NOTEBOOK.md). |
 | LoRA | The pinned worker uses rank 4, alpha 8, dropout 0, and `q_proj` and `v_proj`. Adapter identity, shapes, dtypes and frozen base weights are checked before worker execution. |
 | Checkpoints | The coordinator commits every update. Evaluation runs once at export on up to 32 optional held-out rows. Without held-out data the export uses a first-training-row reload check. |
 

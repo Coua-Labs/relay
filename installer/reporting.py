@@ -31,7 +31,14 @@ def update_sample(step, meta):
             "examples": len(worker.get("examples", [])), "targets": targets, "compute_seconds": seconds,
             "targets_per_compute_second": ratio(targets, seconds) if targets is not None else None,
             "transfer_seconds": sum(network) if network else None,
+            "adapter_download_seconds": worker.get("adapter_download_seconds"),
+            "data_transfer_seconds": worker.get("data_transfer_seconds"),
             "input_bytes": worker.get("data_transfer_bytes"),
+            "microbatch": worker.get("worker_microbatch"),
+            "precision": worker.get("worker_precision"),
+            "precision_fallback": worker.get("precision_fallback"),
+            "calibration_seconds": worker.get("calibration_seconds"),
+            "peak_reserved_vram_bytes": worker.get("peak_reserved_vram_bytes"),
         }
     targets = meta.get("valid_targets")
     seconds = meta.get("coordinator_step_seconds")
@@ -40,6 +47,8 @@ def update_sample(step, meta):
         "training_loss": ratio(sum(losses), targets) if workers and len(losses) == len(workers) else None,
         "targets_per_second": ratio(targets, seconds) if targets is not None else None,
         "gradient_bytes": meta.get("gradient_bytes"),
+        "aggregation_seconds": meta.get("aggregation_seconds"),
+        "optimizer_seconds": meta.get("optimizer_seconds"),
         "commit_time": meta.get("commit_recorded_unix"),
         "recovered": meta.get("recovered_step", False), "workers": workers,
     }
@@ -72,6 +81,23 @@ def build(record, *, limit=None):
                     report["abandoned_receipts"] = db.execute("SELECT COUNT(*) FROM abandoned_receipts").fetchone()[0]
     if limit is None:
         updates = report["updates"]
+        if path and (telemetry := Path(path).with_name("telemetry.jsonl")).is_file():
+            samples = {(point["update"] - 1, role): worker
+                       for point in updates for role, worker in point["workers"].items()}
+            with telemetry.open(encoding="utf-8") as stream:
+                for line in stream:
+                    try:
+                        data = json.loads(line)
+                    except ValueError:
+                        continue  # A running worker may still be writing its final timing record.
+                    if not isinstance(data, dict) or type(data.get("step")) is not int or not isinstance(data.get("worker"), str):
+                        continue
+                    worker = samples.get((data["step"], data["worker"]))
+                    if worker is not None:
+                        worker.update({key: data.get(key) for key in (
+                            "gradient_upload_seconds", "coordinator_wait_seconds", "peer_wait_seconds",
+                            "prefetch_overlap_seconds")})
+
         workers = [worker for point in updates for worker in point["workers"].values()]
         timed = [point for point in updates if point["targets_per_second"] is not None]
         report["metrics"] = {
@@ -80,6 +106,11 @@ def build(record, *, limit=None):
             "targets_per_second": ratio(sum(point["valid_targets"] for point in timed),
                                         sum(point["seconds"] for point in timed)),
             "worker_compute_seconds": measured_sum(worker["compute_seconds"] for worker in workers),
+            "worker_calibration_seconds": measured_sum(worker["calibration_seconds"] for worker in workers),
+            "aggregation_seconds": measured_sum(point["aggregation_seconds"] for point in updates),
+            "gradient_upload_seconds": measured_sum(worker.get("gradient_upload_seconds") for worker in workers),
+            "adapter_download_seconds": measured_sum(worker["adapter_download_seconds"] for worker in workers),
+            "peer_wait_seconds": measured_sum(worker.get("peer_wait_seconds") for worker in workers),
             "receipt_gradient_bytes": measured_sum(point["gradient_bytes"] for point in updates),
             "input_bytes": measured_sum(worker["input_bytes"] for worker in workers),
             "replayed_updates": sum(bool(point["recovered"]) for point in updates),
@@ -99,7 +130,9 @@ def build(record, *, limit=None):
 def csv_report(report):
     output = io.StringIO(newline="")
     columns = ("job", "update", "training_loss", "valid_targets", "seconds", "gradient_bytes", "recovered", "role",
-               "examples", "targets", "compute_seconds", "targets_per_compute_second", "transfer_seconds", "input_bytes")
+               "examples", "targets", "compute_seconds", "targets_per_compute_second", "transfer_seconds", "input_bytes",
+               "aggregation_seconds", "adapter_download_seconds", "gradient_upload_seconds", "peer_wait_seconds",
+               "microbatch", "precision", "calibration_seconds", "peak_reserved_vram_bytes")
     writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     for point in report["updates"]:

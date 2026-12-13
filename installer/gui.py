@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 QUEUE_LIMIT = 8
 ROLES = ("auto", "solo", "shared", "guest")
 SETTINGS = ("host_assets", "cache", "preload", "ca", "endpoint", "batch", "steps", "port", "jobs",
-            "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu")
+            "policy", "delivery", "prefetch", "worker_optimization", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu")
 
 
 def read(path, default=None):
@@ -380,6 +380,9 @@ class Controller:
                                           (("policy", "adaptive"), ("delivery", "bundle"), ("prefetch", "on")))
             if policy not in ("adaptive", "equal") or delivery not in ("bundle", "individual") or prefetch not in ("on", "off"):
                 raise SetupError("Select a supported policy, input delivery mode and prefetch setting.")
+            optimization = (settings.get("worker_optimization") or "off") if project else "off"
+            if optimization not in ("off", "fp32", "bf16", "fp16", "auto"):
+                raise SetupError("Choose a supported notebook worker optimization mode.")
             gpu_uuid = settings.get("gpu_uuid") or None
             lending = None
             if role == "guest":
@@ -464,7 +467,7 @@ class Controller:
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
                 policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending,
-                project=project)
+                project=project, worker_optimization=None if optimization == 'off' else optimization)
             threading.Thread(target=self.run, args=(role, args), daemon=True).start()
 
     @staticmethod

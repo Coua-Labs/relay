@@ -21,15 +21,18 @@ def request(url, route, token, payload=None):
     return json.loads(data), len(raw or b''), len(data)
 
 
-def result(model, rows, assignment, microbatch):
+def result(model, rows, assignment, microbatch, *, tuning=None):
     blob = base64.b64decode(assignment['adapter'])
     assert hashlib.sha256(blob).hexdigest() == assignment['adapter_sha256']
     train.put(model, train.unpack(blob))
-    grads, count, loss, seconds = train.gradients(model, rows, microbatch)
+    grads, count, loss, seconds = (tuning.gradients(model, rows) if tuning
+                                  else train.gradients(model, rows, microbatch))
     gradient_blob = train.pack(grads)
     payload = {k: assignment[k] for k in ('job', 'step', 'version', 'assignment', 'worker', 'adapter_sha256')}
     payload.update(count=count, loss_sum=loss, compute_seconds=seconds,
                    gradients=base64.b64encode(gradient_blob).decode())
+    if tuning:
+        payload.update(tuning.telemetry())
     return payload
 
 

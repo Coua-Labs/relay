@@ -1,4 +1,5 @@
 """Deterministic next-token sum-loss kernels, shared by workers and reference."""
+from contextlib import nullcontext
 import io
 import os
 import random
@@ -82,7 +83,7 @@ def count(rows):
     return sum(sum(x != -100 for x in r['labels'][1:]) for r in rows)
 
 
-def gradients(model, rows, microbatch=1):
+def gradients(model, rows, microbatch=1, *, precision='fp32', loss_scale=1):
     device = next(model.parameters()).device
     model.zero_grad(set_to_none=True)
     if device.type == 'cuda':
@@ -100,12 +101,15 @@ def gradients(model, rows, microbatch=1):
             ids[j, :n] = torch.tensor(row['tokens'], device=device)
             labels[j, :n] = torch.tensor(row['labels'], device=device)
             mask[j, :n] = 1
-        out = model(input_ids=ids, attention_mask=mask)
-        logits = out if isinstance(out, torch.Tensor) else out.logits
-        loss = torch.nn.functional.cross_entropy(
-            logits[:, :-1].contiguous().view(-1, logits.shape[-1]),
-            labels[:, 1:].contiguous().view(-1), ignore_index=-100, reduction='sum')
-        loss.backward()
+        autocast = (torch.autocast('cuda', dtype={'fp16': torch.float16, 'bf16': torch.bfloat16}[precision])
+                    if precision != 'fp32' else nullcontext())
+        with autocast:
+            out = model(input_ids=ids, attention_mask=mask)
+            logits = out if isinstance(out, torch.Tensor) else out.logits
+            loss = torch.nn.functional.cross_entropy(
+                logits[:, :-1].contiguous().view(-1, logits.shape[-1]),
+                labels[:, 1:].contiguous().view(-1), ignore_index=-100, reduction='sum')
+        (loss if loss_scale == 1 else loss * loss_scale).backward()
         total += loss.item()
         marker = os.environ.get('PILOT_INTERRUPT_MARKER')
         if marker and offset == 0:
@@ -115,8 +119,12 @@ def gradients(model, rows, microbatch=1):
                 time.sleep(.1)
     if device.type == 'cuda':
         torch.cuda.synchronize()
-    return ({k: (v.grad.detach().cpu().clone() if v.grad is not None else torch.zeros_like(v, device='cpu'))
-             for k, v in params(model).items()}, count(rows), total, time.perf_counter() - start)
+    gradients = {k: (v.grad.detach().cpu().clone() if v.grad is not None else torch.zeros_like(v, device='cpu'))
+                 for k, v in params(model).items()}
+    if loss_scale != 1:
+        for gradient in gradients.values():
+            gradient.div_(loss_scale)
+    return gradients, count(rows), total, time.perf_counter() - start
 
 
 def optimizer(parameters, config):

@@ -314,7 +314,8 @@ def outside_cuda_memory(runtime, container):
 
 
 def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=None,
-           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps, lending=None, lease=None):
+           worker_url=None, prepare_only=False, telemetry=None, model_source=None, max_steps, lending=None, lease=None,
+           training=None):
     initial = authority.json("/status")
     generation = lease.view.get("generation") if lease else None
     if initial["step"] >= max_steps:
@@ -329,6 +330,12 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=" + (runtime.gpu["uuid"] if lending else "0"),
              "--env", "SE315_DEVICE=" + (runtime.gpu["uuid"] if lending else ""), "--log-driver", "none",
              "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
+    program = (training or {}).get("worker_program")
+    if program:
+        if program != host.worker_program():
+            raise SetupError("Use the matching SE-315 version for this notebook job's pinned worker program.")
+        for file in host.TUNING_FILES:
+            flags += ["--mount", f"type=bind,source={host.ROOT / file},target=/app/{file},readonly"]
     if model_source:
         for file in ("model", "source.json"):
             if (model_source / file).exists():
@@ -493,13 +500,15 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                                 emit("Another CUDA process needs GPU memory. Lending will retry when the GPU is free.",
                                      stage="gpu_wait", cuda=False)
                                 raise MembershipChanged
-                        if time.monotonic() >= next_telemetry and telemetry_supported:
-                            next_telemetry = time.monotonic() + 4
-                            reading = next((gpu for gpu in gpu_samples() if gpu["uuid"] == runtime.gpu["uuid"]), None)
-                            if reading:
-                                sample = dict(sampled_unix=time.time(), utilization=reading["utilization"],
-                                              total_vram_mib=reading["total_mib"], free_vram_mib=reading["free_mib"])
-                        announce("running")
+                        now = time.monotonic()
+                        if now >= next_telemetry:
+                            next_telemetry = now + 4
+                            if telemetry_supported:
+                                reading = next((gpu for gpu in gpu_samples() if gpu["uuid"] == runtime.gpu["uuid"]), None)
+                                if reading:
+                                    sample = dict(sampled_unix=time.time(), utilization=reading["utilization"],
+                                                  total_vram_mib=reading["total_mib"], free_vram_mib=reading["free_mib"])
+                            announce("running")
                         status = authority.json("/status", timeout=3 if lease else 40)
                         job_update(status, max_steps)
                         emit(stage="waiting" if role in status.get("pending", []) else "training")
@@ -831,7 +840,7 @@ def guest(runtime, args, state, save, state_dir):
             if lease:
                 lease.phase = "profiling"
                 run_elastic_worker(runtime, invite, authority, cache, state_dir, ca=ca,
-                                   max_steps=max_steps, lease=lease, lending=lending,
+                                   max_steps=max_steps, lease=lease, lending=lending, training=manifest["training"],
                                    telemetry={"assets": records, "image_reused": image_reused})
                 save(lending_armed=False, lending_paused=False)
                 return
@@ -839,7 +848,7 @@ def guest(runtime, args, state, save, state_dir):
             while True:
                 try:
                     worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only,
-                           max_steps=max_steps, lending=lending,
+                           max_steps=max_steps, lending=lending, training=manifest["training"],
                            telemetry={"assets": records, "image_reused": image_reused,
                                       "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
                     break
@@ -1016,7 +1025,8 @@ def host_setup(runtime, args, state, save, state_dir):
                             policy=("adaptive" if mode == "auto" else getattr(args, "policy", "adaptive")) if endpoint else "equal",
                             prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
                             pairing_host=socket.gethostname()[:80] if endpoint and getattr(args, "shared", False) else None,
-                            project=project, execution=mode)
+                            project=project, execution=mode,
+                            worker_optimization=getattr(args, "worker_optimization", None))
             else:
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest" if endpoint else "host")
@@ -1081,7 +1091,7 @@ def host_setup(runtime, args, state, save, state_dir):
             if not project or authority.json("/status")["step"] < manifest["training"]["max_steps"]:
                 options = dict(network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
                                model_source=model_root, prepare_only=args.prepare_only,
-                               max_steps=manifest["training"]["max_steps"])
+                               max_steps=manifest["training"]["max_steps"], training=manifest["training"])
                 if manifest["training"].get("elastic"):
                     with Lease(authority, "host") as lease:
                         run_elastic_worker(runtime, invite, authority, cache, state_dir, lease=lease, **options)

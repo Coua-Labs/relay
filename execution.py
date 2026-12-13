@@ -55,20 +55,24 @@ def estimate(group, records, job):
     cold_time = 0.
     startup = []
     costs = []
+    warm_roles = job.get("warm_roles", ())
     for index, (device, past) in enumerate(zip(group, records)):
         missing = device.get("missing")
         download = device.get("down", 0)
         upload = device.get("up", 0)
-        setup = past.get("startup", 0)
+        warm = device["role"] in warm_roles
+        setup = 0 if warm else past.get("startup", 0) + past.get("calibration", 0)
         if index in remote:
-            if missing is None or missing and not download:
+            if not warm and (missing is None or missing and not download):
                 return None
-            cold_time += missing / max(1, download)
+            if not warm:
+                cold_time += missing / max(1, download)
             # Historical worker transfer excludes scheduler queue and peer wait.
             observed = past.get("transfer", 0)
             wire = (job["adapter"] / download + job["gradient"] / upload + 2 * device.get("rtt", 0)
                     if download and upload else observed)
-            setup += device.get("probe_seconds", 0)
+            if not warm:
+                setup += device.get("probe_seconds", 0)
             shared_upload = (len(remote) - 1) * job["adapter"] / download if download else 0
             transfer = max(observed, wire) + shared_upload
             exposed = past.get("input_wait", 0)
@@ -89,11 +93,12 @@ def estimate(group, records, job):
         counts, critical = allocation(job["batch"], costs, low)
     coordinator = max(r.get("coordinator", 0) for r in records)
     residual = max(r.get("residual", 0) for r in records)
+    replay = max((records[index].get("recovery_per_update", 0) for index in remote), default=0)
     export = max(r.get("export", 0) for r in records) if job.get("export") else 0
-    total = max(startup) + cold_time + job["steps"] * (critical + coordinator + residual) + export
+    total = max(startup) + cold_time + job["steps"] * (critical + coordinator + residual + replay) + export
     uncertainty = max(.12, min(.5, max(r.get("spread", .15) for r in records)))
     return {"split": dict(zip((d["role"] for d in group), counts)), "seconds": round(total, 3),
-            "startup": round(max(startup) + cold_time, 3), "update": round(critical + coordinator + residual, 4),
+            "startup": round(max(startup) + cold_time, 3), "update": round(critical + coordinator + residual + replay, 4),
             "range": [round(total * (1 - uncertainty), 3), round(total * (1 + uncertainty), 3)],
             "confidence": "moderate" if uncertainty <= .2 else "low"}
 
@@ -182,6 +187,7 @@ def measurements(rows, devices, job, stamp):
     """Summarize completed receipts only. No rows, addresses or credentials survive."""
     result = []
     residuals = []
+    recovery_overhead = []
     for row in rows:
         if row.get("step", 0) < 1 or any(w.get("injected_compute_delay_seconds") for w in row["workers"]):
             continue
@@ -191,12 +197,23 @@ def measurements(rows, devices, job, stamp):
         elapsed = row.get("coordinator_step_seconds", 0)
         overhead = row.get("aggregation_seconds", 0) + row.get("optimizer_seconds", 0)
         if critical and elapsed:
-            residuals.append(max(0, elapsed - critical - overhead))
+            residual = max(0, elapsed - critical - overhead)
+            if job.get("worker_program") and row.get("recovered_step"):
+                recovery_overhead.append(residual)
+            else:
+                residuals.append(residual)
     for device in devices:
         role = device["role"]
         samples = [w for row in rows for w in row["workers"] if w["worker"] == role]
         if not samples or not device.get("uuid"):
             continue
+        calibration = max((value for worker in samples if
+                           type(value := worker.get("calibration_seconds")) in (int, float) and 0 <= value <= 3600),
+                          default=0)
+        effective = samples[-1].get("worker_precision"), samples[-1].get("worker_microbatch")
+        if job.get("worker_program"):
+            samples = [worker for worker in samples
+                       if (worker.get("worker_precision"), worker.get("worker_microbatch")) == effective]
         rates = [w["count"] / w["actual_compute_seconds"] for w in samples if w.get("actual_compute_seconds", 0) > 0
                  and not w.get("injected_compute_delay_seconds")]
         if len(rates) < 3:
@@ -213,6 +230,10 @@ def measurements(rows, devices, job, stamp):
                            coordinator=med(row.get("aggregation_seconds", 0) + row.get("optimizer_seconds", 0) for row in rows),
                            residual=statistics.median(residuals) if residuals else 0,
                            export=device.get("export", 0)))
+        if job.get("worker_program"):
+            result[-1].update(calibration=calibration,
+                              recovery_per_update=sum(recovery_overhead) / max(1, len(rows)),
+                              precision=effective[0], microbatch=effective[1])
     return result
 
 
@@ -234,6 +255,14 @@ class Selection:
                                          "prefetch", "input_bundle")),
                         host_only=min(authority.config["global_batch"], sum(bool(r.get("host_only")) for r in rows)),
                         export=bool(authority.manifest.get("submission")), equal=authority.config["policy"] == "equal")
+        program = authority.config.get("worker_program")
+        if program:
+            self.job["worker_program"] = program
+        if program or authority.config.get("worker_optimization") or authority.manifest.get("submission", {}).get("model"):
+            self.job["recipe"] += ":" + str(authority.manifest["source"].get("model_revision"))
+            self.job["recipe"] += ":" + str(authority.config.get("worker_optimization"))
+            if program:
+                self.job["recipe"] += ":" + program
         with self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS execution_plan (id INTEGER PRIMARY KEY, value BLOB NOT NULL)")
             self.db.execute("CREATE TABLE IF NOT EXISTS execution_devices (role TEXT PRIMARY KEY, value BLOB NOT NULL)")

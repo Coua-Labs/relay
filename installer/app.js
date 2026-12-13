@@ -14,7 +14,7 @@ const stages = {
   stopped: "Stopped", error: "Needs attention", complete: "Completed"
 };
 const configKeys = ["host_assets", "endpoint", "batch", "steps", "port", "cache", "ca", "preload", "jobs",
-  "policy", "delivery", "prefetch", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu"];
+  "policy", "delivery", "prefetch", "worker_optimization", "gpu_uuid", "gpu_reserve", "gpu_idle", "threshold", "lease_seconds", "cooldown", "yield_gpu"];
 let role = "auto";
 const manualDevices = new Set();
 let planningJob;
@@ -81,7 +81,7 @@ function settings() {
 
 function applySettings() {
   const defaults = {host_assets: state.host_default || "", batch: "8", steps: "2", port: "8871",
-    policy: "adaptive", delivery: "bundle", prefetch: "on", gpu_reserve: "0", gpu_idle: "6", yield_gpu: "off"};
+    policy: "adaptive", delivery: "bundle", prefetch: "on", worker_optimization: "off", gpu_reserve: "0", gpu_idle: "6", yield_gpu: "off"};
   const saved = state.settings?.[role] || {};
   for (const field of configKeys) if (field !== "gpu_uuid") byId(field).value = saved[field] ?? defaults[field] ?? "";
   byId("gpu_uuid").value = saved.gpu_uuid || "";

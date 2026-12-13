@@ -16,6 +16,11 @@ import zipfile
 from model_profiles import MODELS, QWEN
 
 ROOT = Path(__file__).resolve().parent
+TUNING_FILES = ("worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py")
+
+
+def worker_program():
+    return hashlib.sha256("".join(sha(ROOT / name) for name in TUNING_FILES).encode()).hexdigest()
 ARTIFACTS = ROOT / 'artifacts'
 PRIVATE = ROOT / 'private' / 'p3'
 EVIDENCE = ROOT / 'evidence' / 'p3'
@@ -125,7 +130,7 @@ def project_mounts(project):
 
 
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
-           pairing_host=None, project=None, execution=None):
+           pairing_host=None, project=None, execution=None, worker_optimization=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
@@ -160,7 +165,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         if policy == 'adaptive':
             command.append('--robust-scheduler')
     if project:
-        command.extend(['--submitted', '/submitted/recipe.json'])
+        command.extend(['--submitted', '/submitted/recipe.json', '--worker-program', worker_program()])
+        if worker_optimization:
+            command.extend(['--worker-optimization', worker_optimization])
     if loaded_archive:
         command.extend(['--loaded-archive-bytes', str(IMAGE['archive_bytes']),
                         '--loaded-archive-sha256', IMAGE['archive_sha256']])

@@ -1,6 +1,7 @@
 """One current batch + one tentative batch. No authority to train comes from the cache."""
 import base64
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,10 @@ def request(url,route,token,payload=None):
         except (urllib.error.URLError,TimeoutError,ConnectionError) as e:
             if isinstance(e,urllib.error.HTTPError) and e.code in (401,403,409):raise
             time.sleep(.25)  # Replays the identical payload after a lost acknowledgement.
+
+
+def next_wait_delay(delay):
+    return min(.125, delay * 1.5)
 
 
 class Inputs:
@@ -93,6 +98,8 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
     inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False),subset=c.get('bundle_subset',False))
     pool=ThreadPoolExecutor(max_workers=1)
     future=None;previous=None;previous_upload=0.;pending=None;previous_queue=0.
+    tuning = None
+    wait_delay = .01
     counters={'adapter_bytes':0,'gradient_bytes':0,'control_body_bytes':manifest_bytes,'upload_body_bytes':0,'download_body_bytes':manifest_bytes}
     traffic_lock=threading.Lock()
 
@@ -139,7 +146,11 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                 counters['download_body_bytes']+=body
                 counters['control_body_bytes']+=body-len(a.get('adapter',''))
             if a.get('waiting'):
-                time.sleep(.01);continue
+                time.sleep(wait_delay)
+                if c.get("worker_program"):
+                    wait_delay = next_wait_delay(wait_delay)
+                continue
+            wait_delay = .01
             if previous is not None:
                 exclusion=0. if a.get('done') else max(0.,assignment_rpc-queue)
                 finish(time.perf_counter()-previous['_posted']-exclusion-previous_queue,exclusion,previous_queue)
@@ -171,7 +182,14 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                 future=pool.submit(lookahead,a['step']+1)
             compute_started=time.perf_counter()
             if pending is None or pending['step']!=a['step']:
-                payload=result(model,rows,a,1)
+                if tuning is None and c.get("worker_optimization") and not smoke_only:
+                    from worker_tuning import Tuning
+                    initial = base64.b64decode(a["adapter"], validate=True)
+                    if hashlib.sha256(initial).hexdigest() != a["adapter_sha256"]:
+                        raise ValueError("calibration adapter digest does not match the committed plan")
+                    train.put(model, train.unpack(initial))
+                    tuning = Tuning(model, rows, c, cache)
+                payload = result(model, rows, a, 1, tuning=tuning)
                 delay=float(os.environ.get('PILOT_DELAY_PER_TARGET','0'))*payload['count']
                 # Explicit injected service slowdown, not a measurement of a second GPU.
                 begin=int(os.environ.get('PILOT_SLOW_BEGIN','-1'));end=int(os.environ.get('PILOT_SLOW_END','-1'))

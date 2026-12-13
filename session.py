@@ -192,6 +192,8 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         if not all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}',w) for w in config['workers']):
             raise ValueError('unsafe worker identifier')
     pools = {role: json.loads((artifacts / f'data/{role}.json').read_text()) for role in ('host', 'guest')}
+    if config.get("worker_optimization"):
+        config["tuning_window"] = max(len(row["tokens"]) for pool in pools.values() for row in pool)
     idsets = [{r['id'] for r in pool} for pool in pools.values()]
     validation_ids = {r['id'] for r in json.loads((artifacts / 'data/validation.json').read_text())}
     assert not idsets[0] & idsets[1], 'worker ownership overlaps'
@@ -649,6 +651,8 @@ if __name__ == '__main__':
     c.add_argument('--input-delivery', choices=['bundle','individual'])
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
+    c.add_argument('--worker-program')
+    c.add_argument('--worker-optimization', choices=("fp32", "bf16", "fp16", "auto"))
     c.add_argument('--loaded-archive-bytes', type=int)
     c.add_argument('--loaded-archive-sha256')
     c.add_argument('--execution-selection', choices=('auto', 'manual'))
@@ -671,6 +675,12 @@ if __name__ == '__main__':
         if submitted:
             options.update(lr=submitted['learning_rate'], seed=submitted.get('seed', 315),
                            batch_policy='submitted sequential full batches')
+            if a.worker_program:
+                if not re.fullmatch(r"[a-f0-9]{64}", a.worker_program):
+                    raise ValueError("Invalid worker program pin.")
+                options["worker_program"] = a.worker_program
+            if a.worker_optimization:
+                options.update(worker_optimization=a.worker_optimization, model_revision=submitted["model_revision"])
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
             if a.elastic:

@@ -69,6 +69,8 @@
               <option value="solo">This PC only</option>
               <option value="shared">Shared session</option>
             </select>
+            <label for="worker_optimization">Worker optimization</label>
+            <select id="worker_optimization"><option value="off">Standard FP32</option><option value="fp32">Tune microbatch in FP32</option><option value="bf16">Tune with BF16</option><option value="fp16">Tune with FP16</option><option value="auto">Tune and select precision</option></select>
             <button class="quiet" type="button" id="project-save">Save notebook configuration</button>
             <label for="project-candidate">Candidate training calls</label>
             <select id="project-candidate"></select>

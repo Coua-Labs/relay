@@ -17,7 +17,7 @@ import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
@@ -26,6 +26,7 @@ FILES = {
                                      "project_job.py", "project_scan.py", "reporting.py", "storage_info.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
                                      "execution.py", "elastic.py", "scheduling.py", "model_profiles.py", "evidence/manifest.json",
+                                     "worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 
