@@ -546,11 +546,16 @@ def serve(root, bind, port, launcher_events=False):
                     value = json.loads(raw)
                     allowed = {'phase', 'gpu_name', 'gpu_uuid', 'driver', 'free_vram_mib', 'image_id', 'cache_condition',
                         'ready_seconds', 'static_bytes', 'error_code', 'precision', 'microbatch',
-                        'prefetch_step', 'prefetch_inputs'}
+                        'prefetch_step', 'prefetch_inputs', 'sampled_unix', 'utilization', 'total_vram_mib'}
                     if not isinstance(value, dict) or value.keys() - allowed:
                         raise ValueError('unsupported client fields')
                     if value.get('phase') not in ('preflight', 'downloading', 'verifying', 'Ready', 'running', 'left', 'error', 'complete'):
                         raise ValueError('invalid client phase')
+                    for field, maximum in (('sampled_unix', 10**11), ('utilization', 100), ('total_vram_mib', 2**31)):
+                        if field in value and value[field] is not None:
+                            sample = value[field]
+                            if type(sample) not in (int, float) or not 0 <= sample <= maximum:
+                                raise ValueError('invalid GPU telemetry')
                     value['observed_unix'] = time.time()
                     with authority.lock:
                         previous = authority.db.execute('SELECT metadata FROM clients WHERE worker=?', (role,)).fetchone()

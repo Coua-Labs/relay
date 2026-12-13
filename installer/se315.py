@@ -145,7 +145,7 @@ def get_manifest(invite, ca, save):
 
 def job_update(status, maximum):
     clients = {
-        role: {key: value.get(key) for key in ("phase", "gpu_name", "gpu_uuid", "observed_unix")}
+        role: {key: value.get(key) for key in ("phase", "gpu_name", "gpu_uuid", "observed_unix", "sampled_unix", "utilization", "free_vram_mib", "total_vram_mib")}
         for role, value in status.get("clients", {}).items() if role in execution.ROLES
     }
     emit(step=status["step"], maximum=maximum, clients=clients,
@@ -377,17 +377,32 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
         save_json(marker, {"container": name})
     start = time.monotonic()
 
+    sample = {}
+    telemetry_supported = True
+
     def announce(phase):
+        nonlocal telemetry_supported
         info = {"phase": phase, "image_id": image, "gpu_name": runtime.gpu["name"],
-                "driver": runtime.gpu["driver"], "free_vram_mib": runtime.gpu["free_mib"]}
+                "driver": runtime.gpu["driver"], "free_vram_mib": sample.get("free_vram_mib", runtime.gpu["free_mib"])}
         try:
-            authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"]), timeout=3 if lease else 40)
+            measured = sample if telemetry_supported else {}
+            authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"], **{
+                key: value for key, value in measured.items() if key != "free_vram_mib"}),
+                timeout=3 if lease else 40)
         except SetupError as error:
             if lease and (isinstance(error, RouteError) or role not in lease.view.get("active", [])):
                 return
             if "HTTP 400" not in str(error):
                 raise
-            authority.json("/client", info)  # Feature 2 coordinators predate GPU identities.
+            if measured:
+                telemetry_supported = False
+                try:
+                    authority.json("/client", dict(info, gpu_uuid=runtime.gpu["uuid"]), timeout=3 if lease else 40)
+                    return
+                except SetupError as legacy_error:
+                    if "HTTP 400" not in str(legacy_error):
+                        raise
+            authority.json("/client", info, timeout=3 if lease else 40)
 
     def check_membership():
         if not lease:
@@ -460,7 +475,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                               stderr=subprocess.DEVNULL) as process:
             try:
                 latest = initial["step"]
-                next_sample = 0
+                next_sample = next_telemetry = 0
                 pressure = 0
                 while True:
                     check_cancel()
@@ -477,6 +492,12 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                                 emit("Another CUDA process needs GPU memory. Lending will retry when the GPU is free.",
                                      stage="gpu_wait", cuda=False)
                                 raise MembershipChanged
+                        if time.monotonic() >= next_telemetry and telemetry_supported:
+                            next_telemetry = time.monotonic() + 4
+                            reading = next((gpu for gpu in gpu_samples() if gpu["uuid"] == runtime.gpu["uuid"]), None)
+                            if reading:
+                                sample = dict(sampled_unix=time.time(), utilization=reading["utilization"],
+                                              total_vram_mib=reading["total_mib"], free_vram_mib=reading["free_mib"])
                         announce("running")
                         status = authority.json("/status", timeout=3 if lease else 40)
                         job_update(status, max_steps)

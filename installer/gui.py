@@ -21,10 +21,11 @@ import webbrowser
 import se315
 import project_job
 import project_scan
+import reporting
 import train_on_pc
 from assets import GIB, SetupError, verified
 from events import Cancelled, capture, check_cancel, emit
-from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume
+from runtime import GPU_MIN_MIB, WINDOWS, Runtime, check_space, free_volume, gpu_samples
 
 HERE = Path(__file__).resolve().parent
 QUEUE_LIMIT = 8
@@ -110,6 +111,18 @@ class Controller:
         if previous.get("project_id") and not previous.get("adapter_path") and previous.get("stage") == "complete":
             previous.update(stage="stopped", message="Resume the retained job to finish adapter export.")
         self.view = dict(previous, busy=False, invite_available=False)
+        self.reports_path = directory / "reports.json"
+        self.reports = read(self.reports_path, {})
+        for name, report in self.reports.items():
+            if report["status"] == "running":
+                checkpoint = report.get("checkpoint")
+                result = Path(checkpoint).parent / "adapter" / "se315_result.json" if checkpoint else None
+                if result and result.is_file():
+                    finished = result.stat().st_mtime
+                    self.save_report(name, status="completed", finished_at=finished,
+                                     elapsed_seconds=finished - report["started_at"], artifact_path=str(result.parent))
+                else:
+                    self.save_report(name, status="interrupted")
         self.queue_path = directory / "project-queue.json"
         self.projects = read(self.queue_path, {})
         for name, record in self.projects.items():
@@ -149,9 +162,28 @@ class Controller:
                 and state.get("stage") in ("stopped", "error")))
             state["has_guest_enrollment"] = bool(self.setup.get("guest_job"))
             state["project_mode"] = self.setup.get("project_mode")
+            state["history"] = [
+                {key: record.get(key) for key in ("id", "status", "started_at", "dataset")}
+                for record in list(self.reports.values())[-30:][::-1]]
             state["queue"] = [{"id": name, "position": position, "submitted_at": self.projects[name]["submitted_at"]}
                               for position, name in enumerate(self.waiting(), 1)]
             return state
+
+    def save_report(self, name, **fields):
+        reports = dict(self.reports, **{name: dict(self.reports.get(name, {}), **fields)})
+        se315.save_json(self.reports_path, reports)
+        self.reports = reports
+
+    def job_report(self, name, limit=None):
+        with self.guard:
+            record = self.reports.get(name)
+            if not record:
+                raise SetupError("This app has no report for that job.")
+            record = dict(record)
+        try:
+            return reporting.build(record, limit=limit)
+        except sqlite3.OperationalError as error:
+            raise SetupError("The checkpoint is temporarily unavailable. Retry in a moment.") from error
 
     def report(self, message=None, **fields):
         with self.guard:
@@ -177,7 +209,11 @@ class Controller:
             self.view.update(fields)
             if message:
                 self.view["message"] = message
-            if fields.get("checkpoint") or (self.view.get("role") == "guest" and
+            run = self.view.get("run_id")
+            checkpoint = fields.get("checkpoint")
+            if run and checkpoint and checkpoint != self.reports[run].get("checkpoint"):
+                self.save_report(run, checkpoint=checkpoint)
+            if checkpoint or (self.view.get("role") == "guest" and
                     self.setup.get("guest_job") and self.view.get("stage") != prior_stage):
                 se315.save_json(self.directory / "last-screen.json", self.view)
 
@@ -379,6 +415,13 @@ class Controller:
                     resume["project"] = str(project)
                 se315.save_json(self.directory / "retained-job.json", resume)
                 self.resume = resume
+            if role != "guest":
+                started = self.reports.get(name, {}).get("started_at") or time.time()
+                self.save_report(name, id=name, status="running", started_at=started,
+                                 submitted_at=self.projects.get(name, {}).get("submitted_at", started),
+                                 finished_at=None, role=role, model=project_job.MODEL,
+                                 dataset="Notebook submission" if project else "Built-in Qwen reference dataset",
+                                 maximum=steps, batch=batch, policy=policy, delivery=delivery, prefetch=prefetch)
             if project and name in self.projects:
                 self.update_project(name, status="running", checkpoint=str(checkpoint),
                                     started_at=self.projects[name].get("started_at") or time.time(),
@@ -397,6 +440,8 @@ class Controller:
             self.view = dict(role=role, action=action, busy=True, stage="checking", message="Checking NVIDIA, Docker and disk space.",
                              maximum=steps if role != "guest" else None, step=0, workload="qwen",
                              batch=batch if role != "guest" else None, invite_available=False)
+            if role != "guest":
+                self.view["run_id"] = name
             if previous_gpu:
                 self.view["gpu"] = previous_gpu
             self.view.update(retained)
@@ -482,6 +527,20 @@ class Controller:
                     if self.view.get("stage") == "stopping":
                         self.view.update(stage="stopped", message="Stopped. Verified downloads and committed updates are retained.")
                     self.view["busy"] = False
+                    run = self.view.get("run_id")
+                    if run:
+                        stage = self.view.get("stage")
+                        status = {"complete": "completed", "error": "failed"}.get(stage, stage)
+                        if args.project and stage == "complete" and not self.view.get("adapter_path"):
+                            status = "stopped"
+                        devices = {role: device.get("gpu_name") for role, device in self.view.get("clients", {}).items()}
+                        devices.update({d["role"]: d.get("name") for d in self.view.get("execution", {}).get("devices", [])})
+                        finished = time.time()
+                        self.save_report(run, status=status, finished_at=finished,
+                                         elapsed_seconds=finished - self.reports[run]["started_at"],
+                                         devices=devices, artifact_path=self.view.get("adapter_path"),
+                                         effective_policy=self.view.get("policy"),
+                                         held_out_loss=None)
                     se315.save_json(self.directory / "last-screen.json", self.view)
                     if args.project:
                         project = args.project
@@ -513,7 +572,15 @@ class Controller:
         emit("Starting the single local worker with prefetch on.", stage="starting", policy="solo", prefetch=True,
              checkpoint=str(job / "state.sqlite"), job=args.name)
 
+        sampled = 0
+
         def monitor(path):
+            nonlocal sampled
+            if time.monotonic() >= sampled:
+                sampled = time.monotonic() + 4
+                reading = next((gpu for gpu in gpu_samples() if gpu["uuid"] == runtime.gpu["uuid"]), None)
+                if reading:
+                    emit(gpu=dict(reading, sampled_unix=time.time()))
             saved = snapshot(path)
             if saved:
                 emit(**saved)
@@ -533,12 +600,14 @@ def handler(controller, key):
         def log_message(self, *_):
             pass
 
-        def respond(self, status, body, mime="application/json"):
+        def respond(self, status, body, mime="application/json", filename=None):
             if not isinstance(body, bytes):
                 body = json.dumps(body).encode()
             self.send_response(status)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
+            if filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -562,6 +631,16 @@ def handler(controller, key):
                 return self.respond(200, (HERE / name).read_bytes(), mime)
             if self.allowed() and self.path == "/api/status":
                 return self.respond(200, controller.state())
+            match = re.fullmatch(r"/api/report/([a-z0-9-]{1,40})(?:\.(json|csv))?", self.path)
+            if self.allowed() and match:
+                name, format = match.groups()
+                try:
+                    report = controller.job_report(name, limit=None if format else 120)
+                except SetupError as error:
+                    return self.respond(409, {"error": str(error)})
+                if format == "csv":
+                    return self.respond(200, reporting.csv_report(report), "text/csv; charset=utf-8", name + ".csv")
+                return self.respond(200, report, filename=name + ".json" if format else None)
             if self.allowed() and self.path.startswith("/api/project/"):
                 try:
                     return self.respond(200, controller.project_status(self.path.rsplit("/", 1)[-1]))

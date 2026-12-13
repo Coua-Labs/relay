@@ -6,7 +6,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 
 - [x] Establish the baseline using the proposal, Assignment 2, original project specification, release review, product source, and retained verification.
 - [x] Feature 13. Verify the baseline, harden restart and admission, and validate the persistent queue.
-- [ ] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
+- [x] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
 - [ ] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
 - [ ] Feature 11. Measure installation and cache storage, then reduce the footprint.
 - [ ] Feature 10. Tune microbatches, validate precision modes, and measure communication.
@@ -56,4 +56,13 @@ This workstation exposes one physical RTX 5060 Ti. The prior Windows and Ubuntu 
 - Phase 1 package artifacts and local logs are under `dist/phase1/`. This run exercised the packaged notebook API with a retained Trainer submission fixture. Full interactive Trainer submission from a fresh notebook, current guest pairing and disconnect on a second machine, physical power-loss recovery, and installed GPU out-of-memory behavior remain pending. The existing shared-GPU VM evidence remains historical.
 
 Phase 1 code and these results are recorded in the `Add persistent notebook queue and harden baseline recovery` commit. Next is Feature 12.
+
+
+## Phase 2
+
+The existing desktop job screen now charts token-weighted training loss, effective target throughput, per-worker throughput and examples, and measured transfer time from committed SQLite updates. It shows GPU memory and utilization when reported and exposes job history with JSON and CSV download. The existing selection and enrollment controls remain the source of device actions and scheduler explanations. Reports include recovered updates and receipt-backed retry measurements. Device charts collect samples while the window is open. Receipt-backed compute and byte counts omit unsubmitted work and incomplete network transfers.
+
+The reporting fixture checks token weighting across uneven workers, one point per durable update in the presence of an unfinished receipt, recovery events, and CSV totals. The Windows candidate ran a two-update GPU notebook job and restarted successfully in 93.59 seconds. Chrome renders at 1440×1000 and 1024×768 showed live loss and throughput, no horizontal overflow, and JSON and CSV with exactly the two committed updates. Candidate packages and screenshots are under `dist/phase2/`. Live shared-device charts, revocation on an independently hosted device, and measured independent-GPU savings remain pending.
+
+Phase 2 is recorded in the `Report committed training metrics in the desktop app` commit. Next is Feature 9.
 

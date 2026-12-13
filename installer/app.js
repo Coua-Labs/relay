@@ -221,7 +221,16 @@ function renderExecution() {
     const lifecycle = {disconnected: "Temporarily disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
       stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
     const description = lifecycle[device.lifecycle] || stateLabel;
-    caption.append([`${label(device.role)}`, device.name, description].filter(Boolean).join(" · "));
+    const client = state.clients?.[device.role];
+    const free = client?.free_vram_mib ?? device.free_mib;
+    const total = client?.total_vram_mib ?? device.total_mib;
+    const performance = report?.id === state.run_id ? report.updates.at(-1)?.workers[device.role] : null;
+    const age = client?.observed_unix == null ? null : Math.max(0, Date.now() / 1000 - client.observed_unix);
+    caption.append([label(device.role), device.name, description,
+      count != null && count + " examples", free != null && total != null && free + "/" + total + " MiB free",
+      device.rtt != null && Math.round(device.rtt * 1000) + " ms RTT",
+      performance?.targets_per_compute_second != null && fmt(performance.targets_per_compute_second) + " targets/s",
+      age != null && "Seen " + formatDuration(age) + " ago"].filter(Boolean).join(" · "));
     item.append(caption);
     if (canManage && device.role !== "host" && !["revoked", "stopped"].includes(device.lifecycle)) {
       const addAction = (message, data, parent = item) => {
@@ -392,6 +401,171 @@ function renderJob() {
   visible("background", state.busy && !terminal);
 }
 
+
+let report = null;
+let reportKey = "";
+let reportPending = false;
+let deviceSamples = [];
+let sampleRun = null;
+const formatDuration = seconds => Number.isFinite(seconds)
+  ? seconds >= 60 ? Math.floor(seconds / 60) + "m " + Math.floor(seconds % 60) + "s" : Math.floor(seconds) + "s"
+  : "Unavailable";
+const fmt = (number, digits = 0) => Number.isFinite(number) ? number.toFixed(digits) : "Unavailable";
+
+function chart(id, series, unit = "") {
+  const canvas = byId(id);
+  const ctx = canvas.getContext("2d");
+  const colors = ["#146653", "#285d9c", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
+  const entries = Object.entries(series).filter(([, values]) => values.some(Number.isFinite));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#536774";
+  if (!entries.length) {
+    ctx.fillText("No measurements available", 10, 32);
+    canvas.setAttribute("aria-label", "No measurements available");
+    return;
+  }
+  const all = entries.flatMap(([, values]) => values.filter(Number.isFinite));
+  const low = Math.min(...all);
+  const high = Math.max(...all);
+  const last = entries.map(([label, values]) => label + " " + fmt(values.at(-1), 2) + unit);
+  canvas.setAttribute("aria-label", last.join(", "));
+  const left = 57, right = 421, bottom = 93, top = 16;
+  ctx.fillText(fmt(high, 1) + unit, 3, top + 4);
+  ctx.fillText(fmt(low, 1) + unit, 3, bottom + 4);
+  ctx.strokeStyle = "#d8e3e6";
+  ctx.strokeRect(left, top, right - left, bottom - top);
+  entries.forEach(([name, values], index) => {
+    ctx.fillStyle = ctx.strokeStyle = colors[index % colors.length];
+    ctx.lineWidth = 2;
+    let previous = null;
+    values.forEach((value, offset) => {
+      if (!Number.isFinite(value)) { previous = null; return; }
+      const x = values.length === 1 ? left + 8 : left + offset * (right - left) / (values.length - 1);
+      const y = high === low ? (top + bottom) / 2 : bottom - (value - low) * (bottom - top) / (high - low);
+      if (previous) {
+        ctx.beginPath();
+        ctx.moveTo(...previous);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      previous = [x, y];
+    });
+    ctx.fillText(name, left + (index % 5) * 68, 110 + Math.floor(index / 5) * 16);
+  });
+}
+
+function renderMetrics() {
+  const active = state.run_id && report?.id === state.run_id ? report : null;
+  visible("training-metrics", Boolean(state.run_id));
+  if (!state.run_id) return;
+  if (sampleRun !== state.run_id) {
+    deviceSamples = [];
+    sampleRun = state.run_id;
+  }
+  const hardware = Object.entries(state.clients || {}).filter(([, client]) => client.sampled_unix)
+    .map(([role, client]) => ({role, stamp: client.sampled_unix, utilization: client.utilization,
+      free_mib: client.free_vram_mib, total_mib: client.total_vram_mib}));
+  if (!hardware.some(device => device.role === "host") && state.gpu?.sampled_unix) {
+    hardware.push({...state.gpu, role: "host", stamp: state.gpu.sampled_unix});
+  }
+  const stamp = hardware.map(device => device.stamp).join(",");
+  if (state.busy && hardware.length && (deviceSamples.length === 0 || deviceSamples.at(-1).stamp !== stamp)) {
+    deviceSamples.push({stamp, hardware});
+    if (deviceSamples.length > 120) deviceSamples.shift();
+  }
+  const points = active?.updates || [];
+  const last = points.at(-1);
+  const remaining = state.maximum == null ? null : Math.max(0, state.maximum - (state.step || 0));
+  const running = !state.busy ? 0 : state.execution?.active?.length ?? (state.stage === "training"
+    ? Object.values(state.clients || {}).filter(client => ["running", "training"].includes(client.phase)).length : null);
+  text("metrics-run", state.run_id);
+  const fields = {
+    Model: active?.model || "Qwen/Qwen2.5-0.5B",
+    Dataset: active?.dataset || (state.project_id ? "Notebook submission" : "Built-in Qwen reference dataset"),
+    "Global batch": state.batch,
+    "Completed updates": state.step || 0,
+    "Remaining updates": remaining,
+    Elapsed: active?.started_at ? formatDuration((active.finished_at || Date.now() / 1000) - active.started_at) : null,
+    "Estimated remaining": remaining === 0 ? "0s" : formatDuration(state.execution?.estimated_remaining_seconds),
+    "Active GPUs": running,
+    "Latest commit": state.step || null,
+    "Training loss": fmt(last?.training_loss, 4),
+    "Targets per second": fmt(last?.targets_per_second),
+  };
+  byId("metrics-summary").replaceChildren(...Object.entries(fields).map(([name, value]) => {
+    const item = document.createElement("div");
+    item.append(Object.assign(document.createElement("dt"), {textContent: name}),
+      Object.assign(document.createElement("dd"), {textContent: value ?? "Unavailable"}));
+    return item;
+  }));
+  visible("metrics-empty", !last);
+  visible("metrics-charts", Boolean(last));
+  if (!last) return;
+  chart("loss-chart", {Loss: points.map(point => point.training_loss)});
+  chart("throughput-chart", {Targets: points.map(point => point.targets_per_second)});
+  const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
+  const roles = [...new Set(points.flatMap(point => Object.keys(point.workers)))].sort();
+  const series = field => Object.fromEntries(roles.map(role =>
+    [label(role), points.map(point => point.workers[role]?.[field])]));
+  chart("worker-chart", series("targets_per_compute_second"));
+  chart("allocation-chart", series("examples"));
+  chart("transfer-chart", series("transfer_seconds"), "s");
+  const devices = [...new Set(deviceSamples.flatMap(sample => sample.hardware.map(device => device.role)))].sort();
+  const readings = convert => Object.fromEntries(devices.map(role =>
+    [label(role), deviceSamples.map(sample => convert(sample.hardware.find(device => device.role === role)))]));
+  chart("utilization-chart", readings(device => device?.utilization), "%");
+  chart("memory-chart", readings(device => device?.total_mib != null && device?.free_mib != null
+    ? (device.total_mib - device.free_mib) / 1024 : null), " GiB");
+}
+
+function renderReports() {
+  const select = byId("report-job");
+  const history = state.history || [];
+  visible("job-reports", Boolean(history.length));
+  const version = JSON.stringify(history);
+  if (select.dataset.version === version) return;
+  select.dataset.version = version;
+  const selected = select.value;
+  select.replaceChildren(...history.map(job => Object.assign(document.createElement("option"), {
+    value: job.id, textContent: job.dataset + " · " + job.status + " · " + new Date(job.started_at * 1000).toLocaleString()
+  })));
+  if (history.some(job => job.id === selected)) select.value = selected;
+}
+
+async function refreshReport() {
+  const id = state.run_id;
+  const nextKey = [id, state.step, state.busy, state.checkpoint].join("/");
+  if (!id || reportKey === nextKey || reportPending) return;
+  reportPending = true;
+  try {
+    const current = await api("report/" + id);
+    if (state.run_id === id) {
+      report = current;
+      reportKey = nextKey;
+      renderMetrics();
+    }
+  } catch (error) {
+    if (!state.busy) alertUser(error.message);
+  } finally { reportPending = false; }
+}
+
+async function downloadReport(format) {
+  const name = byId("report-job").value;
+  try {
+    const response = await fetch("/api/report/" + name + "." + format, {headers: {"X-SE315-Key": key}});
+    if (!response.ok) throw new Error((await response.json()).error);
+    const url = URL.createObjectURL(await response.blob());
+    const link = Object.assign(document.createElement("a"), {href: url, download: name + "." + format});
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (error) { alertUser(error.message); }
+}
+for (const format of ["json", "csv"]) {
+  byId("report-" + format).addEventListener("click", () => downloadReport(format));
+}
+
 function renderQueue() {
   const jobs = state.queue || [];
   visible("job-queue", jobs.length > 0);
@@ -424,6 +598,7 @@ function renderQueue() {
 
 function render() {
   renderQueue();
+  renderReports();
   visible("home", !showingJob);
   visible("job-screen", showingJob);
   visible("top-action", showingJob || (state.stage && !isCheck()));
@@ -431,7 +606,7 @@ function render() {
   const activity = state.stage === "planning" ? "Session is open" : state.stage === "standby" ? "On standby" : "Job is running";
   text("top-action", showingJob ? (active ? activity : "Back to setup") : "Open current job");
   byId("top-action").disabled = showingJob && active;
-  if (showingJob) renderJob(); else renderHome();
+  if (showingJob) { renderJob(); renderMetrics(); } else renderHome();
 }
 
 async function poll() {
@@ -449,6 +624,7 @@ async function poll() {
       applySettings();
     }
     render();
+    if (showingJob) void refreshReport();
   } catch (error) { alertUser(error.message); }
   setTimeout(poll, 750);
 }

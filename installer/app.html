@@ -18,6 +18,15 @@
       <summary id="queue-summary">Notebook queue</summary>
       <ol id="queue-list"></ol>
     </details>
+    <details id="job-reports" hidden>
+      <summary>Training history and reports</summary>
+      <div class="report-controls">
+        <label for="report-job">Training job</label>
+        <select id="report-job"></select>
+        <button id="report-json" class="quiet" type="button">Download JSON</button>
+        <button id="report-csv" class="quiet" type="button">Download CSV</button>
+      </div>
+    </details>
     <section id="home">
       <h1>GPU training</h1>
       <div class="roles" aria-label="Training role">
@@ -149,6 +158,20 @@
           <div class="checkpoint" id="checkpoint" hidden><h3>Checkpoint</h3><p id="checkpoint-path"></p><button id="open-checkpoint" class="quiet" type="button">Open folder</button></div>
         </section>
       </div>
+      <section class="panel training-metrics" id="training-metrics" aria-labelledby="metrics-heading" hidden>
+        <div class="panel-head"><h2 id="metrics-heading">Training metrics</h2><span class="muted" id="metrics-run"></span></div>
+        <dl class="metric-grid" id="metrics-summary"></dl>
+        <p class="muted" id="metrics-empty">Metrics will appear after the first committed update.</p>
+        <div class="chart-grid" id="metrics-charts" hidden>
+          <figure><figcaption>Training loss</figcaption><canvas id="loss-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Effective targets per second</figcaption><canvas id="throughput-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Worker targets per compute second</figcaption><canvas id="worker-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Examples per worker</figcaption><canvas id="allocation-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Measured transfer time per worker</figcaption><canvas id="transfer-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Reported GPU utilization</figcaption><canvas id="utilization-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Reported VRAM in use</figcaption><canvas id="memory-chart" width="440" height="136"></canvas></figure>
+        </div>
+      </section>
       <p class="muted background" id="background">Closing this window leaves training running. Reopen SE-315 to return to this job.</p>
     </section>
   </main>

@@ -2,14 +2,20 @@
 
 Open **SE-315** from the Windows Start menu or Ubuntu Applications after installing the package. Windows installs when you open `SE315-Setup.exe`. On Ubuntu 26.04 x64, run `sh ./SE315-Ubuntu-x64.run` once from Downloads. The application opens its local interface in a browser window. Training runs in the background if you close that window. Reopen the shortcut to reconnect to the same active controller.
 
-## What Annan clicks
+## Train
 
-- **Train on this PC** → **Browse** to the prepared workspace or pinned host artifacts → **Start training**. The default runs two batch-8 updates with one worker and prefetch on. Use **Advanced settings** to select an alternate cache or checkpoint drive. Use **Open folder** on the job screen to find the checkpoint.
-- **Host a shared session** → select the host artifacts and the existing private HTTPS route → **Start shared session** → **Copy guest invite**. Automatic split, verified guest bundles and one-batch prefetch are selected by default. **Advanced settings** offers Fixed equal split and individual requests for comparison. Use **Use Tailscale Serve** for the Windows route and send the device share if needed. **Stop job** retains commits. **Resume job** reuses the saved settings, checkpoint and guest invitation.
+- **This PC only** → **Browse** to the prepared workspace or pinned host artifacts → **Start training**. The default runs two batch-8 updates with one worker and prefetch on. Use **Advanced settings** to select an alternate cache or checkpoint drive. Use **Open folder** on the job screen to find the checkpoint.
+- **Shared session** → select the host artifacts and the existing private HTTPS route → **Open session** → **Start with available devices** → **Copy pairing link**. Automatic split, verified guest bundles and one-batch prefetch are selected by default. **Advanced settings** offers Fixed equal split and individual requests for comparison. Use **Use Tailscale Serve** for the Windows route and send the device share if needed. **Stop job** retains commits. **Resume job** reuses the saved settings, checkpoint and guest invitation.
 
-## What the friend clicks
+## Lend a GPU and join a session
 
-Download the one Windows executable from the restricted Drive link. Open **SE-315** → **Lend my GPU** → paste the private invite → **Verify invite** → **Join**. For Tailscale, sign in and accept the device share when prompted, then retry the same invite. To leave, click **Stop lending**. To rejoin a running session, verify and use the same invite. Verified downloads are reused.
+Download the one Windows executable from the restricted Drive link. Open **SE-315** → **Lend my GPU** → paste the private invite → **Verify invite** → **Lend when free**. For Tailscale, sign in and accept the device share when prompted, then retry the same invite. To leave, click **Stop lending**. To rejoin a running session, verify and use the same invite. Verified downloads are reused.
+
+## Training metrics and history
+
+The job screen charts committed training loss, target throughput, workload, and measured transfers. Loss is the sum across workers divided by valid target tokens. Device sampling shows reported utilization and VRAM while the window is open. The app shows a missing measurement when the device or checkpoint cannot report it.
+
+Open **Training history and reports** to save JSON or CSV. JSON includes settings, committed updates, recorded recovery events and artifact location when available. CSV gives one row per committed worker contribution. Worker compute seconds and reported bytes cover the measurements retained with receipts. In-flight work abandoned before receipt submission is outside those totals. Any predicted savings are labeled as estimates.
 
 ## Runtime
 

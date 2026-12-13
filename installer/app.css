@@ -494,3 +494,57 @@ progress::-moz-progress-bar {
     white-space: normal;
   }
 }
+
+#job-queue, #job-reports {
+  margin-bottom: 14px;
+}
+
+.report-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.training-metrics {
+  margin-top: 18px;
+}
+
+.metric-grid, .chart-grid {
+  display: grid;
+  gap: 14px 18px;
+}
+
+.metric-grid {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  margin: 12px 0;
+}
+
+.metric-grid dt, .chart-grid figcaption {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.metric-grid dd {
+  margin: 3px 0 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.chart-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+}
+
+.chart-grid figure {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.chart-grid canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
