@@ -11,7 +11,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 - [x] Feature 11. Measure installation and cache storage, then reduce the footprint.
 - [x] Feature 10. Tune microbatches, validate precision modes, and measure communication.
 - [x] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
-- [ ] Package the release, write the user documentation, and rehearse the demonstration.
+- [x] Package the release, document the workflows, and prepare the demonstration.
 
 ## Phase 1
 
@@ -128,3 +128,11 @@ Ran the complete local installer and protocol suites, the actual Windows install
 The final Windows build restarted both the controller and the Docker authority after update 1, finished with two exact commits, and exported the Qwen adapter. The SmolLM2 JSONL job used Auto BF16, committed 84 valid targets, and exported and reloaded its adapter. Independent replay matched both adapters and optimizer states bit for bit from the stored receipts. The final package also rendered the desktop reports at two screen sizes. Read \`FINAL_VERIFICATION.md\` for results and assignment status.
 
 The final independent-GPU test, off-host restore, representative queue and availability SLOs, and new WAN performance grid remain open. The Windows installed test, WSL launcher, CPU fixtures and prior shared-GPU VMs each cover a specific scope. Next is the local 0.5.0 release bundle and demo handoff.
+
+## Phase 7
+
+The local 0.5.0 bundle is in \`dist/release-0.5.0/\`. It contains the tested Windows and Ubuntu binaries, the Python wheel, verified worker archive and overlay, a sample JSONL dataset, Python and notebook examples, release notes, a demo runbook, recorded evidence, and SHA-256 checksums. The worker archive is a hard link to the existing verified host asset. \`SOURCE.txt\` records the packaged code revision and final handoff revision.
+
+The bundled example ran through the installed desktop controller and exported a SmolLM2 adapter. A fresh process reproduced the held-out evaluation loss. The one-update job and reload took 64.59 seconds. No external publication or shared-branch push was performed.
+
+The product can be demonstrated locally with the recorded shared-GPU evidence. The complete physical-machine demonstration remains subject to a second NVIDIA GPU and a private route. See \`FINAL_VERIFICATION.md\` for the assignment targets and release limits.

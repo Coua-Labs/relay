@@ -30,6 +30,8 @@ Independent replay matched the final Qwen adapter and optimizer state bit for bi
 
 The live and completed charts rendered at 1440×1000 and 1024×768. JSON and CSV contained two committed update points, and the job remained visible in the desktop history. The final worker log showed one host receipt per commit. No stale experimental or paired endpoint was bundled in the installers. The historical source scanner flagged a synthetic pairing-test hostname. The pairing test file is outside the package file list.
 
+The release bundle's actual example script trained SmolLM2 using its bundled JSONL and installed app. The run took 64.59 seconds including a fresh-process adapter reload, with held-out loss 5.1962700.
+
 ## Assignment targets
 
 | Target | Status | Evidence |

@@ -1,0 +1,32 @@
+# SE-315 quickstart
+
+## Install
+
+1. Open `SE315-Setup.exe` on Windows x64. On Ubuntu 26.04 x64, run `sh ./SE315-Ubuntu-x64.run`. Open **SE-315** from the new shortcut.
+2. In **First-run checks and storage**, select **Check this computer**. Start local Docker if needed. When you start a training or lending role, the app checks CUDA inside Docker.
+3. Install `gpu_pool-0.5.0-py3-none-any.whl` in the Python environment that runs your notebook.
+
+```sh
+python -m pip install ./gpu_pool-0.5.0-py3-none-any.whl
+```
+
+The tested notebook client uses Python 3.11, Transformers 5.2.0, PEFT 0.18.1 and Accelerate 1.12.0, with PyTorch. The packaged worker uses its own pinned runtime.
+
+## Train with the example data
+
+1. Make a host asset folder. Put `runtime/adaptive-worker-final.tar.gz` from the release bundle in that folder. For a warm local notebook job, the app can reuse an already installed exact image without the archive.
+2. Prepare the pinned SmolLM2 model folder using the instructions in [Compatibility](COMPATIBILITY.md). If you already have the verified Qwen host assets, you can use those with the Qwen example.
+3. In the app, select the host asset folder. Under **Open notebook or project**, choose **This PC only** and save. Leave **Worker optimization** at **Standard FP32** for the first run.
+4. Open [train_text.ipynb](installer/examples/train_text.ipynb), or from the project root run the following with the model directory you prepared.
+
+```sh
+python installer/examples/train_text.py --model-dir PATH_TO_HOST_ASSETS/smollm2/model
+```
+
+The example uses eight training rows and two held-out rows. Open the current job in the app to see progress. After training, the command prints the saved adapter location and held-out loss. For an independent reload, set `SE315_BASE_MODEL` to the prepared model directory and run `python installer/examples/load_adapter.py ADAPTER_FOLDER`.
+
+## Lend a GPU
+
+Use the same app release on both computers. The host opens a shared session over an existing private HTTPS route and copies a pairing link. On the other computer, open **Lend my GPU**, paste the link, verify the invite, and select **Lend when free**. Keep the link private. The guest can pause or stop lending. In Automatic mode a guest can remain on standby if compatible timing data is missing or its estimated contribution is too small.
+
+Open **Training history and reports** after completion to download JSON and CSV. For model pins, dataset formats and limits, see [Compatibility](COMPATIBILITY.md).

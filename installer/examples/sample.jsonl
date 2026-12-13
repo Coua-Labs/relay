@@ -1,0 +1,26 @@
+{"text":"The coordinator assigns an ordered set of examples to every selected worker."}
+{"text":"The workers use a frozen base model and train a small adapter."}
+{"text":"An optimizer update is committed only when the intended batch is covered."}
+{"text":"A checkpoint records the optimizer state and the latest model adapter."}
+{"text":"Joining workers report readiness before the coordinator assigns work."}
+{"text":"A device can remain idle when the predicted network cost is too high."}
+{"text":"The host and the workers verify the model files before training."}
+{"text":"Paired GPUs contribute gradients in proportion to their valid token counts."}
+{"text":"A durable version helps a restarted process distinguish old results from new ones."}
+{"text":"Held-out text is evaluated separately from the training examples."}
+{"text":"A worker resumes a verified transfer at its recorded byte offset."}
+{"text":"A bounded queue allows the host to retain other notebook submissions."}
+{"text":"Each device needs enough memory for a copy of the model."}
+{"text":"An unavailable worker can be replaced before the next update starts."}
+{"text":"The dashboard reads committed updates from the SQLite database."}
+{"text":"A local report records measured compute and transfer timings."}
+{"text":"A private route limits which machines can reach the coordinator."}
+{"text":"The final adapter can be loaded by another Python process."}
+{"text":"Cached model assets can reduce the next job's setup time."}
+{"text":"The same update can be replanned while keeping the original examples."}
+{"text":"The scheduler considers startup costs before assigning remote work."}
+{"text":"A held-out loss can be checked by loading the adapter independently."}
+{"text":"The coordinator refuses receipts from an older weight version."}
+{"text":"Cancellation retains the checkpoint created by the last complete update."}
+{"text":"The job report distinguishes measurements from scheduler estimates."}
+{"text":"Two identical submission requests identify the same notebook job."}

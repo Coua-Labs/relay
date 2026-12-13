@@ -1,4 +1,17 @@
-# SE-315 distributed adapter pilot
+# SE-315 GPU Pool
+
+SE-315 is a self-hosted training utility for a student lab or small team with NVIDIA GPUs. It submits supported LoRA workloads from Python, pairs trusted lenders over a private network, and chooses whether a shared job is expected to finish sooner. Each GPU needs enough VRAM for its own model replica.
+
+**Track A, Solutions for Cloud.** The project demonstrates pooling, provisioning, scheduling heterogeneous devices, elastic membership, checkpoint recovery, and measurement of resource usage. It provides an installable app, notebook client, and worker runtime.
+
+- [Install and train](QUICKSTART.md) with the example script, notebook and dataset.
+- [Understand the architecture](ARCHITECTURE.md) and [supported model and dataset settings](COMPATIBILITY.md).
+- [Read release notes](RELEASE_NOTES.md), [final verification](FINAL_VERIFICATION.md) and the [five-minute demo runbook](DEMO_RUNBOOK.md).
+- [Follow the engineering and benchmark record](PRODUCT_COMPLETION.md).
+
+The Windows package and Ubuntu launcher were exercised in their documented environments. The final Windows candidate trained Qwen and SmolLM2 and recovered one Qwen job after a hard stop. The final independent-GPU and WAN runs remain pending. The historical RTX 5060 Ti and Colab T4 result was 1.134× median on the nominated fixed-split warm batch-1024 workload. See the [course submission](submission/SE315-Report.md) for conditions and other profiles.
+
+## Historical pilot commands
 
 Use [Train on this PC](TRAIN_ON_THIS_PC.md) for a single local GPU worker and the same CPU optimizer. The solo command uses the pinned compatibility image through Docker Desktop.
 
