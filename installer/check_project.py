@@ -3,7 +3,11 @@ import base64
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from gpu_pool import text_rows
 from project_job import stage
 from project_scan import scan
 
@@ -36,3 +40,18 @@ with TemporaryDirectory() as location:
     host, guest = (json.loads((p / f"{name}.json").read_bytes()) for name in ("host", "guest"))
     order = [*host[:4], *guest[:4], *host[4:], *guest[4:]]
     assert [r["tokens"] for r in order] == [r["tokens"] for r in rows]
+
+    contents = {
+        "sample.txt": " first\n\n second\n",
+        "sample.csv": "body\nfirst\nsecond\n",
+        "sample.json": '[{"body": "first"}, {"body": "second"}]',
+        "sample.jsonl": '{"body": "first"}\n{"body": "second"}\n',
+    }
+    for name, data in contents.items():
+        source = root / name
+        source.write_text(data, encoding="utf-8")
+        assert text_rows(source, column="body", limit=1) == ["first"]
+        assert text_rows(source, column="body") == ["first", "second"]
+    assert text_rows([{"body": "first"}, {"body": "second"}], column="body") == ["first", "second"]
+    assert stage(root, dict(submission, validation=rows[:2])) != key
+    assert stage(root, dict(submission, model="HuggingFaceTB/SmolLM2-135M")) != key

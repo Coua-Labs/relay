@@ -331,7 +331,8 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
              "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
     if model_source:
         for file in ("model", "source.json"):
-            flags += ["--mount", f"type=bind,source={model_source / file},target=/cache/{file},readonly"]
+            if (model_source / file).exists():
+                flags += ["--mount", f"type=bind,source={model_source / file},target=/cache/{file},readonly"]
     if network:
         flags += ["--network", network]
     elif not WINDOWS:
@@ -886,9 +887,8 @@ def host_source(args, state, save):
         assets = assets / "artifacts"
     assets = assets.resolve()
     archive = assets / Path(host.IMAGE["archive_path"].replace("\\", "/")).name
-    marker = "qwen/model/config.json" if getattr(args, "project", None) else "qwen/source.json"
-    if not archive.is_file() or not (assets / marker).is_file():
-        raise SetupError("That folder is missing the pinned worker export or qwen assets. Select the prepared "
+    if not archive.is_file() or (not getattr(args, "project", None) and not (assets / "qwen/source.json").is_file()):
+        raise SetupError("That folder is missing the pinned worker export or reference assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
     try:
         (getattr(args, "jobs", None) or assets / "jobs").mkdir(parents=True, exist_ok=True)
@@ -971,12 +971,14 @@ def host_setup(runtime, args, state, save, state_dir):
         cache = path_prompt("Host cache directory", cache)
     cache.mkdir(parents=True, exist_ok=True)
     save(host_cache=str(cache))
-    for item in host.BASELINE["files"]:
-        if item["path"].startswith("data/"):
-            continue
-        path = assets / "qwen" / item["path"]
-        if not verified(path, item["bytes"], item["sha256"]):
-            raise SetupError(f"Host asset {item['path']} is missing or changed. Restore the pinned host artifacts.")
+    try:
+        model_files = host.model_files(project)
+        model_root = host.model_root(project)
+    except (OSError, ValueError, KeyError) as error:
+        raise SetupError("The selected notebook model is unavailable. Prepare the pinned model files under host assets.") from error
+    for relative, (size, digest) in model_files.items():
+        if not verified(model_root / relative, size, digest):
+            raise SetupError(f"Host asset {model_root.name}/{relative} is missing or changed. Restore the pinned model.")
     job_key = "automatic_job" if mode == "auto" else "paired_job" if endpoint else "solo_job"
     name = args.job_name or state.get(job_key) or ("installer-" + uuid4().hex[:10])
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name):
@@ -1075,7 +1077,7 @@ def host_setup(runtime, args, state, save, state_dir):
                                        getattr(args, "elastic_policy", {}))
             if not project or authority.json("/status")["step"] < manifest["training"]["max_steps"]:
                 options = dict(network="container:" + config["container"], worker_url="http://127.0.0.1:8765",
-                               model_source=assets / "qwen", prepare_only=args.prepare_only,
+                               model_source=model_root, prepare_only=args.prepare_only,
                                max_steps=manifest["training"]["max_steps"])
                 if manifest["training"].get("elastic"):
                     with Lease(authority, "host") as lease:

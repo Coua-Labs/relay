@@ -13,6 +13,8 @@ import urllib.request
 from uuid import uuid4
 import zipfile
 
+from model_profiles import MODELS, QWEN
+
 ROOT = Path(__file__).resolve().parent
 ARTIFACTS = ROOT / 'artifacts'
 PRIVATE = ROOT / 'private' / 'p3'
@@ -97,9 +99,29 @@ def invites(name, endpoint, local=False):
     print('Private host/guest invites written under private/p3; not printed or included in evidence.')
 
 
+def model_root(project):
+    model = json.loads((project / "source.json").read_bytes())["model"] if project else QWEN
+    return ARTIFACTS / MODELS[model]["folder"]
+
+
+def model_files(project):
+    root = model_root(project) / "model"
+    if root.parent.name == MODELS[QWEN]["folder"]:
+        return {item["path"]: (item["bytes"], item["sha256"]) for item in BASELINE["files"]
+                if item["path"].startswith("model/")}
+    profile = next(profile for profile in MODELS.values() if profile["folder"] == root.parent.name)
+    allowed = profile["files"] | profile.get("tokenizer_files", {})
+    if not root.is_dir():
+        raise ValueError("The selected pinned model directory is missing.")
+    present = {path.name: path for path in root.iterdir() if path.is_file()}
+    if not profile["files"].keys() <= present.keys() <= allowed.keys():
+        raise ValueError("The selected model directory must contain only its verified model and tokenizer files.")
+    return {f"model/{name}": (path.stat().st_size, allowed[name]) for name, path in present.items()}
+
+
 def project_mounts(project):
     return ['--mount', f'type=bind,source={project},target=/submitted,readonly',
-            '--mount', f'type=bind,source={ARTIFACTS / "qwen/model"},target=/submitted/model,readonly']
+            '--mount', f'type=bind,source={model_root(project) / "model"},target=/submitted/model,readonly']
 
 
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
@@ -115,11 +137,12 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     assert actual['Id'] == image_id and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
     archive = Path(IMAGE['archive_path'])
     assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
-    for item in BASELINE['files']:
-        if project and not item['path'].startswith('model/'):
-            continue
-        path = ARTIFACTS/'qwen'/item['path']
-        assert path.stat().st_size==item['bytes'] and sha(path)==item['sha256'], 'asset differs: '+item['path']
+    assets = model_root(project)
+    expected = model_files(project) if project else {item["path"]: (item["bytes"], item["sha256"])
+                                                     for item in BASELINE["files"]}
+    for relative, (size, digest) in expected.items():
+        path = assets / relative
+        assert path.stat().st_size == size and sha(path) == digest, 'asset differs: ' + relative
     staged = target.with_name(target.name + '-prepare-' + uuid4().hex[:8]) if project else target
     relative = '/large/jobs/'+staged.name
     extras = project_mounts(project) if project else []
@@ -145,7 +168,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
         signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
         if project:
-            assert signature(new['files']) == signature(f for f in BASELINE['files'] if f['path'].startswith('model/'))
+            assert {item["path"]: (item["bytes"], item["sha256"]) for item in new["files"]} == expected
         else:
             assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
             assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']

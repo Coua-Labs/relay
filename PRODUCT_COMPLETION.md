@@ -7,7 +7,7 @@ The integration branch is `codex/se315-product-completion`, based on `a392c35` f
 - [x] Establish the baseline using the proposal, Assignment 2, original project specification, release review, product source, and retained verification.
 - [x] Feature 13. Verify the baseline, harden restart and admission, and validate the persistent queue.
 - [x] Feature 12. Add live dashboard, scheduler explanations, and persistent reports.
-- [ ] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
+- [x] Feature 9. Validate a second causal LM, user datasets, configuration, and adapter reuse.
 - [ ] Feature 11. Measure installation and cache storage, then reduce the footprint.
 - [ ] Feature 10. Tune microbatches, validate precision modes, and measure communication.
 - [ ] Feature 13 integrated validation. Exercise release workflows and report assignment targets.
@@ -65,4 +65,15 @@ The existing desktop job screen now charts token-weighted training loss, effecti
 The reporting fixture checks token weighting across uneven workers, one point per durable update in the presence of an unfinished receipt, recovery events, and CSV totals. The Windows candidate ran a two-update GPU notebook job and restarted successfully in 93.59 seconds. Chrome renders at 1440×1000 and 1024×768 showed live loss and throughput, no horizontal overflow, and JSON and CSV with exactly the two committed updates. Candidate packages and screenshots are under `dist/phase2/`. Live shared-device charts, revocation on an independently hosted device, and measured independent-GPU savings remain pending.
 
 Phase 2 is recorded in the `Report committed training metrics in the desktop app` commit. Next is Feature 9.
+
+
+## Phase 3
+
+The notebook controller and packaged workers support the pinned Qwen2.5-0.5B and SmolLM2-135M replicas. `gpu_pool.fit(trainer)` is preserved. `gpu_pool.fit_text()` supports TXT, CSV, JSON, JSONL, and loaded map-style datasets, column selection, preview, tokenization, a deterministic held-out split, seed, learning rate, and explicit batch, update and sequence lengths. Right padding is stripped only when its corresponding labels are ignored. The exporter computes token-weighted held-out loss and the reload script can reproduce it.
+
+- Windows packaged GPU runs submitted through the wheel and stock Trainer from the same ten-row JSONL fixture. SmolLM2 completed in 70.22 seconds with fresh-process held-out loss 6.6666746. Qwen completed in 92.39 seconds with loss 6.5061922. Each job had one update, eight training examples, two held-out rows, and two verified model revisions across the two runs. The timing includes local Trainer construction and independent reload and is unsuitable for comparative performance claims.
+- `verify_model_partition.py` used two logical CPU workers and the real SQLite authority per model. It verified two receipts, exact valid-token accounting, one durable optimizer update, and reopened state against an independent full-batch CPU reference. Thresholds were adapter absolute tolerance 2e-6 and relative tolerance 1e-3, with optimizer absolute tolerance 1e-6 and relative tolerance 1e-3. The candidate still needs a physical guest run for the new model.
+- The pinned worker keeps the existing fixed LoRA recipe and microbatch. Changes to LoRA rank, alpha, dropout, and target modules remain outside the candidate. Checkpointing remains per update, and evaluation runs at export. See `COMPATIBILITY.md` for the exact supported recipe.
+
+Phase 3 is recorded in the `Support pinned SmolLM2 and text dataset fine-tuning` commit. Next is Feature 11.
 

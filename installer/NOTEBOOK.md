@@ -7,13 +7,13 @@ Install the wheel in the environment that constructs your Trainer. The verified 
 In a Jupyter kernel:
 
 ~~~python
-%pip install "/path/to/gpu_pool-0.3.1-py3-none-any.whl"
+%pip install "/path/to/gpu_pool-0.4.0-py3-none-any.whl"
 ~~~
 
 In a Python environment:
 
 ~~~shell
-python -m pip install "/path/to/gpu_pool-0.3.1-py3-none-any.whl"
+python -m pip install "/path/to/gpu_pool-0.4.0-py3-none-any.whl"
 ~~~
 
 Replace the candidate training call with:
@@ -33,14 +33,14 @@ Use `job.dashboard`, `job.status`, `job.checkpoint` and `job.adapter_path` to in
 
 | Setting | Supported value |
 | --- | --- |
-| Model | Qwen2.5-0.5B at `060db6499f32faf8b98477b0a26969ef7d8b9987`. The coordinator verifies frozen weights and trainable tensor names, shapes and dtypes. |
+| Model | Qwen2.5-0.5B and SmolLM2-135M. See the [compatibility matrix](../COMPATIBILITY.md) for model pins and text dataset submission. |
 | Trainer | Stock Transformers 5.2.0 Trainer, default causal loss and default data collator. Custom loss, optimizer and callbacks are rejected. |
 | Adapter | One active trainable PEFT LoRA adapter called `default`. Rank 4, alpha 8, dropout 0, q_proj and v_proj, zero trained biases. |
-| Dataset | First `max_steps * gradient_accumulation_steps` rows of a sequential map-style dataset. Supply token IDs and causal labels with optional all-ones attention masks. Length 2–128, unpadded. Labels match tokens or use `-100`. Each row must have a valid shifted target. |
-| Batch and updates | Microbatch 1, accumulation 8, 32 or 64, and 1–6 explicit optimizer updates. Each update uses its contiguous full batch. |
+| Dataset | First `max_steps * gradient_accumulation_steps` rows of a sequential map-style dataset. Supply token IDs and causal labels with optional all-ones attention masks. Length 2–128 after removing right padding. Labels match tokens or use `-100`. Each row must have a valid shifted target. |
+| Batch and updates | Microbatch 1, a supported accumulation batch up to 8192, and explicit positive optimizer updates. Each update uses its contiguous full batch. |
 | Optimizer | PyTorch AdamW, betas 0.9 and 0.999, epsilon 1e-8, zero weight decay. Constant submitted LR and zero warmup. Disable gradient clipping. |
 | Precision | Unquantized FP32, eager attention, one Trainer process and disabled gradient checkpointing. |
-| Result | PEFT adapter, durable checkpoint, dataset fingerprint, receipts by role and an FP32 CPU loss on the first submitted example. |
+| Result | PEFT adapter, durable checkpoint, dataset fingerprint, receipts by role and FP32 CPU loss on held-out rows when supplied, or a first-training-row reload check. |
 
 Scanning leaves project files untouched. Shared workers receive only authorized token rows and model tensors through the existing private protocol. Adaptive allocation changes which worker handles examples within each committed batch and retains the original batch membership and valid-target weighting.
 

@@ -1,5 +1,7 @@
 """Submit a supported Hugging Face trainer to the installed local SE-315 app."""
 import base64
+import csv
+from itertools import islice
 import hashlib
 import json
 import math
@@ -9,10 +11,12 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
 
-MODEL = "Qwen/Qwen2.5-0.5B"
-REVISION = "060db6499f32faf8b98477b0a26969ef7d8b9987"
-MODEL_SHA = "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
-CONFIG_SHA = "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b"
+from model_profiles import MODELS, QWEN
+
+MODEL = QWEN
+REVISION = MODELS[QWEN]["revision"]
+MODEL_SHA = MODELS[QWEN]["files"]["model.safetensors"]
+CONFIG_SHA = MODELS[QWEN]["files"]["config.json"]
 
 
 SUPPORTED_BATCHES = (8, 32, 64, 128, 256, 512, 1024, 2048, 8192)
@@ -39,7 +43,7 @@ def collect(trainer):
     import transformers
     from peft import PeftModelForCausalLM
     from safetensors.torch import save
-    from transformers import Qwen2ForCausalLM, Trainer, default_data_collator
+    from transformers import Trainer, default_data_collator
 
     def require(ok, field, recipe):
         if not ok:
@@ -81,8 +85,13 @@ def collect(trainer):
     require(steps * batch <= MAX_ROWS, "max_steps × gradient_accumulation_steps", f"at most {MAX_ROWS} rows per submission")
 
     model = trainer.model
-    require(type(model) is PeftModelForCausalLM and type(model.get_base_model()) is Qwen2ForCausalLM,
-            "model", f"{MODEL} wrapped by PEFT for causal LM")
+    require(type(model) is PeftModelForCausalLM, "model", "a supported PEFT causal LM")
+    config = model.config
+    supported = next((name for name, profile in MODELS.items()
+                      if type(model.get_base_model()).__name__ == profile["architecture"]
+                      and type(model.get_base_model()).__module__.startswith("transformers.models.")), None)
+    require(supported is not None, "model architecture", "Qwen2 or Llama from a supported model revision")
+    profile = MODELS[supported]
     require(set(model.peft_config) == {"default"} and model.active_adapters == ["default"],
             "active adapters", "one adapter named default")
     lora = model.peft_config["default"]
@@ -95,10 +104,9 @@ def collect(trainer):
     for key in ("rank_pattern", "alpha_pattern", "modules_to_save", "layers_to_transform", "layers_pattern",
                 "trainable_token_indices", "target_parameters", "layer_replication", "alora_invocation_tokens"):
         require(not getattr(lora, key, None), "LoRA " + key, "its inactive setting")
-    config = model.config
     require(all("forward" not in vars(m) for m in (model, model.get_base_model())),
-            "custom model forward", "the stock PEFT and Qwen forward methods")
-    revision_ok = getattr(config, "_commit_hash", None) == REVISION
+            "custom model forward", "the stock PEFT and Transformers forward methods")
+    revision_ok = getattr(config, "_commit_hash", None) == profile["revision"]
     if not revision_ok:
         local = Path(config._name_or_path)
         def matches(name, expected):
@@ -107,8 +115,8 @@ def collect(trainer):
                 return False
             with file.open("rb") as source:
                 return hashlib.file_digest(source, "sha256").hexdigest() == expected
-        revision_ok = matches("config.json", CONFIG_SHA) and matches("model.safetensors", MODEL_SHA)
-    require(revision_ok, "model revision", REVISION)
+        revision_ok = all(matches(name, expected) for name, expected in profile["files"].items())
+    require(revision_ok, "model revision", profile["revision"])
     require(config._attn_implementation == "eager", "attention implementation", "'eager'")
     require(not getattr(model, "is_quantized", False), "quantization", "unquantized FP32")
     require(all(p.dtype == torch.float32 for p in model.parameters()), "parameter precision", "FP32")
@@ -119,9 +127,7 @@ def collect(trainer):
     data = trainer.train_dataset
     require(hasattr(data, "__len__") and hasattr(data, "__getitem__") and len(data) >= steps * batch,
             "train_dataset length or sampler", f"a map-style dataset with at least {steps * batch} rows")
-    rows = []
-    for index in range(steps * batch):
-        row = data[index]
+    def collect_row(row, index):
         keys = {"input_ids", "labels", "attention_mask"}
         require(isinstance(row, dict) and keys.issuperset(row) and {"input_ids", "labels"} <= row.keys(),
                 f"dataset row {index} columns", "input_ids, labels and optional attention_mask only")
@@ -130,14 +136,30 @@ def collect(trainer):
                 f"dataset row {index} tensors", "one-dimensional integer token arrays")
         tokens, labels = (values[key].tolist() for key in ("input_ids", "labels"))
         mask = values["attention_mask"].tolist() if "attention_mask" in values else [1] * len(tokens)
-        require(2 <= len(tokens) <= 128 and len(tokens) == len(labels) and mask == [1] * len(tokens)
-                and all(0 <= t < config.vocab_size for t in tokens)
+        length = sum(mask)
+        require(len(tokens) == len(labels) == len(mask) and mask == [1] * length + [0] * (len(mask) - length)
+                and all(label == -100 for label in labels[length:]), f"dataset row {index} attention mask",
+                "unpadded tokens or right padding with labels set to -100")
+        tokens, labels = tokens[:length], labels[:length]
+        require(2 <= len(tokens) <= 128 and all(0 <= t < profile["vocab_size"] for t in tokens)
                 and all(y in (t, -100) for y, t in zip(labels, tokens)) and any(y != -100 for y in labels[1:]),
                 f"dataset row {index} labels or attention mask",
                 "2–128 unpadded tokens, causal labels matching tokens or -100, and a valid shifted target")
-        rows.append({"tokens": tokens, "labels": labels})
-    return dict(rows=rows, initial=base64.b64encode(save(parameters)).decode(),
-                frozen_sha256=frozen_digest(model), learning_rate=args.learning_rate, steps=steps, batch=batch)
+        return {"tokens": tokens, "labels": labels}
+
+    rows = [collect_row(data[index], index) for index in range(steps * batch)]
+    evaluation = trainer.eval_dataset
+    require(evaluation is None or (hasattr(evaluation, "__len__") and hasattr(evaluation, "__getitem__")
+                                   and len(evaluation) <= 32),
+            "evaluation dataset", "at most 32 pretokenized held-out rows")
+    validation = [] if evaluation is None else [collect_row(evaluation[index], index) for index in range(len(evaluation))]
+    submission = dict(rows=rows, initial=base64.b64encode(save(parameters)).decode(),
+                      frozen_sha256=frozen_digest(model), learning_rate=args.learning_rate, steps=steps, batch=batch)
+    if supported != MODEL:
+        submission["model"] = supported
+    if validation:
+        submission["validation"] = validation
+    return submission
 
 
 def service():
@@ -208,6 +230,94 @@ class Job:
             if deadline is not None and time.monotonic() >= deadline:
                 raise TimeoutError("The SE-315 job is still active. Use the same handle to keep waiting.")
             time.sleep(1)
+
+
+def text_rows(source, *, column="text", limit=64):
+    """Read a bounded preview from TXT, CSV, JSON, JSONL, or a map-style dataset."""
+    if type(limit) is not int or not 1 <= limit <= MAX_ROWS + 32:
+        raise ValueError("Choose a positive row limit within the submission bound.")
+    if not isinstance(source, (str, os.PathLike)):
+        if not hasattr(source, "__getitem__") or not hasattr(source, "__len__"):
+            raise ValueError("Use a map-style dataset or a local TXT, CSV, JSON, or JSONL file.")
+        rows = [source[index] for index in range(min(len(source), limit))]
+    else:
+        path = Path(source)
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            match path.suffix.lower():
+                case ".txt":
+                    rows = list(islice((line.strip() for line in file if line.strip()), limit))
+                case ".csv":
+                    rows = list(islice(csv.DictReader(file), limit))
+                case ".jsonl":
+                    rows = [json.loads(line) for line in islice((line for line in file if line.strip()), limit)]
+                case ".json":
+                    if path.stat().st_size > MAX_SUBMISSION:
+                        raise ValueError("Use JSONL to preview or train on a JSON file larger than 32 MiB.")
+                    rows = json.load(file)
+                    if not isinstance(rows, list):
+                        raise ValueError("A JSON dataset must contain an array.")
+                    rows = rows[:limit]
+                case _:
+                    raise ValueError("Use a TXT, CSV, JSON, or JSONL dataset.")
+    result = []
+    for index, row in enumerate(rows, 1):
+        value = row if isinstance(row, str) else row.get(column) if isinstance(row, dict) else None
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Row {index} must contain nonempty text in the selected column ({column}).")
+        result.append(value.strip())
+    return result
+
+
+def fit_text(source, *, column="text", model=MODEL, model_path=None, steps=2, batch=8,
+             sequence_length=128, learning_rate=.0002, validation_rows=0, seed=315):
+    """Submit a small text dataset using the same checked Trainer pipeline."""
+    import tempfile
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, default_data_collator
+
+    if model not in MODELS:
+        raise ValueError("Choose one of the pinned model IDs in gpu_pool.MODELS.")
+    if (type(steps) is not int or steps < 1 or type(batch) is not int or batch not in SUPPORTED_BATCHES
+            or steps * batch > MAX_ROWS or type(sequence_length) is not int or not 2 <= sequence_length <= 128
+            or type(validation_rows) is not int or not 0 <= validation_rows <= 32
+            or not math.isfinite(learning_rate) or not 0 < learning_rate <= .01
+            or type(seed) is not int or not 0 <= seed <= 2**32 - 1):
+        raise ValueError("Check the update count, batch, learning rate, seed, validation size, and sequence length.")
+    count = steps * batch + validation_rows
+    texts = text_rows(source, column=column, limit=count)
+    if len(texts) != count:
+        raise ValueError(f"The selected recipe needs at least {count} nonempty rows.")
+    load_from = str(model_path) if model_path else model
+    options = {"local_files_only": True} if model_path else {"revision": MODELS[model]["revision"]}
+    tokenizer = AutoTokenizer.from_pretrained(load_from, **options)
+    rows = []
+    for index, tokens in enumerate(tokenizer(texts, truncation=True, max_length=sequence_length)["input_ids"], 1):
+        if len(tokens) < 2 and tokenizer.eos_token_id is not None:
+            tokens.append(tokenizer.eos_token_id)
+        if len(tokens) < 2:
+            raise ValueError(f"Row {index} needs at least two tokens.")
+        rows.append({"input_ids": tokens, "labels": list(tokens)})
+    torch.manual_seed(seed)
+    base = AutoModelForCausalLM.from_pretrained(load_from, dtype=torch.float32, attn_implementation="eager", **options)
+    if type(base).__name__ != MODELS[model]["architecture"]:
+        raise ValueError("The local model folder does not match the selected model ID.")
+    base.config.use_cache = False
+    adapter = get_peft_model(base, LoraConfig(r=4, lora_alpha=8, lora_dropout=0.0,
+                                              target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
+    with tempfile.TemporaryDirectory(prefix="se315-trainer-") as folder:
+        args = TrainingArguments(output_dir=folder, use_cpu=True, per_device_train_batch_size=1,
+                                 gradient_accumulation_steps=batch, train_sampling_strategy="sequential",
+                                 max_steps=steps, learning_rate=learning_rate, seed=seed,
+                                 optim="adamw_torch", lr_scheduler_type="constant", warmup_steps=0,
+                                 max_grad_norm=0, save_strategy="no", eval_strategy="no", report_to="none")
+        cut = steps * batch
+        trainer = Trainer(model=adapter, args=args, data_collator=default_data_collator,
+                          train_dataset=rows[:cut], eval_dataset=rows[cut:] or None)
+        submission = collect(trainer)
+        if seed != 315:
+            submission["seed"] = seed
+        return Job(request("project-submit", submission)["id"])
 
 
 def fit(trainer):

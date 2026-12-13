@@ -419,7 +419,7 @@ class Controller:
                 started = self.reports.get(name, {}).get("started_at") or time.time()
                 self.save_report(name, id=name, status="running", started_at=started,
                                  submitted_at=self.projects.get(name, {}).get("submitted_at", started),
-                                 finished_at=None, role=role, model=project_job.MODEL,
+                                 finished_at=None, role=role, model=spec.get("model", project_job.MODEL) if project else project_job.MODEL,
                                  dataset="Notebook submission" if project else "Built-in Qwen reference dataset",
                                  maximum=steps, batch=batch, policy=policy, delivery=delivery, prefetch=prefetch)
             if project and name in self.projects:
@@ -446,7 +446,8 @@ class Controller:
                 self.view["gpu"] = previous_gpu
             self.view.update(retained)
             if project:
-                self.view.update(project_id=name, dataset_fingerprint=spec["dataset_fingerprint"])
+                self.view.update(project_id=name, model=spec.get("model", project_job.MODEL),
+                                 dataset_fingerprint=spec["dataset_fingerprint"])
                 if was_recovering:
                     self.view.update(stage="recovering", checkpoint=str(checkpoint),
                                      message="Reopening the interrupted notebook job.")
@@ -536,11 +537,14 @@ class Controller:
                         devices = {role: device.get("gpu_name") for role, device in self.view.get("clients", {}).items()}
                         devices.update({d["role"]: d.get("name") for d in self.view.get("execution", {}).get("devices", [])})
                         finished = time.time()
+                        adapter = self.view.get("adapter_path")
+                        result = read(Path(adapter) / "se315_result.json", {}) if adapter else {}
+                        evaluation = result.get("evaluation", {})
                         self.save_report(run, status=status, finished_at=finished,
                                          elapsed_seconds=finished - self.reports[run]["started_at"],
                                          devices=devices, artifact_path=self.view.get("adapter_path"),
                                          effective_policy=self.view.get("policy"),
-                                         held_out_loss=None)
+                                         held_out_loss=evaluation.get("loss") if evaluation.get("examples") else None)
                     se315.save_json(self.directory / "last-screen.json", self.view)
                     if args.project:
                         project = args.project

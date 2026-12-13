@@ -271,7 +271,7 @@ function renderJob() {
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
   text("job-title", titles[jobRole]);
   const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Automatic split", fixed: "Fixed allocation"}[state.policy];
-  text("job-subline", ["Qwen 2.5 0.5B · LoRA", state.batch && `Batch ${state.batch}`, policy,
+  text("job-subline", [(state.model || "Qwen2.5-0.5B") + " · LoRA", state.batch && `Batch ${state.batch}`, policy,
     deliveryLabel(state.delivery), jobRole !== "solo" && state.delivery && (state.prefetch ? "Prefetch one batch" : "Prefetch off")]
     .filter(Boolean).join("  ·  "));
   byId("stage").dataset.kind = state.stage || "";
@@ -492,6 +492,7 @@ function renderMetrics() {
     "Active GPUs": running,
     "Latest commit": state.step || null,
     "Training loss": fmt(last?.training_loss, 4),
+    ...(active?.held_out_loss == null ? {} : {"Held-out loss": fmt(active.held_out_loss, 4)}),
     "Targets per second": fmt(last?.targets_per_second),
   };
   byId("metrics-summary").replaceChildren(...Object.entries(fields).map(([name, value]) => {

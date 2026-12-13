@@ -227,7 +227,7 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
                 frozen.update(canonical([name, list(tensor.shape), str(tensor.dtype)]))
                 frozen.update(memoryview(tensor.numpy()).cast('B'))
         if frozen.hexdigest() != submitted['frozen_sha256']:
-            raise ValueError('Frozen trainer weights differ from the pinned Qwen model revision.')
+            raise ValueError('Frozen trainer weights differ from the selected pinned model revision.')
         initial = (artifacts / 'initial.safetensors').read_bytes()
         adapter = train.unpack(initial)
         expected = train.params(model)
@@ -661,7 +661,8 @@ if __name__ == '__main__':
                            robust_scheduler=a.robust_scheduler, release_smoke=True)
         submitted = json.loads(a.submitted.read_bytes()) if a.submitted else None
         if submitted:
-            options.update(lr=submitted['learning_rate'], batch_policy='submitted sequential full batches')
+            options.update(lr=submitted['learning_rate'], seed=submitted.get('seed', 315),
+                           batch_policy='submitted sequential full batches')
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
             if a.elastic:
