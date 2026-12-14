@@ -553,7 +553,8 @@ class Controller:
                                          elapsed_seconds=finished - self.reports[run]["started_at"],
                                          devices=devices, artifact_path=self.view.get("adapter_path"),
                                          effective_policy=self.view.get("policy"),
-                                         held_out_loss=evaluation.get("loss") if evaluation.get("examples") else None)
+                                         held_out_loss=evaluation.get("loss") if evaluation.get("description", "").startswith("held-out") else None,
+                                         held_out_metrics=evaluation.get("metrics", {}) if evaluation.get("description", "").startswith("held-out") else {})
                     se315.save_json(self.directory / "last-screen.json", self.view)
                     if args.project:
                         project = args.project

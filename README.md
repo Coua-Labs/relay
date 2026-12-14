@@ -5,6 +5,7 @@ SE-315 is a self-hosted training utility for a student lab or small team with NV
 **Track A, Solutions for Cloud.** The project demonstrates pooling, provisioning, scheduling heterogeneous devices, elastic membership, checkpoint recovery, and measurement of resource usage. It provides an installable app, notebook client, and worker runtime.
 
 - [Install and train](QUICKSTART.md) with the example script, notebook and dataset.
+- [Run the workload examples](WORKLOAD_EXAMPLES.md) for language, vision, tabular regression and custom PyTorch training.
 - [Understand the architecture](ARCHITECTURE.md) and [supported model and dataset settings](COMPATIBILITY.md).
 - [Read release notes](RELEASE_NOTES.md), [final verification](FINAL_VERIFICATION.md) and the [five-minute demo runbook](DEMO_RUNBOOK.md).
 - [Follow the engineering and benchmark record](PRODUCT_COMPLETION.md).

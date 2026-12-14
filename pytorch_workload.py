@@ -126,13 +126,19 @@ class Supervised(Workload):
         weights = torch.tensor([row["weight"] for row in rows], device=device, dtype=torch.float32)
         return inputs, labels, weights, rows[0].get("id", "calibration")
 
+    def predict(self, model, inputs):
+        return (self.project.forward(model, inputs) if self.project and hasattr(self.project, "forward")
+                else model(inputs))
+
     def _losses(self, model, inputs, labels):
         if self.project and hasattr(self.project, "training_step"):
             return self.project.training_step(model, inputs, labels, self.config)
-        outputs = (self.project.forward(model, inputs) if self.project and hasattr(self.project, "forward")
-                   else model(inputs))
+        outputs = self.predict(model, inputs)
         if self.project and hasattr(self.project, "loss"):
             return self.project.loss(outputs, labels, self.config)
+        return self.standard_losses(outputs, labels)
+
+    def standard_losses(self, outputs, labels):
         mode = self.config["loss"]
         if mode == "cross_entropy":
             classes = self.config["class_weights"]
@@ -241,14 +247,35 @@ class Supervised(Workload):
         model.eval()
         try:
             with torch.no_grad():
-                loss = sum(self.loss(model, self.batch([row], "cpu")).item() for row in examples)
+                if self.project:
+                    loss = sum(self.loss(model, self.batch([row], "cpu")).item() for row in examples)
+                    metrics = self.project.evaluate(model, examples, self.config) if hasattr(self.project, "evaluate") else {}
+                else:
+                    predictions, targets = [], []
+                    loss = 0.
+                    width = min(32, self.config["microbatch"])
+                    for start in range(0, len(examples), width):
+                        inputs, labels, weights, _ = self.batch(examples[start:start + width], "cpu")
+                        outputs = self.predict(model, inputs)
+                        terms = self.standard_losses(outputs, labels)
+                        loss += (terms * weights).sum().item()
+                        predictions.append(outputs)
+                        targets.append(labels)
+                    outputs, labels = torch.cat(predictions), torch.cat(targets)
+                    if self.config["loss"] == "cross_entropy":
+                        valid = labels != self.config["ignore_index"]
+                        accuracy = (outputs.argmax(dim=1)[valid] == labels[valid]).float().mean().item()
+                        metrics = {"accuracy": accuracy if valid.any() else None}
+                    elif self.config["loss"] == "mse":
+                        errors = outputs.reshape(labels.shape) - labels
+                        metrics = {"mae": errors.abs().mean().item(), "rmse": errors.square().mean().sqrt().item()}
+                    else:
+                        accuracy = ((outputs.reshape(labels.shape) >= 0) == (labels >= .5)).float().mean().item()
+                        metrics = {"binary_accuracy": accuracy}
                 weight = self.gradient_weight(examples)
-                result = dict(loss=(loss / weight if weight else None) if self.config["reduction"] == "mean" else loss,
-                              gradient_weight=weight, examples=len(examples),
-                              description="held-out examples" if validation else "first training example")
-                if self.project and hasattr(self.project, "evaluate"):
-                    result["metrics"] = self.project.evaluate(model, examples, self.config)
-                return result
+                return dict(loss=(loss / weight if weight else None) if self.config["reduction"] == "mean" else loss,
+                            gradient_weight=weight, examples=len(examples), metrics=metrics,
+                            description="held-out examples" if validation else "first training example")
         finally:
             model.train(previous)
             for layer in model.modules():

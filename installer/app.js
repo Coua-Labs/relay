@@ -500,6 +500,9 @@ function renderMetrics() {
     "Latest commit": state.step || null,
     "Training loss": fmt(last?.training_loss, 4),
     ...(active?.held_out_loss == null ? {} : {"Held-out loss": fmt(active.held_out_loss, 4)}),
+    ...(active?.held_out_metrics?.accuracy == null ? {} : {"Held-out accuracy": fmt(active.held_out_metrics.accuracy * 100) + "%"}),
+    ...(active?.held_out_metrics?.mae == null ? {} : {"Held-out MAE": fmt(active.held_out_metrics.mae, 4)}),
+    ...(active?.held_out_metrics?.rmse == null ? {} : {"Held-out RMSE": fmt(active.held_out_metrics.rmse, 4)}),
     ...(last?.work_unit && last.valid_targets == null
       ? {"Work per second": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
       : {"Targets per second": fmt(last?.targets_per_second)}),

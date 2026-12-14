@@ -91,3 +91,15 @@ The [supervised verification](verification/torch-supervised-v1.json) checked thr
 The Windows development launcher completed a trusted classifier and a separately approved custom regressor with batches 3, 3 and 1 on one RTX 5060 Ti. Both selected BF16 and reloaded their full safetensors state independently. The classifier's held-out reproduction yielded 0.7166641355 and the custom regressor's yielded 3.6466577053. Refusing approval and attempting to load tampered source both stopped before code execution in the dedicated approval drill. The approved CUDA case used the pinned Docker image with the documented capability and filesystem settings. Independent guest-owner approval and transport remain part of the later physical matrix.
 
 Phase 4 is recorded in the commit titled `Add supervised PyTorch workloads and approved factories`.
+
+## Phase 5 — Workload examples
+
+The [workload examples](WORKLOAD_EXAMPLES.md) cover causal LoRA with supplied text, a full CNN on Fashion-MNIST, a configurable CSV regression MLP, and an approved custom oscillator model. Classification accuracy and regression MAE and RMSE now travel with the held-out evaluation into the dashboard. A headless Chrome session rendered the image accuracy and image work rate after reopening the completed vision job.
+
+The verification matrix uses an actual single-GPU launcher run for inference and report checks, and an isolated two-replica CUDA run against a full CPU reference. The launcher runner kills its own worker and coordinator after update 1, then checks the retained state and reloads the exported model. In the shared-GPU run, the authority reopens with a pending receipt and the guest recomputes a deliberately discarded unsubmitted result. These runs exercise interruption and recovery on one GPU. They make no independent-device scaling claim.
+
+The [completed matrix](verification/workload-examples.json) covers all four examples through both routes. Each launcher run resumed after update 1 and restored its exported artifact for independent evaluation. GPT-2 completed 3 updates over 12 examples and reloaded at loss 6.9270619. The CNN completed 8 updates over 384 examples and reached 39.06% on the 64-image test subset. The regression MLP completed 12 updates over 708 examples with normalized RMSE 0.7956634. The custom oscillator completed 12 updates over 159 examples with RMSE 0.6752610. Headless Chrome verified model-appropriate live report labels for all four runs. The two-replica CUDA and single-CPU comparison had a maximum gradient difference of 2.39e-7 across the matrix and a maximum parameter difference of 1.10e-7.
+
+Use `verify_workload_examples.py launcher` for the controller checks with local dataset and development payload paths. Use its `compare` subcommand in the pinned CUDA image with a completed reference job and its staged submission mounted read-only. The reference artifact preserves the ordered examples, batch sizes, gradient weights, recovery checks and approved custom workload identity.
+
+Phase 5 is recorded in the commit titled `Verify four end-to-end workload examples`.
