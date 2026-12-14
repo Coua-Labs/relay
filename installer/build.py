@@ -36,6 +36,7 @@ def build_client(folder):
     output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
     files = {
         "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
+        "project_scan.py": (HERE / "project_scan.py").read_bytes(),
         "pytorch_client.py": (ROOT / "pytorch_client.py").read_bytes(),
         "torch_recipe.py": (ROOT / "torch_recipe.py").read_bytes(),
         "model_profiles.py": (ROOT / "model_profiles.py").read_bytes(),

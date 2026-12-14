@@ -511,6 +511,18 @@ def load_torch_model(artifact, *, factory=None, device="cpu"):
     return model.to(device).eval()
 
 
+def assess_project(path, *, integration_file=None):
+    """Inspect project source. Optionally write a separate integration draft."""
+    try:
+        import project_scan
+    except ModuleNotFoundError:
+        from installer import project_scan
+
+    if integration_file is not None:
+        return project_scan.save_integration(path, integration_file)
+    return project_scan.assess(path)
+
+
 def fit(trainer):
     """Validate and submit a Trainer. Return a Job handle immediately after acceptance."""
     return Job(request("project-submit", collect(trainer))["id"])

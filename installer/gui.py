@@ -465,8 +465,8 @@ class Controller:
                 host_assets=self.path(settings.get("host_assets")), cache=self.path(settings.get("cache")),
                 jobs=self.path(settings.get("jobs")),
                 preload=self.path(settings.get("preload")), ca=self.path(settings.get("ca")),
-                invite=invite, invite_file=None, host_endpoint=settings.get("endpoint"), job_name=name,
-                shared=role in ("auto", "shared"), share=share, threshold=threshold,
+                invite=invite, invite_file=None, host_endpoint=None if role == "solo" else settings.get("endpoint"), job_name=name,
+                shared=role in ("auto", "shared"), share="" if role == "solo" else share, threshold=threshold,
                 execution={"auto": "auto", "shared": "manual"}.get(role), elastic_policy=elastic_policy,
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
@@ -692,7 +692,15 @@ def handler(controller, key):
                             reclaimed = storage_info.cleanup_archive(controller.directory, se315.SHARED_IMAGE, se315.host.IMAGE)
                     return self.respond(200, {"reclaimed": reclaimed})
                 elif self.path == "/api/project-scan":
-                    return self.respond(200, {"candidates": project_scan.scan(data["path"])})
+                    path = data.get("path")
+                    if not isinstance(path, str) or not path.strip() or len(path) > 4096:
+                        raise SetupError("Enter a local Python script, project folder, or notebook path.")
+                    try:
+                        assessment = project_scan.assess(path.strip())
+                    except (ValueError, OSError, KeyError, TypeError) as error:
+                        raise SetupError(str(error) if isinstance(error, ValueError)
+                                         else "Open a readable Python source file or a valid Jupyter notebook.") from error
+                    return self.respond(200, assessment)
                 elif self.path == "/api/project-profile":
                     if data.get("mode") not in ("auto", "solo", "shared"):
                         raise SetupError("Choose Automatic, This PC only, or Shared session.")

@@ -27,7 +27,7 @@ body {
   min-height: 100vh;
 }
 
-button,input,select {
+button,input,select,textarea {
   font: inherit;
 }
 
@@ -225,7 +225,7 @@ label {
   margin-bottom: 5px;
 }
 
-input,select {
+input,select,textarea {
   min-width: 0;
   width: 100%;
   padding: 9px 10px;
@@ -233,6 +233,11 @@ input,select {
   border: 1px solid #b8cacf;
   border-radius: 7px;
   background: white;
+}
+
+#project-example {
+  font-family: ui-monospace, Consolas, monospace;
+  resize: vertical;
 }
 
 input::placeholder {

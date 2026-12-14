@@ -59,9 +59,9 @@
         <details id="project-panel">
           <summary>Open notebook or project</summary>
           <div class="fields">
-            <label for="project-path">Notebook (.ipynb) or Python project folder</label>
+            <label for="project-path">Notebook (.ipynb), Python script, or project folder</label>
             <input id="project-path" type="text" placeholder="Enter the path on this PC">
-            <button class="quiet" type="button" id="project-scan">Scan for training calls</button>
+            <button class="quiet" type="button" id="project-scan">Assess project</button>
             <label for="project-mode">Notebook training mode</label>
             <select id="project-mode">
               <option value="">Choose once</option>
@@ -72,11 +72,18 @@
             <label for="worker_optimization">Worker optimization</label>
             <select id="worker_optimization"><option value="off">Standard FP32</option><option value="fp32">Tune microbatch in FP32</option><option value="bf16">Tune with BF16</option><option value="fp16">Tune with FP16</option><option value="auto">Tune and select precision</option></select>
             <button class="quiet" type="button" id="project-save">Save notebook configuration</button>
-            <label for="project-candidate">Candidate training calls</label>
-            <select id="project-candidate"></select>
-            <p id="project-note">Scanning reads source only. Paired GPUs receive the model and the tokenized examples assigned to them. Share jobs only with trusted lenders.</p>
-            <code id="project-example">job = gpu_pool.fit(trainer)</code>
-            <p class="muted">Import gpu_pool in your notebook first. fit() returns a job handle. job.wait() waits for completion.</p>
+            <p id="project-note" aria-live="polite">Assessment reads local source. The original files stay intact.</p>
+            <dl class="metric-grid" id="project-assessment" hidden></dl>
+            <label for="project-candidate">Training calls found in source</label>
+            <select id="project-candidate"><option value="">Choose after assessment</option></select>
+            <label for="project-example">Integration draft</label>
+            <textarea id="project-example" rows="7" readonly spellcheck="false">import gpu_pool
+
+job = gpu_pool.fit(trainer)
+result = job.wait()
+print(result['adapter_path'])</textarea>
+            <button class="quiet" type="button" id="project-copy">Copy integration draft</button>
+            <p id="project-transfer" class="muted">Choose This PC only to keep training local. A shared session sends the model, the assigned inputs and training tensors to selected workers. Validation stays with the host.</p>
           </div>
         </details>
         <div class="fields" id="gpu-device-field" hidden>

@@ -25,6 +25,23 @@ python installer/examples/train_text.py --model-dir PATH_TO_HOST_ASSETS/smollm2/
 
 The example uses eight training rows and two held-out rows. Open the current job in the app to see progress. After training, the command prints the saved adapter location and held-out loss. For an independent reload, set `SE315_BASE_MODEL` to the prepared model directory and run `python installer/examples/load_adapter.py ADAPTER_FOLDER`.
 
+## Integrate your own project
+
+1. In **Open notebook or project**, enter the path to a Python script, Jupyter notebook, or project folder and select **Assess project**. Review the detected framework, training calls, dependencies and suggested workflow.
+2. Select **This PC only** and save the notebook configuration for a local run. Use **Copy integration draft** to start a separate cell. The draft uses your project's live model or Trainer and dataset objects.
+3. For a ready-to-run supervised example, open [integrate_project.ipynb](installer/examples/integrate_project.ipynb). Use [generic causal training](GENERIC_CAUSAL.md) for a new Hugging Face model or [the PyTorch API](PYTORCH_WORKLOAD.md) for supported supervised models and approved project factories.
+4. Run the reviewed submission from your Python environment and monitor its job ID in the launcher. `job.wait()` returns the artifact path and evaluation. The example notebooks show how to reload the model.
+
+You can also preview and save an integration draft from Python. Choose a new path for the draft.
+
+```python
+import gpu_pool
+
+assessment = gpu_pool.assess_project("your_training_notebook.ipynb", integration_file="se315_integration.py")
+print(assessment["workflow"])
+print(assessment["review"])
+```
+
 ## Lend a GPU
 
 Use the same app release on both computers. The host opens a shared session over an existing private HTTPS route and copies a pairing link. On the other computer, open **Lend my GPU**, paste the link, verify the invite, and select **Lend when free**. Keep the link private. The guest can pause or stop lending. In Automatic mode a guest can remain on standby if compatible timing data is missing or its estimated contribution is too small.

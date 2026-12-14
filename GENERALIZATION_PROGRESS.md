@@ -103,3 +103,11 @@ The [completed matrix](verification/workload-examples.json) covers all four exam
 Use `verify_workload_examples.py launcher` for the controller checks with local dataset and development payload paths. Use its `compare` subcommand in the pinned CUDA image with a completed reference job and its staged submission mounted read-only. The reference artifact preserves the ordered examples, batch sizes, gradient weights, recovery checks and approved custom workload identity.
 
 Phase 5 is recorded in the commit titled `Verify four end-to-end workload examples`.
+
+## Phase 6 — Existing project integration
+
+Project assessment reads a local Python script, notebook or bounded project tree. It identifies known Hugging Face Trainer and PyTorch patterns, reports dependencies to review and provides a drafted submission with hardware and sharing information. The launcher supports copying the draft, and the notebook API can write a separate new script. Pick This PC only to omit the shared endpoint even if an older route is stored. The [quickstart](QUICKSTART.md) connects assessment, the ready-to-run integration notebook, submission, monitoring and artifact reload.
+
+The [integration verification](verification/project-integration.json) checked inert inspection, notebook imports across cells, Python script and directory discovery, unfamiliar dependencies, custom factory recognition and collision-safe draft saving. Headless Chrome rendered the framework, hardware requirements, sharing details and generated draft in the development launcher. A dedicated Jupyter kernel imported the built client wheel and ran the four code cells in the original integration notebook through eight CUDA updates, with the source notebook preserved byte for byte. It reloaded the exported model and obtained 0.527419 held-out loss on the two-example smoke dataset. The local-only run completed with a stale external endpoint configured in the notebook profile, confirming that the launcher ignored it.
+
+Phase 6 is recorded in the commit titled `Assess existing projects and verify notebook integration`.

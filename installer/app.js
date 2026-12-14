@@ -809,10 +809,22 @@ byId("gpu-now").addEventListener("click", async () => {
 });
 
 const candidateList = byId("project-candidate");
+let projectAssessment = null;
+const draft = byId("project-example");
 function updateCandidate() {
-  text("project-example", `job = gpu_pool.fit(${candidateList.value || "trainer"})`);
+  if (!projectAssessment) return;
+  draft.value = projectAssessment.candidates[Number(candidateList.value)]?.snippet || projectAssessment.snippet;
 }
 candidateList.addEventListener("change", updateCandidate);
+byId("project-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(draft.value);
+    text("project-note", "Copied. Review the draft in a new cell or script.");
+  } catch {
+    draft.select();
+    text("project-note", "Select and copy the draft from the text box.");
+  }
+});
 byId("project-save").addEventListener("click", async () => {
   const mode = byId("project-mode").value;
   if (!mode) return alertUser("Choose a notebook training mode.");
@@ -822,17 +834,39 @@ byId("project-save").addEventListener("click", async () => {
   role = previous;
   try {
     state = await api("project-profile", {mode, settings: selected});
-    text("project-note", "Saved. Run gpu_pool.fit() from your notebook or script.");
+    text("project-note", "Saved. Run the reviewed integration draft from your notebook or script.");
   }
   catch (error) { alertUser(error.message); }
 });
 byId("project-scan").addEventListener("click", async () => {
   try {
-    const {candidates} = await api("project-scan", {path: byId("project-path").value.trim()});
-    candidateList.replaceChildren(...candidates.map(c =>
-      new Option(`${c.location}:${c.line} · ${c.excerpt}`, c.receiver)));
-    text("project-note", candidates.length ? "Select a candidate. Files are unchanged." :
-      "No static candidate found. Call fit() with the live Trainer your project constructs.");
+    projectAssessment = await api("project-scan", {path: byId("project-path").value.trim()});
+    const assessment = projectAssessment;
+    candidateList.replaceChildren(...assessment.candidates.map((item, index) =>
+      new Option(`${item.location}:${item.line} · ${item.excerpt}`, String(index))));
+    if (!assessment.candidates.length) candidateList.add(new Option("Use the workflow draft", ""));
+    const fields = {
+      Workflow: assessment.workflow,
+      Frameworks: assessment.frameworks.join(", ") || "Review project imports",
+      Models: assessment.models.join(", ") || "Review model construction",
+      Datasets: assessment.datasets.join(", ") || assessment.supported_datasets,
+      "Runtime dependencies to review": [...assessment.dependencies_to_review, ...assessment.unsupported_frameworks].join(", "),
+      "Notebook dependencies": assessment.notebook_dependencies.join(", "),
+      Hardware: assessment.hardware,
+      "Integration review": assessment.review,
+      "Sharing feasibility": assessment.feasibility,
+      ...(assessment.skipped_documents ? {"Source sections to review": assessment.skipped_documents} : {}),
+    };
+    const details = byId("project-assessment");
+    details.replaceChildren(...Object.entries(fields).filter(([, value]) => value).map(([label, value]) => {
+      const item = document.createElement("div");
+      item.append(Object.assign(document.createElement("dt"), {textContent: label}),
+                  Object.assign(document.createElement("dd"), {textContent: value}));
+      return item;
+    }));
+    visible("project-assessment", true);
+    text("project-note", "Review the suggested workflow and select a training call if one was found.");
+    text("project-transfer", assessment.data_delivery);
     updateCandidate();
   } catch (error) { alertUser(error.message); }
 });
