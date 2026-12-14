@@ -11,7 +11,8 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
 
-from model_profiles import MODELS, QWEN
+from model_profiles import (GENERIC_CAUSAL, GENERIC_MODEL_ASSETS, MODELS, QWEN, build_generic_lora,
+                            generic_model_files, generic_recipe, model_identity)
 
 MODEL = QWEN
 REVISION = MODELS[QWEN]["revision"]
@@ -172,7 +173,7 @@ def service():
         raise RuntimeError("Open the installed SE-315 app and configure Open notebook or project.") from exc
 
 
-def request(path, data=None):
+def request(path, data=None, *, timeout=20):
     payload = canonical(data) if data is not None else None
     if payload is not None and len(payload) > MAX_SUBMISSION:
         raise ValueError("SE-315 limits a submitted recipe, dataset and adapter to 32 MiB.")
@@ -180,7 +181,7 @@ def request(path, data=None):
     req = Request(origin + "/api/" + path, data=payload,
                   headers={"Origin": origin, "X-SE315-Key": key, "Content-Type": "application/json"})
     try:
-        with build_opener(ProxyHandler({})).open(req, timeout=20) as answer:
+        with build_opener(ProxyHandler({})).open(req, timeout=timeout) as answer:
             return json.load(answer)
     except HTTPError as exc:
         raise RuntimeError(json.load(exc)["error"]) from None
@@ -232,9 +233,9 @@ class Job:
             time.sleep(1)
 
 
-def text_rows(source, *, column="text", limit=64):
-    """Read a bounded preview from TXT, CSV, JSON, JSONL, or a map-style dataset."""
-    if type(limit) is not int or not 1 <= limit <= MAX_ROWS + 32:
+def dataset_rows(source, *, limit=64):
+    """Read a bounded raw preview from TXT, CSV, JSON, JSONL, or a map-style dataset."""
+    if type(limit) is not int or not 1 <= limit <= MAX_ROWS + 257:
         raise ValueError("Choose a positive row limit within the submission bound.")
     if not isinstance(source, (str, os.PathLike)):
         if not hasattr(source, "__getitem__") or not hasattr(source, "__len__"):
@@ -259,8 +260,13 @@ def text_rows(source, *, column="text", limit=64):
                     rows = rows[:limit]
                 case _:
                     raise ValueError("Use a TXT, CSV, JSON, or JSONL dataset.")
+    return rows
+
+
+def text_rows(source, *, column="text", limit=64):
+    """Read a bounded preview of a text column."""
     result = []
-    for index, row in enumerate(rows, 1):
+    for index, row in enumerate(dataset_rows(source, limit=limit), 1):
         value = row if isinstance(row, str) else row.get(column) if isinstance(row, dict) else None
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Row {index} must contain nonempty text in the selected column ({column}).")
@@ -269,8 +275,13 @@ def text_rows(source, *, column="text", limit=64):
 
 
 def fit_text(source, *, column="text", model=MODEL, model_path=None, steps=2, batch=8,
-             sequence_length=128, learning_rate=.0002, validation_rows=0, seed=315):
-    """Submit a small text dataset using the same checked Trainer pipeline."""
+             sequence_length=128, learning_rate=.0002, validation_rows=0, seed=315, **options):
+    """Submit text through the frozen Trainer recipe or the generic causal path."""
+    if (options or model not in MODELS or (type(sequence_length) is int and sequence_length > 128)
+            or batch not in SUPPORTED_BATCHES):
+        return fit_causal(source, column=column, model=model, model_path=model_path, steps=steps, batch=batch,
+                          sequence_length=sequence_length, learning_rate=learning_rate,
+                          validation_rows=validation_rows, seed=seed, **options)
     import tempfile
     import torch
     from peft import LoraConfig, get_peft_model
@@ -319,6 +330,157 @@ def fit_text(source, *, column="text", model=MODEL, model_path=None, steps=2, ba
         if seed != 315:
             submission["seed"] = seed
         return Job(request("project-submit", submission)["id"])
+
+
+def causal_model(model, model_path=None, *, revision=None, cache_dir=None, local_files_only=False):
+    """Resolve a local directory or a Hub snapshot without importing repository code."""
+    import re
+
+    if model_path is not None or Path(model).is_dir():
+        folder = Path(model_path or model).expanduser().resolve(strict=True)
+        name = model if model_path is not None else folder.name
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?", name):
+            name = "local-model"
+        files = generic_model_files(folder)
+        content = model_identity(files)
+        cached_revision = folder.name if (folder.parent.name == "snapshots"
+                          and re.fullmatch(r"[a-f0-9]{40}", folder.name)) else None
+        if revision not in (None, content, cached_revision):
+            raise ValueError("Pin a local model by its SHA-256 or an exact cached Hub commit.")
+        return folder, name, revision or cached_revision or content, content
+
+    from huggingface_hub import snapshot_download
+
+    folder = Path(snapshot_download(repo_id=model, revision=revision, cache_dir=cache_dir,
+                                    local_files_only=local_files_only, allow_patterns=GENERIC_MODEL_ASSETS))
+    commit = folder.name
+    if not re.fullmatch(r"[a-f0-9]{40}", commit):
+        raise ValueError("The Hub snapshot did not resolve to an immutable commit.")
+    return folder, model, commit, model_identity(generic_model_files(folder))
+
+
+def encode_causal_row(row, tokenizer, window, *, format, column, prompt_column, response_column):
+    if format == "tokenized":
+        tokens = row.get("input_ids", row.get("tokens"))
+        labels = row.get("labels", tokens)
+        if labels is None or tokens is None:
+            raise ValueError("Tokenized rows need input IDs and labels.")
+        mask = row.get("attention_mask", [1] * len(tokens))
+        tokens, labels, mask = [item.tolist() if hasattr(item, "tolist") else list(item)
+                                for item in (tokens, labels, mask)]
+        if len(tokens) != len(labels) or len(mask) != len(tokens) or any(bit not in (0, 1) for bit in mask):
+            raise ValueError("Input IDs, labels and the binary padding mask must have equal length.")
+        active = [index for index, bit in enumerate(mask) if bit]
+        if active and active[-1] - active[0] + 1 != len(active):
+            raise ValueError("Use attention masks for left or right padding and labels for supervision masks.")
+        pairs = [(tokens[index], labels[index]) for index in active[:window]]
+        tokens, labels = map(list, zip(*pairs)) if pairs else ([], [])
+    elif format == "text":
+        text = row if isinstance(row, str) else row.get(column)
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"Expected nonempty text in {column}.")
+        tokens = tokenizer(text.strip(), truncation=True, max_length=window)["input_ids"]
+        if len(tokens) < 2 and tokenizer.eos_token_id is not None:
+            tokens.append(tokenizer.eos_token_id)
+        labels = list(tokens)
+    else:
+        if format == "conversation":
+            messages = row.get(column)
+            if (not isinstance(messages, list) or len(messages) < 2
+                    or any(not isinstance(message, dict) for message in messages)
+                    or messages[-1].get("role") != "assistant"):
+                raise ValueError("A conversation must end with the assistant response.")
+            prefix = tokenizer.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True)
+            full = tokenizer.apply_chat_template(messages, tokenize=False)
+            add_special_tokens = False
+        else:
+            prompt, answer = row.get(prompt_column), row.get(response_column)
+            if not isinstance(prompt, str) or not prompt.strip() or not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Instruction data needs nonempty prompt and response columns.")
+            prefix = prompt.rstrip() + "\n"
+            full = prefix + answer.lstrip()
+            add_special_tokens = True
+        encoded = tokenizer(full, truncation=True, max_length=window, add_special_tokens=add_special_tokens,
+                            return_offsets_mapping=tokenizer.is_fast)
+        tokens = encoded["input_ids"]
+        if tokenizer.is_fast:
+            labels = [token if end > len(prefix) else -100 for token, (_, end) in zip(tokens, encoded["offset_mapping"])]
+        else:
+            prefix_tokens = tokenizer(prefix, add_special_tokens=add_special_tokens)["input_ids"]
+            matching = next((i for i, (token, expected) in enumerate(zip(tokens, prefix_tokens))
+                             if token != expected), min(len(tokens), len(prefix_tokens)))
+            labels = [-100] * matching + tokens[matching:]
+    if len(tokens) < 2 or not any(label != -100 for label in labels[1:]):
+        raise ValueError("The row has no valid shifted target after masking and truncation.")
+    return dict(tokens=tokens, labels=labels)
+
+
+def fit_causal(source, *, model=MODEL, model_path=None, revision=None, cache_dir=None, local_files_only=False,
+               format="text", column="text", prompt_column="prompt", response_column="response",
+               steps=None, epochs=None, batch=8, sequence_length=128, learning_rate=.0002,
+               validation_rows=0, seed=315, shuffle=False, **options):
+    """Submit an immutable Hugging Face model and a dataset through the installed controller."""
+    import random
+    from safetensors.torch import save
+    from transformers import AutoTokenizer
+
+    fields = {"lora_rank", "lora_alpha", "lora_dropout", "lora_targets", "lora_bias", "lora_modules_to_save", "microbatch",
+              "worker_microbatches", "lr_schedule", "warmup_steps", "evaluation_interval", "checkpoint_interval"}
+    if options.keys() - fields:
+        raise ValueError("Unknown causal recipe options: " + ", ".join(sorted(options.keys() - fields)))
+    if format not in ("text", "instruction", "conversation", "tokenized"):
+        raise ValueError("Choose text, instruction, conversation, or tokenized data.")
+    if type(validation_rows) is not int or not 0 <= validation_rows <= 256:
+        raise ValueError("Choose up to 256 validation rows.")
+    if epochs is not None and (steps is not None or type(epochs) is not int or not 1 <= epochs <= 1024):
+        raise ValueError("Choose either a positive step count or 1 to 1024 epochs.")
+    if type(batch) is not int or not 1 <= batch <= MAX_ROWS:
+        raise ValueError("Choose a positive global batch within the submission bound.")
+    steps = (2 if steps is None else steps) if epochs is None else None
+    if steps is None:
+        maximum = MAX_ROWS // epochs + validation_rows
+        raw = dataset_rows(source, limit=maximum + 1)
+        if len(raw) > maximum:
+            raise ValueError("The requested epochs exceed the submission row limit.")
+        per_epoch = len(raw) - validation_rows
+        if per_epoch < batch or per_epoch % batch:
+            raise ValueError("Choose an epoch batch size that evenly divides the training rows.")
+        steps = per_epoch // batch * epochs
+    else:
+        if type(steps) is not int or not 1 <= steps <= MAX_ROWS // batch:
+            raise ValueError("The requested steps exceed the submission row limit.")
+        per_epoch = steps * batch
+        raw = dataset_rows(source, limit=per_epoch + validation_rows)
+        if len(raw) < per_epoch + validation_rows:
+            raise ValueError("The supplied dataset has fewer rows than the selected recipe requires.")
+
+    recipe = generic_recipe(dict(options, batch=batch, steps=steps, seed=seed, window=sequence_length,
+                                 learning_rate=learning_rate))
+    folder, identity, commit, content = causal_model(model, model_path, revision=revision,
+                                                       cache_dir=cache_dir, local_files_only=local_files_only)
+    tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True, trust_remote_code=False)
+    if format == "conversation" and not tokenizer.chat_template:
+        raise ValueError("The selected tokenizer does not provide a conversation template.")
+    encode = lambda row: encode_causal_row(row, tokenizer, sequence_length, format=format, column=column,
+                                          prompt_column=prompt_column, response_column=response_column)
+    training = [encode(item) for item in raw[:per_epoch]]
+    validation = [encode(item) for item in raw[per_epoch:per_epoch + validation_rows]]
+    randomizer = random.Random(seed)
+    ordered = []
+    for _ in range(epochs or 1):
+        epoch = training[:]
+        if shuffle:
+            randomizer.shuffle(epoch)
+        ordered.extend(epoch)
+    adapter = build_generic_lora(recipe, folder)
+    parameters = {name: value.detach().cpu().contiguous() for name, value in adapter.named_parameters()
+                  if value.requires_grad}
+    if not parameters:
+        raise ValueError("The model and LoRA targets yield no trainable parameters.")
+    payload = dict(recipe, workload_contract=GENERIC_CAUSAL, model=identity, model_path=str(folder),
+                   model_revision=commit, model_content_sha256=content, rows=ordered, validation=validation,
+                   frozen_sha256=frozen_digest(adapter), initial=base64.b64encode(save(parameters)).decode())
+    return Job(request("project-submit", payload, timeout=180)["id"])
 
 
 def fit(trainer):

@@ -205,9 +205,11 @@ class AdaptiveAuthority(session.Authority):
             'gradient_bytes':sum(len(e[1]) for e in entries),'adapter_bytes_per_worker':len(self.profile.encode(state['adapter'])),
             'coordinator_step_seconds':time.perf_counter()-self.step_started,'recovered_step':self.recovered,
             'commit_recorded_unix':time.time()}
-        old_state=self.state
+        details.update(self.interval_evaluation(state))
         with self.db:
-            self.db.execute('UPDATE state SET blob=? WHERE id=1',(session.serialize(state),))
+            blob = session.serialize(state)
+            self.db.execute('UPDATE state SET blob=? WHERE id=1',(blob,))
+            self.keep_checkpoint(state['step'], blob)
             self.db.execute('INSERT INTO commits VALUES(?,?)',(step,session.canonical(details)))
             self.state=state
             if not self.config.get('elastic'):

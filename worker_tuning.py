@@ -23,7 +23,11 @@ class Tuning:
         self.model = model
         self.workload = train.workload_profile(settings)
         self.cuda = train.torch.cuda
-        self.batch = 1
+        generic = settings.get("workload_contract") == "causal-lora-v2"
+        configured = settings.get("active_microbatch", 1)
+        if generic:
+            self.candidates = (1,) if settings.get("lora_dropout") else tuple(sorted({1, configured}))
+        self.batch = configured if generic and not settings.get("lora_dropout") else 1
         self.seconds = 0
         self.reused = False
         self.device = next(model.parameters()).device
@@ -59,6 +63,9 @@ class Tuning:
             self.workload.calibration_key(model), settings.get("lora_rank"), settings.get("lora_alpha"), width, settings.get("global_batch"),
             requested, self.precision,
         ]
+        if generic:
+            identity.extend((self.candidates, settings["model_content_sha256"], settings["lora_targets"],
+                             settings["lora_dropout"], settings["lora_bias"], settings.get("lora_modules_to_save")))
         digest = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         self.profile = Path(cache) / f"se315-tuning-{digest}.json"
         free, total = self.cuda.mem_get_info(self.device)

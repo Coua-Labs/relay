@@ -58,6 +58,7 @@ class Authority:
         self.state = deserialize(blob)
         self.p = {k: torch.nn.Parameter(v.clone()) for k, v in self.state['adapter'].items()}
         self.restore_optimizer()
+        self.evaluation_replica = None
         self.clients_live = {}  # Heartbeats are observability, not optimizer state.
 
     def restore_optimizer(self):
@@ -84,6 +85,22 @@ class Authority:
             result.update(work_units=sum(json.loads(entry[3])['_work_units'] for entry in entries),
                           work_unit=self.profile.work_unit)
         return result
+
+    def interval_evaluation(self, state):
+        interval = self.config.get('evaluation_interval', 0)
+        if not interval or state['step'] % interval:
+            return {}
+        if self.evaluation_replica is None:
+            self.evaluation_replica = self.profile.build(self.config, self.artifacts / 'model')
+        self.profile.restore(self.evaluation_replica, state['adapter'])
+        metrics = self.profile.evaluate(self.evaluation_replica, self.artifacts)
+        return {'evaluation': {name: value for name, value in metrics.items()
+                               if name not in ('example', 'examples')}}
+
+    def keep_checkpoint(self, step, blob):
+        interval = self.config.get('checkpoint_interval', 0)
+        if interval and step % interval == 0:
+            self.db.execute('INSERT INTO checkpoint_history VALUES(?,?)', (step, blob))
 
     def assignment(self, role):
         n = self.config['global_batch'] // 2
@@ -218,8 +235,9 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
     if options:
         config.update(options)
         active = config.get('workers', ['host', 'guest'])
-        if config['global_batch']%2 or config['global_batch']<len(active):
-            raise ValueError('global batch must be even and at least the worker count')
+        batch = config['global_batch']
+        if batch < len(active) or (config.get('workload_contract') != 'causal-lora-v2' and batch % 2):
+            raise ValueError('global batch must accommodate all active workers and be even for legacy jobs')
         if not active or len(set(active))!=len(active):
             raise ValueError('active workers must be nonempty and distinct')
         if not all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}',w) for w in active):
@@ -256,6 +274,10 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
     write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*config.get('workers',['host','guest'])])})
     model = profile.build(config, str(artifacts / 'model'))
     adapter = profile.snapshot(model)
+    if config.get('workload_contract') == 'causal-lora-v2':
+        config['trainable_parameters'] = sum(value.numel() for value in adapter.values())
+        config['parameter_bytes'] = sum(value.numel() * value.element_size() for value in model.parameters())
+        config['tuning_window'] = max(profile.input_size(row) for pool in pools.values() for row in pool)
     if submitted:
         adapter, initial = profile.submitted_initial(model, artifacts, submitted)
         manifest['submission'] = dict(submitted, initial_adapter_sha256=sha(initial))
@@ -272,6 +294,8 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         db.execute('CREATE TABLE receipts(key TEXT PRIMARY KEY,digest TEXT,step INTEGER,worker TEXT,blob BLOB,count INTEGER,metadata BLOB,UNIQUE(step,worker))')
         db.execute('CREATE TABLE commits(step INTEGER PRIMARY KEY, metadata BLOB)')
         db.execute('INSERT INTO state VALUES(1,?)', (serialize(state),))
+        if config.get('checkpoint_interval'):
+            db.execute('CREATE TABLE checkpoint_history(step INTEGER PRIMARY KEY,blob BLOB NOT NULL)')
     db.close()
     print(json.dumps({'created': manifest['job'], 'trainable_parameters': sum(v.numel() for v in adapter.values()),
                       'adapter_bytes': len(profile.encode(adapter))}))
@@ -703,6 +727,16 @@ if __name__ == '__main__':
                 options.update(worker_optimization=a.worker_optimization, model_revision=submitted["model_revision"])
         if a.workload_contract:
             options = dict(options or {}, workload_contract=a.workload_contract)
+        if a.workload_contract == 'causal-lora-v2':
+            if not submitted or not a.policy:
+                raise ValueError('A staged generic Hugging Face project and execution policy are required.')
+            keys = ('window', 'lora_rank', 'lora_alpha', 'lora_dropout', 'lora_bias', 'lora_targets',
+                    'microbatch', 'worker_microbatches', 'lora_modules_to_save', 'lr_schedule', 'warmup_steps', 'evaluation_interval',
+                    'checkpoint_interval', 'model_revision', 'model_content_sha256')
+            options.update((key, submitted[key]) for key in keys)
+            if a.steps != submitted['steps'] or a.global_batch != submitted['batch']:
+                raise ValueError('Launcher update count or batch size differs from the staged recipe.')
+            options.update(workload='causal-lm', stochastic_operations=bool(submitted['lora_dropout']))
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
             if a.elastic:

@@ -15,10 +15,10 @@ import urllib.request
 from uuid import uuid4
 import zipfile
 
-from model_profiles import MODELS, QWEN
+from model_profiles import GENERIC_CAUSAL, MODELS, QWEN, model_identity
 
 ROOT = Path(__file__).resolve().parent
-TUNING_FILES = ("worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py")
+TUNING_FILES = ("worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "model_profiles.py")
 
 
 def worker_program():
@@ -107,12 +107,25 @@ def invites(name, endpoint, local=False):
 
 
 def model_root(project):
-    model = json.loads((project / "source.json").read_bytes())["model"] if project else QWEN
-    return ARTIFACTS / MODELS[model]["folder"]
+    if not project:
+        return ARTIFACTS / MODELS[QWEN]["folder"]
+    source = json.loads((project / "source.json").read_bytes())
+    if "model_content_sha256" in source:
+        return project
+    return ARTIFACTS / MODELS[source["model"]]["folder"]
 
 
 def model_files(project):
     root = model_root(project) / "model"
+    if project and root.parent == project:
+        source = json.loads((project / "source.json").read_bytes())
+        files = json.loads((project / "model-files.json").read_bytes())
+        if model_identity(files) != source["model_content_sha256"]:
+            raise ValueError("The staged model file manifest differs from its content identity.")
+        present = {item.name for item in root.iterdir() if item.is_file()}
+        if present != files.keys():
+            raise ValueError("The staged model contains unexpected or missing files.")
+        return {f"model/{name}": tuple(values) for name, values in files.items()}
     if root.parent.name == MODELS[QWEN]["folder"]:
         return {item["path"]: (item["bytes"], item["sha256"]) for item in BASELINE["files"]
                 if item["path"].startswith("model/")}
@@ -127,8 +140,11 @@ def model_files(project):
 
 
 def project_mounts(project):
-    return ['--mount', f'type=bind,source={project},target=/submitted,readonly',
-            '--mount', f'type=bind,source={model_root(project) / "model"},target=/submitted/model,readonly']
+    mounts = ['--mount', f'type=bind,source={project},target=/submitted,readonly']
+    root = model_root(project)
+    if root != project:
+        mounts.extend(['--mount', f'type=bind,source={root / "model"},target=/submitted/model,readonly'])
+    return mounts
 
 
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
@@ -156,7 +172,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     relative = '/large/jobs/'+staged.name
     extras = project_mounts(project) if project else []
     if project or execution:
-        for module in ('session.py', 'train.py'):
+        for module in ('session.py', 'train.py', 'model_profiles.py'):
             extras.extend(['--mount', f'type=bind,source={ROOT / module},target=/app/{module},readonly'])
     offline = ['--network', 'none'] if project else []
     command = ['run', '--rm', *offline, *container_owner(), *job_mounts(), *extras, image_id,
@@ -168,8 +184,12 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         if policy == 'adaptive':
             command.append('--robust-scheduler')
     if project:
+        recipe = json.loads((project / 'recipe.json').read_bytes())
+        contract = recipe.get('workload_contract', 'causal-lora-v1')
+        if contract == GENERIC_CAUSAL and recipe['batch'] < len(workers.split(',')):
+            raise ValueError('Use a batch at least as large as the enrolled worker count, or choose solo mode.')
         command.extend(['--submitted', '/submitted/recipe.json', '--worker-program', worker_program(),
-                        '--workload-contract', 'causal-lora-v1'])
+                        '--workload-contract', contract])
         if worker_optimization:
             command.extend(['--worker-optimization', worker_optimization])
     if loaded_archive:
@@ -213,6 +233,8 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             modules = ('adaptive.py', 'scheduling.py')
             if execution:
                 modules += ('execution.py', 'elastic.py')
+            if new['training'].get('workload_contract') == GENERIC_CAUSAL:
+                modules += ('model_profiles.py',)
             for module in modules:
                 shutil.copyfile(ROOT / module, staged / module)
                 new['execution_modules'][module] = sha(staged / module)
@@ -290,6 +312,8 @@ def start(name):
                 expected.add('execution.py')
             if manifest['training'].get('elastic'):
                 expected.add('elastic.py')
+            if manifest['training'].get('workload_contract') == GENERIC_CAUSAL:
+                expected.add('model_profiles.py')
             if set(modules) != expected:
                 raise ValueError('Unexpected execution coordinator modules.')
             for module, digest in modules.items():

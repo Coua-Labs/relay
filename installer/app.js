@@ -482,9 +482,16 @@ function renderMetrics() {
     ? Object.values(state.clients || {}).filter(client => ["running", "training"].includes(client.phase)).length : null);
   text("metrics-run", state.run_id);
   const fields = {
-    Model: active?.model || "Qwen/Qwen2.5-0.5B",
+    Model: active?.model || state.model || "Qwen/Qwen2.5-0.5B",
     Dataset: active?.dataset || (state.project_id ? "Notebook submission" : "Built-in Qwen reference dataset"),
     "Global batch": state.batch,
+    ...(state.trainable_parameters == null ? {} : {
+      "Trainable parameters": state.trainable_parameters.toLocaleString(),
+      "Model parameter memory": (state.parameter_bytes / 2 ** 20).toFixed(1) + " MiB"
+    }),
+    ...(state.required_vram_bytes == null ? {} : {
+      "GPU preflight peak": (state.required_vram_bytes / 2 ** 20).toFixed(1) + " MiB"
+    }),
     "Completed updates": state.step || 0,
     "Remaining updates": remaining,
     Elapsed: active?.started_at ? formatDuration((active.finished_at || Date.now() / 1000) - active.started_at) : null,

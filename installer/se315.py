@@ -161,10 +161,14 @@ def job_update(status, maximum):
 
 
 def training_settings(training, release):
-    return {"batch": training["global_batch"], "prefetch": training.get("prefetch", False),
-            "policy": training.get("policy", "fixed"),
-            "delivery": ("bundle" if training.get("input_bundle") else "individual") if release else "legacy",
-            "workload": training.get("workload", "qwen")}
+    fields = {"batch": training["global_batch"], "prefetch": training.get("prefetch", False),
+              "policy": training.get("policy", "fixed"),
+              "delivery": ("bundle" if training.get("input_bundle") else "individual") if release else "legacy",
+              "workload": training.get("workload", "qwen")}
+    if training.get("workload_contract") == "causal-lora-v2":
+        fields.update(trainable_parameters=training["trainable_parameters"],
+                      parameter_bytes=training["parameter_bytes"])
+    return fields
 
 
 class GpuContention(Exception):
@@ -471,7 +475,8 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             device = dict(runtime.gpu, ready=True, missing=0,
                           startup=record["smoke_seconds"])
             authority.json("/execution/device", device)
-        emit("GPU ready. CUDA smoke passed.", stage="gpu_ready", cuda=True)
+        emit("GPU ready. CUDA smoke passed.", stage="gpu_ready", cuda=True,
+             **({"required_vram_bytes": result["required_vram_bytes"]} if "required_vram_bytes" in result else {}))
         announce("Ready")
         if prepare_only:
             return
@@ -1022,8 +1027,9 @@ def host_setup(runtime, args, state, save, state_dir):
             emit("Preparing the bounded job from the verified host assets.", stage="starting")
             if use_shared:
                 ensure_worker(runtime, SHARED_IMAGE, archive)
-                host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
-                            workers=",".join(execution.ROLES) if endpoint and mode else "host,guest" if endpoint else "host",
+                batch = getattr(args, "batch", 8)
+                roles = execution.ROLES[:batch] if endpoint and mode else ("host", "guest") if endpoint else ("host",)
+                host.create(name, args.port, args.steps, False, batch=batch, workers=",".join(roles),
                             policy=("adaptive" if mode == "auto" else getattr(args, "policy", "adaptive")) if endpoint else "equal",
                             prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
                             pairing_host=socket.gethostname()[:80] if endpoint and getattr(args, "shared", False) else None,
@@ -1120,10 +1126,16 @@ def host_setup(runtime, args, state, save, state_dir):
             emit("Exporting the PEFT adapter and recording its evaluation.", stage="exporting")
             runner = Path(project_job.__file__).resolve()
             workload = host.workload_module(name, manifest)
+            extra = []
+            if "model_profiles.py" in manifest.get("execution_modules", {}):
+                model_module = host.job(name) / "model_profiles.py"
+                if host.sha(model_module) != manifest["execution_modules"]["model_profiles.py"]:
+                    raise SetupError("The generic model loader differs from this job's pinned implementation.")
+                extra = ["--mount", f"type=bind,source={model_module},target=/app/model_profiles.py,readonly"]
             host.docker("run", "--rm", "--network", "none", *host.container_owner(), *host.job_mounts(),
                         *host.project_mounts(project), "--mount", f"type=bind,source={runner},target=/app/project_job.py,readonly",
                         "--mount", f"type=bind,source={workload},target=/app/train.py,readonly",
-                        config["image_id"], "python", "/app/project_job.py", "/large/jobs/" + host.job(name).name,
+                        *extra, config["image_id"], "python", "/app/project_job.py", "/large/jobs/" + host.job(name).name,
                         "/submitted")
             export_seconds = time.monotonic() - export_started
             emit("Training and adapter export complete.", stage="complete", adapter_path=str(host.job(name) / "adapter"))

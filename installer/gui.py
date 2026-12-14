@@ -307,6 +307,8 @@ class Controller:
         return {**timing, "id": name, "job_id": current.get("coordinator_job"), "stage": stage, "status": status,
                 "message": current.get("message"), "checkpoint": str(checkpoint),
                 "completed_updates": current.get("step", 0), "dataset_fingerprint": registered["dataset_fingerprint"],
+                **{key: current[key] for key in ("trainable_parameters", "parameter_bytes", "required_vram_bytes")
+                   if key in current},
                 "execution_plan": current.get("execution", {}).get("plan"),
                 "participation": {key: current.get("execution", {}).get(key) for key in
                                   ("active", "standby", "allocation", "events", "generation", "contributions", "recovering",

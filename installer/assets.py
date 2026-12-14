@@ -115,11 +115,23 @@ class Authority:
 def manifest_files(manifest, invite):
     image = manifest["image"]
     training = manifest["training"]
+    generic = training.get("workload_contract") == "causal-lora-v2"
     if (manifest["job"] != invite["job"] or image["id"] != invite["image_id"]
             or image["platform"] != "linux/amd64" or manifest["schema"] < 2
-            or training["precision"] != "fp32" or training["microbatch"] != 1
-            or training["global_batch"] not in SUPPORTED_BATCHES):
+            or training["precision"] != "fp32"
+            or (not generic and (training["microbatch"] != 1
+                                 or training["global_batch"] not in SUPPORTED_BATCHES))):
         raise SetupError("The host returned a different job, image, or training preset. Ask for a current invite.")
+    if generic:
+        from model_profiles import generic_recipe, model_identity
+
+        try:
+            generic_recipe(dict(training, batch=training["global_batch"], steps=training["max_steps"],
+                                learning_rate=training["lr"]))
+        except (ValueError, TypeError, KeyError) as error:
+            raise SetupError("The host returned an invalid generic causal recipe.") from error
+        if not re.fullmatch(r"[a-f0-9]{64}", training.get("worker_program", "")):
+            raise SetupError("The host did not pin the generic worker program.")
     archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])
     files = manifest["files"]
     seen = set()
@@ -131,6 +143,11 @@ def manifest_files(manifest, invite):
                 or not isinstance(item["bytes"], int) or item["bytes"] <= 0):
             raise SetupError("The host returned an invalid asset list. Ask the host to verify the release.")
         seen.add(path.lower())
+    if generic:
+        identity = model_identity({item["path"].removeprefix("model/"): (item["bytes"], item["sha256"])
+                                   for item in files if item["path"].startswith("model/")})
+        if identity != training.get("model_content_sha256"):
+            raise SetupError("The host model file list differs from its pinned content identity.")
     return archive, files
 
 

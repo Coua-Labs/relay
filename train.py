@@ -207,8 +207,13 @@ class Workload:
                 for name, value in self.parameters(model).items()}
 
     def restore(self, model, tensors):
+        parameters = self.parameters(model)
+        if parameters.keys() != tensors.keys() or any(
+                value.shape != tensors[name].shape or value.dtype != tensors[name].dtype
+                for name, value in parameters.items()):
+            raise ValueError("Assigned tensors differ from the local model parameter schema.")
         with torch.no_grad():
-            for name, parameter in self.parameters(model).items():
+            for name, parameter in parameters.items():
                 parameter.copy_(tensors[name])
 
     def gradients(self, model, rows, microbatch, **options):
@@ -280,7 +285,7 @@ class CausalV1(Workload):
         return evaluation
 
     @staticmethod
-    def export_artifact(target, source, tensors):
+    def export_artifact(target, source, tensors, model=None):
         from safetensors.torch import save_file
 
         config = dict(base_model_name_or_path=source["model"], revision=source["model_revision"],
@@ -294,8 +299,87 @@ class CausalV1(Workload):
                   metadata={"format": "pt"})
 
 
+def hf_lora(config, model_path, device="cpu"):
+    from model_profiles import build_generic_lora
+
+    deterministic(config["seed"])
+    return build_generic_lora(config, model_path, device)
+
+
+class GenericCausal(CausalV1):
+    build = staticmethod(hf_lora)
+
+    @staticmethod
+    def prepare_pools(artifacts):
+        rows = json.loads((artifacts / "data/host.json").read_bytes())
+        validation = json.loads((artifacts / "data/validation.json").read_bytes())
+        train_ids = {row["id"] for row in rows}
+        if not rows or len(train_ids) != len(rows) or train_ids & {row["id"] for row in validation}:
+            raise ValueError("Generic training rows must be unique and disjoint from validation rows.")
+        return {"host": rows}
+
+    @staticmethod
+    def global_batch(pools, step, size):
+        rows = pools["host"]
+        offset = (step * size) % len(rows)
+        return rows[offset:offset + size]
+
+    def gradients(self, model, rows, microbatch, **options):
+        if model.se315_lora_dropout:
+            # Per-example RNG keeps a retry and a repartition on the same device mathematically equivalent.
+            microbatch = 1
+        return super().gradients(model, rows, microbatch, **options)
+
+    @staticmethod
+    def batch(rows, device):
+        return causal_batch(rows, device), rows[0].get("id", "calibration")
+
+    def loss(self, model, batch):
+        inputs, row_identity = batch
+        if not model.se315_lora_dropout:
+            return causal_loss(model, inputs)
+        ids, _, _ = inputs
+        cuda_devices = [ids.device.index] if ids.is_cuda else []
+        row_seed = int.from_bytes(hashlib.sha256(row_identity.encode()).digest()[:4], "big")
+        with torch.random.fork_rng(devices=cuda_devices):
+            torch.random.default_generator.manual_seed(model.se315_seed + row_seed)
+            if ids.is_cuda:
+                torch.cuda.manual_seed(model.se315_seed + row_seed)
+            return causal_loss(model, inputs)
+
+    @staticmethod
+    def scheduler(optimizer, config):
+        if config["lr_schedule"] == "constant" and not config["warmup_steps"]:
+            return None
+        from transformers import get_scheduler
+        schedule = "constant_with_warmup" if config["lr_schedule"] == "constant" else config["lr_schedule"]
+        return get_scheduler(schedule, optimizer=optimizer, num_warmup_steps=config["warmup_steps"],
+                             num_training_steps=config["max_steps"])
+
+    def evaluate(self, model, project):
+        model.eval()
+        return super().evaluate(model, project)
+
+    def export_artifact(self, target, source, tensors, model=None):
+        from safetensors.torch import save_file
+
+        model.save_pretrained(target, safe_serialization=True, save_embedding_layers=False)
+        path = target / "adapter_config.json"
+        config = json.loads(path.read_bytes())
+        config.update(base_model_name_or_path=source["model"], revision=source["model_revision"])
+        path.write_text(json.dumps(config, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        if config["bias"] == "lora_only":
+            # Some PEFT versions omit the base-layer biases from this export mode.
+            weights = target / "adapter_model.safetensors"
+            exported = self.decode(weights.read_bytes())
+            missing = {key: value for key, value in tensors.items()
+                       if key.endswith(".base_layer.bias") and key not in exported}
+            if missing:
+                save_file(dict(exported, **missing), str(weights), metadata={"format": "pt"})
+
+
 CAUSAL_V1 = CausalV1()
-WORKLOADS = {"causal-lora-v1": CAUSAL_V1}
+WORKLOADS = {"causal-lora-v1": CAUSAL_V1, "causal-lora-v2": GenericCausal()}
 
 
 def workload_profile(config):

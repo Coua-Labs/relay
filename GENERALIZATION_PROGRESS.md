@@ -69,3 +69,15 @@ The [matched CUDA comparison](verification/workload-contract-v1.json) reproduced
 The final checkout also passed a repeat SmolLM2 launcher smoke and independent adapter reload after moving submitted weight validation into the workload and verifying the export module pin.
 
 Phase 2 is recorded in the commit titled `Extract the versioned workload execution contract`.
+
+## Phase 3 — Generic Hugging Face and LoRA
+
+The notebook client exposes [generic causal training](GENERIC_CAUSAL.md) with an immutable Hub revision or local safetensors manifest. Model loading uses the installed Transformers and PEFT implementations. The next-token loss still assigns weight only to valid shifted labels. The controller and workers verify their pinned model files, program and tensor schema. The app exposes trainable parameters, parameter memory and the measured CUDA preflight peak. Optional numbered snapshots and evaluation records commit with the corresponding optimizer and scheduler update.
+
+The CPU protocol suite, installer checks and notebook wheel content passed. Dataset checks exercised TXT, CSV, JSON and JSONL previews, tensor-valued tokenized examples, padding removal and a Qwen conversation mask. The initial GPT-2 CUDA run found that the pinned PEFT exporter omitted trained base-layer biases in the `lora_only` mode. The export now includes those biases in the standard PEFT safetensors file. Loading the corrected artifact against the unchanged base reproduced the stored evaluation at 6.8898763657. An independent CPU comparison of batch 3 against partitions 1 and 2 with row-seeded dropout had a maximum reduced-gradient difference of 7.45e-9.
+
+The [three-architecture CUDA matrix](verification/generic-causal-v2.json) completed through the development Windows launcher using the pinned Linux worker. The GPT-2 Hub snapshot ran four updates through a coordinator and launcher restart, trained on masked CSV instructions with rows up to 251 tokens, and retained numbered checkpoint and evaluation snapshots at updates 2 and 4. Qwen2 and the Llama-based SmolLM2 ran as local safetensors directories with JSONL text. The matrix used batches 3 and 5 and LoRA ranks 1, 2 and 3. SmolLM2 also trained the requested layer normalization modules and all supported biases. All three exported adapters independently reloaded within the evaluation tolerance. These runs used a single physical GPU. The dataset implementation currently uses full updates for causal epochs.
+
+Run `verify_generic_causal.py` against a development launcher payload built from the checkout and the pinned runtime. It accepts the reference Qwen and SmolLM2 asset roots, the GPT-2 Hub cache containing the exact documented revision, a sample JSONL file and a fresh output directory. It stops and restarts only its own GPT-2 controller and authority at the first committed update.
+
+Phase 3 is recorded in the commit titled `Generalize Hugging Face causal LoRA submissions`.
