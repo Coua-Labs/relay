@@ -202,6 +202,10 @@ class Workload:
     def scheduler(optimizer, config):
         return None
 
+    @staticmethod
+    def before_optimizer(parameters):
+        return None
+
     def snapshot(self, model):
         return {name: value.detach().cpu().contiguous().clone()
                 for name, value in self.parameters(model).items()}
@@ -380,10 +384,15 @@ class GenericCausal(CausalV1):
 
 CAUSAL_V1 = CausalV1()
 WORKLOADS = {"causal-lora-v1": CAUSAL_V1, "causal-lora-v2": GenericCausal()}
+WORKLOAD_CONTRACTS = (*WORKLOADS, "torch-supervised-v1")
 
 
 def workload_profile(config):
     identifier = config.get("workload_contract", "causal-lora-v1")
+    if identifier == "torch-supervised-v1":
+        from pytorch_workload import Supervised
+
+        return Supervised(config)
     try:
         return WORKLOADS[identifier]
     except KeyError:

@@ -500,7 +500,9 @@ function renderMetrics() {
     "Latest commit": state.step || null,
     "Training loss": fmt(last?.training_loss, 4),
     ...(active?.held_out_loss == null ? {} : {"Held-out loss": fmt(active.held_out_loss, 4)}),
-    "Targets per second": fmt(last?.targets_per_second),
+    ...(last?.work_unit && last.valid_targets == null
+      ? {"Work per second": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
+      : {"Targets per second": fmt(last?.targets_per_second)}),
   };
   byId("metrics-summary").replaceChildren(...Object.entries(fields).map(([name, value]) => {
     const item = document.createElement("div");
@@ -512,7 +514,9 @@ function renderMetrics() {
   visible("metrics-charts", Boolean(last));
   if (!last) return;
   chart("loss-chart", {Loss: points.map(point => point.training_loss)});
-  chart("throughput-chart", {Targets: points.map(point => point.targets_per_second)});
+  const work = last.work_unit && last.valid_targets == null;
+  chart("throughput-chart", work ? {[last.work_unit]: points.map(point => point.work_units_per_second)}
+                                  : {Targets: points.map(point => point.targets_per_second)});
   const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
   const roles = [...new Set(points.flatMap(point => Object.keys(point.workers)))].sort();
   const series = field => Object.fromEntries(roles.map(role =>

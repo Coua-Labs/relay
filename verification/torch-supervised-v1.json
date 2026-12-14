@@ -1,0 +1,74 @@
+{
+  "contract": "torch-supervised-v1",
+  "cpu_reference": {
+    "scope": "two logical workers through SQLite against a single PyTorch full-batch reference",
+    "cases": [
+      "weighted cross-entropy with SGD and ignored labels",
+      "weighted MSE with Adam",
+      "weighted BCE sum with AdamW"
+    ],
+    "batches": [
+      3,
+      3,
+      1
+    ],
+    "clip_norm": 0.7,
+    "frozen_batchnorm_statistics": true,
+    "reopened_after_each_commit": true,
+    "rtol": 0.0001,
+    "atol": 1e-06
+  },
+  "gpu": {
+    "scope": "Windows development launcher with the pinned Linux worker on one RTX 5060 Ti",
+    "cases": [
+      {
+        "workload": "trusted",
+        "model_state_reloaded": true,
+        "evaluation": 0.7166641354560852,
+        "updates": [
+          3,
+          3,
+          1
+        ],
+        "gradient_weights": [
+          3,
+          2,
+          1
+        ],
+        "effective_precisions": [
+          "bf16",
+          "bf16",
+          "bf16"
+        ],
+        "custom_approval": null
+      },
+      {
+        "workload": "custom",
+        "model_state_reloaded": true,
+        "evaluation": 3.646657705307007,
+        "updates": [
+          3,
+          3,
+          1
+        ],
+        "gradient_weights": [
+          3,
+          3,
+          1
+        ],
+        "effective_precisions": [
+          "bf16",
+          "bf16",
+          "bf16"
+        ],
+        "custom_approval": "e36a092bddda2f193c5a0bf7f304a79ed672cdd522d00fff43cf30c0fa8f79f8"
+      }
+    ]
+  },
+  "custom_approval": {
+    "missing_approval_rejected": true,
+    "tampered_source_rejected": true,
+    "approved_source_executed": true,
+    "bound_to_runtime_image": true
+  }
+}

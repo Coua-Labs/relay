@@ -165,7 +165,7 @@ def training_settings(training, release):
               "policy": training.get("policy", "fixed"),
               "delivery": ("bundle" if training.get("input_bundle") else "individual") if release else "legacy",
               "workload": training.get("workload", "qwen")}
-    if training.get("workload_contract") == "causal-lora-v2":
+    if training.get("workload_contract") in ("causal-lora-v2", "torch-supervised-v1"):
         fields.update(trainable_parameters=training["trainable_parameters"],
                       parameter_bytes=training["parameter_bytes"])
     return fields
@@ -334,6 +334,10 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     flags = [*runtime.gpu_args, "--env", "CUDA_VISIBLE_DEVICES=" + (runtime.gpu["uuid"] if lending else "0"),
              "--env", "SE315_DEVICE=" + (runtime.gpu["uuid"] if lending else ""), "--log-driver", "none",
              "--mount", f"type=bind,source={cache},target=/cache", "--shm-size", "1g"]
+    try:
+        flags.extend(host.project_security(training or {}, image))
+    except ValueError as error:
+        raise SetupError(str(error)) from error
     program = (training or {}).get("worker_program")
     if program:
         if program != host.worker_program():
@@ -1126,12 +1130,15 @@ def host_setup(runtime, args, state, save, state_dir):
             emit("Exporting the PEFT adapter and recording its evaluation.", stage="exporting")
             runner = Path(project_job.__file__).resolve()
             workload = host.workload_module(name, manifest)
-            extra = []
-            if "model_profiles.py" in manifest.get("execution_modules", {}):
-                model_module = host.job(name) / "model_profiles.py"
-                if host.sha(model_module) != manifest["execution_modules"]["model_profiles.py"]:
-                    raise SetupError("The generic model loader differs from this job's pinned implementation.")
-                extra = ["--mount", f"type=bind,source={model_module},target=/app/model_profiles.py,readonly"]
+            extra = host.project_security(manifest["training"], config["image_id"])
+            for module in ("model_profiles.py", "pytorch_workload.py", "torch_recipe.py"):
+                pin = manifest.get("execution_modules", {}).get(module)
+                if not pin:
+                    continue
+                model_module = host.job(name) / module
+                if host.sha(model_module) != pin:
+                    raise SetupError("The workload loader differs from this job's pinned implementation.")
+                extra += ["--mount", f"type=bind,source={model_module},target=/app/{module},readonly"]
             host.docker("run", "--rm", "--network", "none", *host.container_owner(), *host.job_mounts(),
                         *host.project_mounts(project), "--mount", f"type=bind,source={runner},target=/app/project_job.py,readonly",
                         "--mount", f"type=bind,source={workload},target=/app/train.py,readonly",

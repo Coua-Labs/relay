@@ -26,7 +26,7 @@ FILES = {
                                      "project_job.py", "project_scan.py", "reporting.py", "storage_info.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
                                      "execution.py", "elastic.py", "scheduling.py", "model_profiles.py", "evidence/manifest.json",
-                                     "worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py",
+                                     "worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "pytorch_workload.py", "torch_recipe.py",
                                      "evidence/adaptive/image.json", "evidence/adaptive/batch2048/training-manifest.json")},
 }
 
@@ -36,6 +36,8 @@ def build_client(folder):
     output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
     files = {
         "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
+        "pytorch_client.py": (ROOT / "pytorch_client.py").read_bytes(),
+        "torch_recipe.py": (ROOT / "torch_recipe.py").read_bytes(),
         "model_profiles.py": (ROOT / "model_profiles.py").read_bytes(),
         info + "/METADATA": f"Metadata-Version: 2.1\nName: gpu-pool\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",

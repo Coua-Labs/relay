@@ -81,3 +81,13 @@ The [three-architecture CUDA matrix](verification/generic-causal-v2.json) comple
 Run `verify_generic_causal.py` against a development launcher payload built from the checkout and the pinned runtime. It accepts the reference Qwen and SmolLM2 asset roots, the GPT-2 Hub cache containing the exact documented revision, a sample JSONL file and a fresh output directory. It stops and restarts only its own GPT-2 controller and authority at the first committed update.
 
 Phase 3 is recorded in the commit titled `Generalize Hugging Face causal LoRA submissions`.
+
+## Phase 4 — General-purpose PyTorch execution
+
+The [PyTorch API](PYTORCH_WORKLOAD.md) accepts trusted layer descriptions or supported torch modules, and supervised tensor and map-style datasets. It supports full trainable tensor snapshots, weighted mean and sum losses, global clipping, optimizer and scheduler state, complete epochs with partial updates, and safetensors model export. A custom project uses the same distributed protocol and requires each participating device owner to approve the reviewed source hash and exact worker image. Model source is validated before import. Documentation records the supported frozen BatchNorm and dropout semantics and the restrictions on mutable state and execution.
+
+The [supervised verification](verification/torch-supervised-v1.json) checked three CPU cases against independent PyTorch loops. Cross-entropy/SGD, MSE/Adam and BCE-with-logits/AdamW covered weights, ignored labels, unequal 2/1 worker allocations and final 1-example updates, frozen BatchNorm statistics, clipping and reopen after every commit. They matched the reference parameters and the reloaded state within 1e-6 absolute and 1e-4 relative tolerance. The pinned Linux worker also passed the 11 elasticity, 12 adaptive and three crash cases, scheduler selection, FP64 parity and worker polling.
+
+The Windows development launcher completed a trusted classifier and a separately approved custom regressor with batches 3, 3 and 1 on one RTX 5060 Ti. Both selected BF16 and reloaded their full safetensors state independently. The classifier's held-out reproduction yielded 0.7166641355 and the custom regressor's yielded 3.6466577053. Refusing approval and attempting to load tampered source both stopped before code execution in the dedicated approval drill. The approved CUDA case used the pinned Docker image with the documented capability and filesystem settings. Independent guest-owner approval and transport remain part of the later physical matrix.
+
+Phase 4 is recorded in the commit titled `Add supervised PyTorch workloads and approved factories`.

@@ -94,21 +94,23 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
     profile=train.workload_profile(c)
     model=profile.build(c,str(cache/'model'),device)
     microbatch = c.get('worker_microbatches', {}).get(role, c['microbatch'])
-    if c.get('lora_dropout'):
+    supervised = c.get('workload_contract') == 'torch-supervised-v1'
+    if c.get('lora_dropout') or supervised and profile.randomized:
         microbatch = 1
     if smoke_only and c.get('release_smoke'):
         # CUDA readiness neither spends a job assignment nor primes its measured input cache.
         rows = [profile.smoke_row()]
-        if c.get('workload_contract') == 'causal-lora-v2':
+        measured = c.get('workload_contract') == 'causal-lora-v2' or supervised
+        if measured:
             if device == 'cuda':
                 train.torch.cuda.reset_peak_memory_stats()
-            rows = [profile.calibration_row(c['tuning_window'])] * microbatch
+            rows = [profile.calibration_row(c.get('tuning_window', 0))] * microbatch
         gradients,count,_,_=profile.gradients(model,rows,microbatch)
         if count != profile.gradient_weight(rows) or count <= 0 or not all(train.torch.isfinite(value).all() for value in gradients.values()):
             raise ValueError('nonfinite CUDA smoke gradient')
         ready = {'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,
                  profile.weight_metric:count,'data_transfer_bytes':0,'input_requests':0}
-        if c.get('workload_contract') == 'causal-lora-v2' and device == 'cuda':
+        if measured and device == 'cuda':
             ready['required_vram_bytes'] = train.torch.cuda.max_memory_reserved()
         return ready
     inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False),subset=c.get('bundle_subset',False))
@@ -205,7 +207,7 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                         raise ValueError("calibration adapter digest does not match the committed plan")
                     profile.restore(model, profile.decode(initial))
                     settings = dict(c, active_microbatch=microbatch)
-                    tuning = Tuning(model, rows, settings, cache)
+                    tuning = Tuning(model, rows, settings, cache, workload=profile)
                 payload = result(model, rows, a, microbatch, tuning=tuning, profile=profile)
                 delay=float(os.environ.get('PILOT_DELAY_PER_TARGET','0'))*payload['count']
                 # Explicit injected service slowdown, not a measurement of a second GPU.

@@ -19,11 +19,12 @@ def gradient_error(reference, candidate):
 class Tuning:
     candidates = (1, 2, 4)
 
-    def __init__(self, model, rows, settings, cache):
+    def __init__(self, model, rows, settings, cache, *, workload=None):
         self.model = model
-        self.workload = train.workload_profile(settings)
+        self.workload = workload or train.workload_profile(settings)
         self.cuda = train.torch.cuda
-        generic = settings.get("workload_contract") == "causal-lora-v2"
+        supervised = settings.get("workload_contract") == "torch-supervised-v1"
+        generic = settings.get("workload_contract") in ("causal-lora-v2", "torch-supervised-v1")
         configured = settings.get("active_microbatch", 1)
         if generic:
             self.candidates = (1,) if settings.get("lora_dropout") else tuple(sorted({1, configured}))
@@ -50,7 +51,7 @@ class Tuning:
             sample = rows[:min(2, len(rows))]
             reference = self.workload.gradients(model, sample, 1)
             candidate = self.compute(model, sample, 1)
-            if (self.precision != "fp32" and
+            if (self.precision != "fp32" and reference[1] > 0 and
                     (gradient_error(reference[0], candidate[0]) > .08
                      or abs(reference[2] - candidate[2]) / reference[1] > .12)):
                 self.fallback = "Mixed-precision calibration exceeded the FP32 error bounds"
@@ -64,8 +65,10 @@ class Tuning:
             requested, self.precision,
         ]
         if generic:
-            identity.extend((self.candidates, settings["model_content_sha256"], settings["lora_targets"],
-                             settings["lora_dropout"], settings["lora_bias"], settings.get("lora_modules_to_save")))
+            identity.extend((self.candidates, settings["model_content_sha256"], settings.get("lora_targets"),
+                             settings.get("lora_dropout"), settings.get("lora_bias"), settings.get("lora_modules_to_save")))
+        if supervised:
+            identity.extend((settings["loss"], settings["input_shape"], settings["output_shape"]))
         digest = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         self.profile = Path(cache) / f"se315-tuning-{digest}.json"
         free, total = self.cuda.mem_get_info(self.device)

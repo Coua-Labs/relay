@@ -483,6 +483,34 @@ def fit_causal(source, *, model=MODEL, model_path=None, revision=None, cache_dir
     return Job(request("project-submit", payload, timeout=180)["id"])
 
 
+def train(model, train_dataset, **options):
+    """Submit a supervised PyTorch model and a map-style dataset."""
+    from pytorch_client import prepare
+
+    return Job(request("project-submit", prepare(model, train_dataset, **options), timeout=180)["id"])
+
+
+def load_torch_model(artifact, *, factory=None, device="cpu"):
+    """Reload a supervised export using a trusted builder or an explicitly supplied factory."""
+    from safetensors.torch import load_file
+    from torch_recipe import build_layer, model_spec
+
+    artifact = Path(artifact)
+    description = json.loads((artifact / "spec.json").read_bytes())
+    spec = model_spec(description["model"])
+    if spec["kind"] == "project":
+        if factory is None:
+            raise ValueError("Provide the original approved project model factory to reload this export.")
+        model = factory(description.get("arguments", {}))
+    else:
+        model = build_layer(spec)
+    model.load_state_dict(load_file(artifact / "model.safetensors"), strict=True)
+    for name, parameter in model.named_parameters():
+        if name in description["frozen"]:
+            parameter.requires_grad_(False)
+    return model.to(device).eval()
+
+
 def fit(trainer):
     """Validate and submit a Trainer. Return a Job handle immediately after acceptance."""
     return Job(request("project-submit", collect(trainer))["id"])

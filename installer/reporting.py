@@ -41,10 +41,16 @@ def update_sample(step, meta):
             "peak_reserved_vram_bytes": worker.get("peak_reserved_vram_bytes"),
         }
     targets = meta.get("valid_targets")
+    weight = meta.get("gradient_weight", targets)
     seconds = meta.get("coordinator_step_seconds")
+    loss = None
+    if workers and len(losses) == len(workers):
+        loss = sum(losses) if meta.get("loss_reduction") == "sum" else ratio(sum(losses), weight)
     return {
         "update": step + 1, "valid_targets": targets, "seconds": seconds,
-        "training_loss": ratio(sum(losses), targets) if workers and len(losses) == len(workers) else None,
+        "training_loss": loss,
+        **({key: meta[key] for key in ("work_units", "work_unit", "gradient_weight", "evaluation") if key in meta}),
+        **({"work_units_per_second": ratio(meta["work_units"], seconds)} if "work_units" in meta else {}),
         "targets_per_second": ratio(targets, seconds) if targets is not None else None,
         "gradient_bytes": meta.get("gradient_bytes"),
         "aggregation_seconds": meta.get("aggregation_seconds"),
@@ -130,7 +136,8 @@ def build(record, *, limit=None):
 def csv_report(report):
     output = io.StringIO(newline="")
     columns = ("job", "update", "training_loss", "valid_targets", "seconds", "gradient_bytes", "recovered", "role",
-               "examples", "targets", "compute_seconds", "targets_per_compute_second", "transfer_seconds", "input_bytes",
+               "examples", "targets", "work_unit", "work_units", "work_units_per_second", "gradient_weight",
+               "compute_seconds", "targets_per_compute_second", "transfer_seconds", "input_bytes",
                "aggregation_seconds", "adapter_download_seconds", "gradient_upload_seconds", "peer_wait_seconds",
                "microbatch", "precision", "calibration_seconds", "peak_reserved_vram_bytes")
     writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")

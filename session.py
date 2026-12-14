@@ -69,6 +69,7 @@ class Authority:
             self.scheduler.load_state_dict(self.state['scheduler'])
 
     def advance_optimizer(self):
+        self.profile.before_optimizer(self.p.values())
         self.opt.step()
         if self.scheduler is not None:
             self.scheduler.step()
@@ -84,6 +85,8 @@ class Authority:
         if 'workload_contract' in self.config:
             result.update(work_units=sum(json.loads(entry[3])['_work_units'] for entry in entries),
                           work_unit=self.profile.work_unit)
+        if self.config.get('reduction') == 'sum':
+            result['loss_reduction'] = 'sum'
         return result
 
     def interval_evaluation(self, state):
@@ -156,7 +159,7 @@ class Authority:
         if self.config.get('elastic') and role not in self.workers:
             raise ValueError('inactive worker')
         assignment = self.assignment(role)
-        if key != {k: assignment[k] for k in key}:
+        if assignment.get('waiting') or key != {k: assignment[k] for k in key}:
             raise ValueError('stale or incorrect assignment/version')
         if payload['adapter_sha256'] != assignment['adapter_sha256']:
             raise ValueError('adapter digest mismatch')
@@ -236,7 +239,7 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         config.update(options)
         active = config.get('workers', ['host', 'guest'])
         batch = config['global_batch']
-        if batch < len(active) or (config.get('workload_contract') != 'causal-lora-v2' and batch % 2):
+        if batch < len(active) or (config.get('workload_contract', 'causal-lora-v1') == 'causal-lora-v1' and batch % 2):
             raise ValueError('global batch must accommodate all active workers and be even for legacy jobs')
         if not active or len(set(active))!=len(active):
             raise ValueError('active workers must be nonempty and distinct')
@@ -244,7 +247,7 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
             raise ValueError('unsafe worker identifier')
     profile = train.workload_profile(config)
     pools = profile.prepare_pools(artifacts)
-    if config.get("worker_optimization"):
+    if config.get("worker_optimization") and config.get('workload_contract') != 'torch-supervised-v1':
         config["tuning_window"] = max(profile.input_size(row) for pool in pools.values() for row in pool)
     files = []
     for path in sorted(artifacts.rglob('*')):
@@ -274,10 +277,11 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
     write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*config.get('workers',['host','guest'])])})
     model = profile.build(config, str(artifacts / 'model'))
     adapter = profile.snapshot(model)
-    if config.get('workload_contract') == 'causal-lora-v2':
+    if config.get('workload_contract') in ('causal-lora-v2', 'torch-supervised-v1'):
         config['trainable_parameters'] = sum(value.numel() for value in adapter.values())
         config['parameter_bytes'] = sum(value.numel() * value.element_size() for value in model.parameters())
-        config['tuning_window'] = max(profile.input_size(row) for pool in pools.values() for row in pool)
+        if config.get('workload_contract') == 'causal-lora-v2':
+            config['tuning_window'] = max(profile.input_size(row) for pool in pools.values() for row in pool)
     if submitted:
         adapter, initial = profile.submitted_initial(model, artifacts, submitted)
         manifest['submission'] = dict(submitted, initial_adapter_sha256=sha(initial))
@@ -507,7 +511,7 @@ def serve(root, bind, port, launcher_events=False):
                         value={'waiting':True,**authority.status()}
                     else:
                         value=authority.assignment(role)
-                        if elastic:
+                        if elastic and not value.get('waiting'):
                             elastic.dispatched(role, value)
                     if 'policy' in authority.config:
                         value['_coordinator_queue_seconds']=acquired-queued
@@ -695,7 +699,7 @@ if __name__ == '__main__':
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
     c.add_argument('--worker-program')
-    c.add_argument('--workload-contract', choices=tuple(train.WORKLOADS))
+    c.add_argument('--workload-contract', choices=train.WORKLOAD_CONTRACTS)
     c.add_argument('--worker-optimization', choices=("fp32", "bf16", "fp16", "auto"))
     c.add_argument('--loaded-archive-bytes', type=int)
     c.add_argument('--loaded-archive-sha256')
@@ -737,6 +741,20 @@ if __name__ == '__main__':
             if a.steps != submitted['steps'] or a.global_batch != submitted['batch']:
                 raise ValueError('Launcher update count or batch size differs from the staged recipe.')
             options.update(workload='causal-lm', stochastic_operations=bool(submitted['lora_dropout']))
+        if a.workload_contract == 'torch-supervised-v1':
+            from torch_recipe import recipe as supervised_recipe
+
+            if not submitted or not a.policy:
+                raise ValueError('A staged PyTorch project and execution policy are required.')
+            config = supervised_recipe(submitted)
+            if a.steps != config['steps'] or a.global_batch != config['batch']:
+                raise ValueError('Launcher update count or batch size differs from the staged recipe.')
+            options.update(config, lr=config['learning_rate'], partial_batches=True,
+                           runtime_image=a.image_id, workload='pytorch-supervised',
+                           model_revision=submitted['model_revision'],
+                           model_content_sha256=submitted['model_content_sha256'])
+            if submitted.get('custom_project_sha256'):
+                options['custom_project_sha256'] = submitted['custom_project_sha256']
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
             if a.elastic:

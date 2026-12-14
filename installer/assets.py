@@ -115,7 +115,8 @@ class Authority:
 def manifest_files(manifest, invite):
     image = manifest["image"]
     training = manifest["training"]
-    generic = training.get("workload_contract") == "causal-lora-v2"
+    contract = training.get("workload_contract")
+    generic = contract in ("causal-lora-v2", "torch-supervised-v1")
     if (manifest["job"] != invite["job"] or image["id"] != invite["image_id"]
             or image["platform"] != "linux/amd64" or manifest["schema"] < 2
             or training["precision"] != "fp32"
@@ -126,10 +127,13 @@ def manifest_files(manifest, invite):
         from model_profiles import generic_recipe, model_identity
 
         try:
-            generic_recipe(dict(training, batch=training["global_batch"], steps=training["max_steps"],
-                                learning_rate=training["lr"]))
+            validate = generic_recipe
+            if contract == "torch-supervised-v1":
+                from torch_recipe import recipe as validate
+            validate(dict(training, batch=training["global_batch"], steps=training["max_steps"],
+                          learning_rate=training["lr"]))
         except (ValueError, TypeError, KeyError) as error:
-            raise SetupError("The host returned an invalid generic causal recipe.") from error
+            raise SetupError("The host returned an invalid workload recipe.") from error
         if not re.fullmatch(r"[a-f0-9]{64}", training.get("worker_program", "")):
             raise SetupError("The host did not pin the generic worker program.")
     archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])

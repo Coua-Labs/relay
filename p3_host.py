@@ -18,7 +18,8 @@ import zipfile
 from model_profiles import GENERIC_CAUSAL, MODELS, QWEN, model_identity
 
 ROOT = Path(__file__).resolve().parent
-TUNING_FILES = ("worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "model_profiles.py")
+TUNING_FILES = ("worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "model_profiles.py",
+                "pytorch_workload.py", "torch_recipe.py")
 
 
 def worker_program():
@@ -139,6 +140,18 @@ def model_files(project):
     return {f"model/{name}": (path.stat().st_size, allowed[name]) for name, path in present.items()}
 
 
+def project_security(training, image):
+    package = training.get("custom_project_sha256")
+    if not package:
+        return []
+    approval = f"{package}@{image}"
+    if (not re.fullmatch(r"[a-f0-9]{64}@sha256:[a-f0-9]{64}", approval)
+            or approval not in os.environ.get("SE315_APPROVED_WORKLOADS", "").split(",")):
+        raise ValueError("Approve the exact custom project SHA-256 and worker image on this device before training.")
+    return ["--env", "SE315_APPROVED_WORKLOADS=" + approval,
+            "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--tmpfs", "/tmp"]
+
+
 def project_mounts(project):
     mounts = ['--mount', f'type=bind,source={project},target=/submitted,readonly']
     root = model_root(project)
@@ -172,7 +185,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     relative = '/large/jobs/'+staged.name
     extras = project_mounts(project) if project else []
     if project or execution:
-        for module in ('session.py', 'train.py', 'model_profiles.py'):
+        for module in ('session.py', 'train.py', 'model_profiles.py', 'pytorch_workload.py', 'torch_recipe.py'):
             extras.extend(['--mount', f'type=bind,source={ROOT / module},target=/app/{module},readonly'])
     offline = ['--network', 'none'] if project else []
     command = ['run', '--rm', *offline, *container_owner(), *job_mounts(), *extras, image_id,
@@ -185,6 +198,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             command.append('--robust-scheduler')
     if project:
         recipe = json.loads((project / 'recipe.json').read_bytes())
+        command[2:2] = project_security(recipe, image_id)
         contract = recipe.get('workload_contract', 'causal-lora-v1')
         if contract == GENERIC_CAUSAL and recipe['batch'] < len(workers.split(',')):
             raise ValueError('Use a batch at least as large as the enrolled worker count, or choose solo mode.')
@@ -233,8 +247,11 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             modules = ('adaptive.py', 'scheduling.py')
             if execution:
                 modules += ('execution.py', 'elastic.py')
-            if new['training'].get('workload_contract') == GENERIC_CAUSAL:
+            contract = new['training'].get('workload_contract')
+            if contract in (GENERIC_CAUSAL, 'torch-supervised-v1'):
                 modules += ('model_profiles.py',)
+            if contract == 'torch-supervised-v1':
+                modules += ('pytorch_workload.py', 'torch_recipe.py')
             for module in modules:
                 shutil.copyfile(ROOT / module, staged / module)
                 new['execution_modules'][module] = sha(staged / module)
@@ -312,8 +329,11 @@ def start(name):
                 expected.add('execution.py')
             if manifest['training'].get('elastic'):
                 expected.add('elastic.py')
-            if manifest['training'].get('workload_contract') == GENERIC_CAUSAL:
+            contract = manifest['training'].get('workload_contract')
+            if contract in (GENERIC_CAUSAL, 'torch-supervised-v1'):
                 expected.add('model_profiles.py')
+            if contract == 'torch-supervised-v1':
+                expected.update(('pytorch_workload.py', 'torch_recipe.py'))
             if set(modules) != expected:
                 raise ValueError('Unexpected execution coordinator modules.')
             for module, digest in modules.items():
@@ -352,7 +372,7 @@ def start(name):
         journal = ["--env", "SE315_ROLLBACK_JOURNAL=1"] if windows else []
         docker('run','-d','--name',c['container'],'--label','se315.p3.host=true', *container_owner(), *journal,
             '-p','127.0.0.1:'+str(c['port'])+':8765',
-            *job_mounts(), *mount,
+            *job_mounts(), *mount, *project_security(manifest['training'], c['image_id']),
             c['image_id'],'python','session.py','resume','--root','/large/jobs/'+job(name).name,'--launcher-events')
     deadline=time.monotonic()+60
     while time.monotonic()<deadline:
