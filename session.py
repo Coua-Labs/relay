@@ -44,6 +44,7 @@ class Authority:
         self.locations = json.loads((self.root / 'locations.json').read_text())
         self.artifacts = Path(self.locations['artifacts'])
         self.config = self.manifest['training']
+        self.profile = train.workload_profile(self.config)
         self.db = sqlite3.connect(self.root / 'state.sqlite', check_same_thread=False)
         if os.environ.get("SE315_ROLLBACK_JOURNAL") == "1":
             self.db.execute("PRAGMA journal_mode=DELETE")
@@ -51,15 +52,38 @@ class Authority:
             self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute('PRAGMA synchronous=FULL')
         self.lock = threading.RLock()
-        self.rows = {role: json.loads((self.artifacts / f'data/{role}.json').read_text())
-                     for role in ('host', 'guest')}
+        self.rows = self.profile.prepare_pools(self.artifacts)
         self.byid = {r['id']: r for rows in self.rows.values() for r in rows}
         blob = self.db.execute('SELECT blob FROM state WHERE id=1').fetchone()[0]
         self.state = deserialize(blob)
         self.p = {k: torch.nn.Parameter(v.clone()) for k, v in self.state['adapter'].items()}
-        self.opt = train.optimizer(self.p.values(), self.config)
-        self.opt.load_state_dict(self.state['optimizer'])
+        self.restore_optimizer()
         self.clients_live = {}  # Heartbeats are observability, not optimizer state.
+
+    def restore_optimizer(self):
+        self.opt = self.profile.optimizer(self.p.values(), self.config)
+        self.scheduler = self.profile.scheduler(self.opt, self.config)
+        self.opt.load_state_dict(self.state['optimizer'])
+        if self.scheduler is not None:
+            self.scheduler.load_state_dict(self.state['scheduler'])
+
+    def advance_optimizer(self):
+        self.opt.step()
+        if self.scheduler is not None:
+            self.scheduler.step()
+
+    def optimizer_checkpoint(self):
+        state = {'optimizer': self.opt.state_dict()}
+        if self.scheduler is not None:
+            state['scheduler'] = self.scheduler.state_dict()
+        return state
+
+    def workload_metrics(self, entries):
+        result = {self.profile.weight_metric: sum(entry[2] for entry in entries)}
+        if 'workload_contract' in self.config:
+            result.update(work_units=sum(json.loads(entry[3])['_work_units'] for entry in entries),
+                          work_unit=self.profile.work_unit)
+        return result
 
     def assignment(self, role):
         n = self.config['global_batch'] // 2
@@ -68,7 +92,7 @@ class Authority:
         ids = [pool[(offset + i) % len(pool)]['id'] for i in range(n)]
         key = {'job': self.manifest['job'], 'step': self.state['step'],
                'version': self.state['version'], 'assignment': sha(canonical([role, ids]))}
-        adapter = train.pack(self.state['adapter'])
+        adapter = self.profile.encode(self.state['adapter'])
         return dict(key, worker=role, examples=ids, adapter_sha256=sha(adapter),
                     adapter=base64.b64encode(adapter).decode())
 
@@ -95,6 +119,8 @@ class Authority:
         return bool(expected) and {row[0] for row in entries} == set(expected)
 
     def submit(self, role, payload, receive_seconds=0):
+        if any(key.startswith('_') for key in payload):
+            raise ValueError('reserved receipt metadata field')
         if payload.get('worker') != role:
             raise ValueError('worker mismatch')
         key = {k: payload[k] for k in ('job', 'step', 'version', 'assignment')}
@@ -120,15 +146,18 @@ class Authority:
         rows = [self.byid[k] for k in assignment['examples']]
         if 'policy' in self.config and payload.get('examples') != assignment['examples']:
             raise ValueError('example list does not match checkpointed assignment')
-        if payload['count'] != train.count(rows):
-            raise ValueError('shifted target count mismatch')
-        gradients = train.unpack(raw)
+        if payload['count'] != self.profile.gradient_weight(rows):
+            raise ValueError('gradient weight mismatch' if 'workload_contract' in self.config
+                             else 'shifted target count mismatch')
+        gradients = self.profile.decode(raw)
         if gradients.keys() != self.p.keys():
             raise ValueError('gradient schema mismatch')
         for k, v in gradients.items():
             if v.shape != self.p[k].shape or v.dtype != self.p[k].dtype or not torch.isfinite(v).all():
                 raise ValueError('invalid gradient tensor ' + k)
         stored_metadata=dict(metadata)
+        if 'workload_contract' in self.config:
+            stored_metadata.update(_work_units=self.profile.work(rows))
         if 'policy' in self.config:
             stored_metadata.update(_receive_seconds=receive_seconds,
                 _arrival_elapsed_seconds=time.perf_counter()-self.step_started)
@@ -141,21 +170,21 @@ class Authority:
         return dict(self.status(), duplicate=False)
 
     def commit(self, entries):
-        parts = [(train.unpack(x[1]), x[2]) for x in entries]
-        mean = train.aggregate(parts)
+        parts = [(self.profile.decode(x[1]), x[2]) for x in entries]
+        mean = self.profile.reduce(parts)
         for k, p in self.p.items():
             p.grad = mean[k]
         start = time.perf_counter()
-        self.opt.step()
+        self.advance_optimizer()
         step = self.state['step']
         state = {'step': step + 1, 'version': self.state['version'] + 1,
             'cursor': self.state['cursor'] + self.config['global_batch'] // 2,
             'adapter': {k: v.detach().clone() for k, v in self.p.items()},
-            'optimizer': self.opt.state_dict()}
-        details = {'step': step, 'valid_targets': sum(x[2] for x in entries),
+            **self.optimizer_checkpoint()}
+        details = {'step': step, **self.workload_metrics(entries),
             'commit_recorded_unix': time.time(),
             'gradient_bytes': sum(len(x[1]) for x in entries),
-            'adapter_bytes': len(train.pack(state['adapter'])),
+            'adapter_bytes': len(self.profile.encode(state['adapter'])),
             'workers': [json.loads(x[3]) for x in entries]}
         # Fault hooks are used only by isolated integration tests. Crash before COMMIT rolls back.
         with self.db:
@@ -188,20 +217,17 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         config['optimizer'] = optimizer_name
     if options:
         config.update(options)
-        if config['global_batch']%2 or config['global_batch']<len(config['workers']):
+        active = config.get('workers', ['host', 'guest'])
+        if config['global_batch']%2 or config['global_batch']<len(active):
             raise ValueError('global batch must be even and at least the worker count')
-        if not config['workers'] or len(set(config['workers']))!=len(config['workers']):
+        if not active or len(set(active))!=len(active):
             raise ValueError('active workers must be nonempty and distinct')
-        if not all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}',w) for w in config['workers']):
+        if not all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}',w) for w in active):
             raise ValueError('unsafe worker identifier')
-    pools = {role: json.loads((artifacts / f'data/{role}.json').read_text()) for role in ('host', 'guest')}
+    profile = train.workload_profile(config)
+    pools = profile.prepare_pools(artifacts)
     if config.get("worker_optimization"):
-        config["tuning_window"] = max(len(row["tokens"]) for pool in pools.values() for row in pool)
-    idsets = [{r['id'] for r in pool} for pool in pools.values()]
-    validation_ids = {r['id'] for r in json.loads((artifacts / 'data/validation.json').read_text())}
-    assert not idsets[0] & idsets[1], 'worker ownership overlaps'
-    assert not (idsets[0] | idsets[1]) & validation_ids, 'train/validation IDs overlap'
-    assert all(len(pool) >= 4 and len(pool) == len({r['id'] for r in pool}) for pool in pools.values())
+        config["tuning_window"] = max(profile.input_size(row) for pool in pools.values() for row in pool)
     files = []
     for path in sorted(artifacts.rglob('*')):
         if not path.is_file() or '.cache' in path.parts or 'source' in path.parts:
@@ -224,32 +250,22 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         archive_bytes, archive_sha256 = Path(archive).stat().st_size, digest(archive)
     image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': archive_sha256,
         'archive_bytes': archive_bytes, 'archive_path': 'worker.tar.gz'}
-    manifest = {'schema': 2 if options else 1, 'job': secrets.token_hex(12), 'image': image,
+    manifest = {'schema': 2 if 'policy' in config else 1, 'job': secrets.token_hex(12), 'image': image,
         'source': json.loads((artifacts / 'source.json').read_text()), 'files': files, 'training': config}
     write(root / 'manifest.json', manifest)
     write(root / 'secrets.json', {role: secrets.token_urlsafe(32) for role in dict.fromkeys(['host',*config.get('workers',['host','guest'])])})
-    model = train.build(config, str(artifacts / 'model'))
-    adapter = train.snapshot(model)
+    model = profile.build(config, str(artifacts / 'model'))
+    adapter = profile.snapshot(model)
     if submitted:
-        frozen = hashlib.sha256()
-        for name, parameter in sorted(model.named_parameters()):
-            if not parameter.requires_grad:
-                tensor = parameter.detach().cpu().contiguous()
-                frozen.update(canonical([name, list(tensor.shape), str(tensor.dtype)]))
-                frozen.update(memoryview(tensor.numpy()).cast('B'))
-        if frozen.hexdigest() != submitted['frozen_sha256']:
-            raise ValueError('Frozen trainer weights differ from the selected pinned model revision.')
-        initial = (artifacts / 'initial.safetensors').read_bytes()
-        adapter = train.unpack(initial)
-        expected = train.params(model)
-        if adapter.keys() != expected.keys() or any(v.shape != expected[k].shape or
-                v.dtype != expected[k].dtype or not torch.isfinite(v).all() for k, v in adapter.items()):
-            raise ValueError('Submitted trainable parameter names, shapes, or dtypes differ from the pinned LoRA recipe.')
+        adapter, initial = profile.submitted_initial(model, artifacts, submitted)
         manifest['submission'] = dict(submitted, initial_adapter_sha256=sha(initial))
         write(root / 'manifest.json', manifest)
     parameters = [torch.nn.Parameter(v) for v in adapter.values()]
-    opt = train.optimizer(parameters, config)
+    opt = profile.optimizer(parameters, config)
+    scheduler = profile.scheduler(opt, config)
     state = {'step': 0, 'version': 0, 'cursor': 0, 'adapter': adapter, 'optimizer': opt.state_dict()}
+    if scheduler is not None:
+        state['scheduler'] = scheduler.state_dict()
     db = sqlite3.connect(root / 'state.sqlite')
     with db:
         db.execute('CREATE TABLE state(id INTEGER PRIMARY KEY, blob BLOB NOT NULL)')
@@ -258,7 +274,7 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
         db.execute('INSERT INTO state VALUES(1,?)', (serialize(state),))
     db.close()
     print(json.dumps({'created': manifest['job'], 'trainable_parameters': sum(v.numel() for v in adapter.values()),
-                      'adapter_bytes': len(train.pack(adapter))}))
+                      'adapter_bytes': len(profile.encode(adapter))}))
 
 
 def serve(root, bind, port, launcher_events=False):
@@ -655,6 +671,7 @@ if __name__ == '__main__':
     c.add_argument('--robust-scheduler', action='store_true')
     c.add_argument('--submitted', type=Path)
     c.add_argument('--worker-program')
+    c.add_argument('--workload-contract', choices=tuple(train.WORKLOADS))
     c.add_argument('--worker-optimization', choices=("fp32", "bf16", "fp16", "auto"))
     c.add_argument('--loaded-archive-bytes', type=int)
     c.add_argument('--loaded-archive-sha256')
@@ -684,6 +701,8 @@ if __name__ == '__main__':
                 options["worker_program"] = a.worker_program
             if a.worker_optimization:
                 options.update(worker_optimization=a.worker_optimization, model_revision=submitted["model_revision"])
+        if a.workload_contract:
+            options = dict(options or {}, workload_contract=a.workload_contract)
         if a.execution_selection:
             options['execution_selection'] = a.execution_selection
             if a.elastic:

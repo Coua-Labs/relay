@@ -21,6 +21,7 @@ class Tuning:
 
     def __init__(self, model, rows, settings, cache):
         self.model = model
+        self.workload = train.workload_profile(settings)
         self.cuda = train.torch.cuda
         self.batch = 1
         self.seconds = 0
@@ -43,20 +44,19 @@ class Tuning:
         started = time.perf_counter()
         if self.precision != "fp32":
             sample = rows[:min(2, len(rows))]
-            reference = train.gradients(model, sample, 1)
+            reference = self.workload.gradients(model, sample, 1)
             candidate = self.compute(model, sample, 1)
             if (self.precision != "fp32" and
                     (gradient_error(reference[0], candidate[0]) > .08
                      or abs(reference[2] - candidate[2]) / reference[1] > .12)):
                 self.fallback = "Mixed-precision calibration exceeded the FP32 error bounds"
                 self.precision = "fp32"
-        width = settings.get("tuning_window") or max(len(row["tokens"]) for row in rows)
-        config = model.config
+        width = settings.get("tuning_window") or max(self.workload.input_size(row) for row in rows)
         gpu = self.cuda.get_device_properties(self.device)
         identity = [
             str(getattr(gpu, "uuid", None) or gpu.name), gpu.total_memory, gpu.major, gpu.minor,
             train.torch.version.cuda, train.torch.__version__, settings.get("model_revision"),
-            config.model_type, settings.get("lora_rank"), settings.get("lora_alpha"), width, settings.get("global_batch"),
+            self.workload.calibration_key(model), settings.get("lora_rank"), settings.get("lora_alpha"), width, settings.get("global_batch"),
             requested, self.precision,
         ]
         digest = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
@@ -77,8 +77,7 @@ class Tuning:
                     return
             except (OSError, ValueError, KeyError, TypeError):
                 pass
-        tokens = [1] * width
-        row = dict(tokens=tokens, labels=tokens)
+        row = self.workload.calibration_row(width)
         reserved = self.cuda.memory_reserved(self.device)
         best = 0
         for batch in self.candidates:
@@ -86,11 +85,11 @@ class Tuning:
                 break
             self.cuda.reset_peak_memory_stats(self.device)
             try:
-                _, count, loss, seconds = self.compute(model, [row] * batch, batch)
+                _, _, loss, seconds = self.compute(model, [row] * batch, batch)
                 peak = self.cuda.max_memory_reserved(self.device)
                 if batch > 1 and peak - reserved > max(0, free - headroom):
                     break
-                rate = count / max(seconds, 1e-9)
+                rate = self.workload.work([row] * batch) / max(seconds, 1e-9)
                 if rate > best and math.isfinite(loss):
                     self.batch, best = batch, rate
                     self.extra_bytes = max(0, peak - reserved)
@@ -120,12 +119,12 @@ class Tuning:
         if precision != "fp32":
             scales = (8, 1) if precision == "fp16" else (1,)
             for scale in scales:
-                result = train.gradients(model, rows, batch, precision=precision, loss_scale=scale)
+                result = self.workload.gradients(model, rows, batch, precision=precision, loss_scale=scale)
                 if math.isfinite(result[2]) and all(train.torch.isfinite(gradient).all() for gradient in result[0].values()):
                     return result
             self.fallback = "Non-finite " + precision + " gradient or loss"
             self.precision = "fp32"
-        return train.gradients(model, rows, batch)
+        return self.workload.gradients(model, rows, batch)
 
     def gradients(self, model, rows):
         try:

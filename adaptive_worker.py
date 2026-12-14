@@ -91,15 +91,16 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
     c=manifest['training'];cache=Path(cache);cache.mkdir(parents=True,exist_ok=True)
     for f in manifest['files']:
         if digest(cache/f['path'])!=f['sha256']:raise ValueError('static file hash mismatch')
-    model=train.build(c,str(cache/'model'),device)
+    profile=train.workload_profile(c)
+    model=profile.build(c,str(cache/'model'),device)
     if smoke_only and c.get('release_smoke'):
         # CUDA readiness neither spends a job assignment nor primes its measured input cache.
-        tokens=[1,2,3,4,5,6,7,8]
-        gradients,count,_,_=train.gradients(model,[{'tokens':tokens,'labels':tokens}],1)
-        if count != 7 or not all(train.torch.isfinite(value).all() for value in gradients.values()):
+        rows = [profile.smoke_row()]
+        gradients,count,_,_=profile.gradients(model,rows,1)
+        if count != profile.gradient_weight(rows) or count <= 0 or not all(train.torch.isfinite(value).all() for value in gradients.values()):
             raise ValueError('nonfinite CUDA smoke gradient')
         return {'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,
-                'valid_targets':count,'data_transfer_bytes':0,'input_requests':0}
+                profile.weight_metric:count,'data_transfer_bytes':0,'input_requests':0}
     inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False),subset=c.get('bundle_subset',False))
     pool=ThreadPoolExecutor(max_workers=1)
     future=None;previous=None;previous_upload=0.;pending=None;previous_queue=0.
@@ -192,9 +193,9 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                     initial = base64.b64decode(a["adapter"], validate=True)
                     if hashlib.sha256(initial).hexdigest() != a["adapter_sha256"]:
                         raise ValueError("calibration adapter digest does not match the committed plan")
-                    train.put(model, train.unpack(initial))
+                    profile.restore(model, profile.decode(initial))
                     tuning = Tuning(model, rows, c, cache)
-                payload = result(model, rows, a, 1, tuning=tuning)
+                payload = result(model, rows, a, 1, tuning=tuning, profile=profile)
                 delay=float(os.environ.get('PILOT_DELAY_PER_TARGET','0'))*payload['count']
                 # Explicit injected service slowdown, not a measurement of a second GPU.
                 begin=int(os.environ.get('PILOT_SLOW_BEGIN','-1'));end=int(os.environ.get('PILOT_SLOW_END','-1'))
@@ -213,8 +214,8 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                 pending=payload
             if smoke_only:
                 output={'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,
-                    'precision':c['precision'],'microbatch':1,'valid_targets':payload['count'],
-                    'trainable_parameters':sum(v.numel() for v in train.params(model).values()),'version':a['version']}
+                    'precision':c['precision'],'microbatch':1,profile.weight_metric:payload['count'],
+                    'trainable_parameters':sum(v.numel() for v in profile.parameters(model).values()),'version':a['version']}
                 output.update(data_transfer_bytes=inputs.bytes,data_transfer_seconds=inputs.seconds,data_files_fetched=inputs.fetched)
                 print(json.dumps(output),flush=True);return output
             upload_start=time.perf_counter();reply,up,down=request(url,'/result',token,pending);rpc=time.perf_counter()-upload_start

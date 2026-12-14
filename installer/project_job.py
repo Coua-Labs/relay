@@ -97,7 +97,6 @@ def export(job, project):
     import session
     import train
     from contextlib import closing
-    from safetensors.torch import save_file
 
     manifest = json.loads((job / "manifest.json").read_bytes())
     recipe = manifest["training"]
@@ -111,34 +110,11 @@ def export(job, project):
         return
     target = Path(tempfile.mkdtemp(prefix=".adapter-", dir=job))
     try:
-        source = manifest["source"]
-        config = dict(base_model_name_or_path=source["model"], revision=source["model_revision"],
-                      peft_type="LORA", task_type="CAUSAL_LM",
-                      r=4, lora_alpha=8, lora_dropout=0, target_modules=["q_proj", "v_proj"], bias="none",
-                      inference_mode=True)
-        save(target / "adapter_config.json", config)
-        save_file({key.replace(".default.weight", ".weight"): value
-                   for key, value in state["adapter"].items()}, str(target / "adapter_model.safetensors"),
-                  metadata={"format": "pt"})
-        validation = json.loads((project / "data/validation.json").read_bytes())
-        rows = validation or json.loads((project / "data/host.json").read_bytes())[:1]
-        model = train.build(recipe, str(project / "model"))
-        train.put(model, state["adapter"])
-        torch = train.torch
-        count = train.count(rows)
-        with torch.no_grad():
-            loss_sum = 0
-            for row in rows:
-                tokens = torch.tensor([row["tokens"]])
-                valid = train.count([row])
-                loss_sum += model(input_ids=tokens, attention_mask=torch.ones_like(tokens),
-                                  labels=torch.tensor([row["labels"]])).loss.item() * valid
-        evaluation = dict(loss=loss_sum / count, valid_targets=count,
-                          description="held-out rows, FP32 CPU" if validation else "first submitted training row, FP32 CPU")
-        if validation:
-            evaluation["examples"] = rows
-        else:
-            evaluation["example"] = rows[0]
+        profile = train.workload_profile(recipe)
+        profile.export_artifact(target, manifest["source"], state["adapter"])
+        model = profile.build(recipe, str(project / "model"))
+        profile.restore(model, state["adapter"])
+        evaluation = profile.evaluate(model, project)
         save(target / "se315_result.json", dict(job_id=manifest["job"], source=manifest["source"],
              recipe=recipe, completed_updates=state["step"], receipts=counts, submission=manifest["submission"],
              evaluation=evaluation))

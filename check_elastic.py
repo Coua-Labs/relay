@@ -280,5 +280,63 @@ class Recovery(unittest.TestCase):
         self.compare_reference()
 
 
+class WorkloadAccounting(unittest.TestCase):
+    def test_weighted_work_and_learning_rate_survive_reopen(self):
+        from unittest.mock import patch
+        from worker import result
+
+        class WeightedFixture(train.CausalV1):
+            work_unit = "weighted examples"
+
+            @staticmethod
+            def work(rows):
+                return sum(len(row["tokens"]) + 5 for row in rows)
+
+            @staticmethod
+            def scheduler(optimizer, config):
+                return train.torch.optim.lr_scheduler.ExponentialLR(optimizer, gamma=.5)
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict(train.WORKLOADS, {"weighted-test-v1": WeightedFixture()}):
+            root = Path(temp)
+            assets = root / "assets"
+            prepare.fixture(assets)
+            archive = root / "image"
+            archive.write_bytes(b"fixture")
+            job = root / "job"
+            session.create(job, assets, archive, "fixture", "fixture", "fp64", 2,
+                           options=dict(workload_contract="weighted-test-v1", workers=["host"], policy="adaptive"))
+            authority = AdaptiveAuthority(job)
+            try:
+                profile = authority.profile
+                for step in range(2):
+                    assignment = authority.assignment("host")
+                    model = profile.build(authority.config)
+                    rows = [authority.byid[key] for key in assignment["examples"]]
+                    payload = dict(result(model, rows, assignment, 1, profile=profile),
+                                   examples=assignment["examples"])
+                    weight = profile.gradient_weight(rows)
+                    units = profile.work(rows)
+                    self.assertNotEqual(weight, units)
+                    with self.assertRaisesRegex(ValueError, "gradient weight"):
+                        authority.submit("host", dict(payload, count=units))
+                    reply = authority.submit("host", payload)
+                    self.assertEqual(reply["step"], step + 1)
+                    fields = authority.db.execute("SELECT metadata FROM commits WHERE step=?", (step,)).fetchone()
+                    commit = json.loads(fields[0])
+                    self.assertEqual(commit["valid_targets"], weight)
+                    self.assertEqual(commit["work_units"], units)
+                    self.assertEqual(commit["work_unit"], "weighted examples")
+                    if step == 0:
+                        self.assertAlmostEqual(authority.state["observed"]["host"]["work_units_per_second"],
+                                               units / payload["compute_seconds"], delta=1e-6)
+                    authority.db.close()
+                    authority = AdaptiveAuthority(job)
+                    self.assertEqual(authority.scheduler.last_epoch, step + 1)
+                    self.assertEqual(authority.opt.param_groups[0]["lr"], .01 * .5 ** (step + 1))
+                    self.assertTrue(authority.submit("host", payload)["duplicate"])
+            finally:
+                authority.db.close()
+
+
 if __name__ == '__main__':
     unittest.main()

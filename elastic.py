@@ -152,7 +152,7 @@ class ElasticSelection(Selection):
             recent = self.db.execute("SELECT metadata FROM commits ORDER BY step DESC LIMIT 1").fetchone()
             committed = json.loads(recent[0]) if recent else {}
             seconds = committed.get("coordinator_step_seconds", 0)
-            throughput = committed.get("valid_targets", 0) / seconds if seconds > 0 else None
+            throughput = committed.get("work_units", committed.get("valid_targets", 0)) / seconds if seconds > 0 else None
             info.update(events=list(reversed(history)), dispatches=self.dispatches,
                         estimated_remaining_seconds=self.latest_prediction, throughput=throughput,
                         recovering=bool(history and history[0]["replay"] and history[0]["step"] == step),

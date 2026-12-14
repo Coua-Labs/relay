@@ -34,20 +34,20 @@ class AdaptiveAuthority(session.Authority):
             if self.config.get('elastic'):
                 from elastic import ElasticSelection
                 Selection = ElasticSelection
-            self.selection = Selection(self, len(train.pack(self.state['adapter'])))
+            self.selection = Selection(self, len(self.profile.encode(self.state['adapter'])))
         self.recovered=bool(self.db.execute('SELECT 1 FROM plans WHERE step=?',(self.state['step'],)).fetchone())
         if (not self.selection or self.selection.plan) and (not self.config.get('elastic') or self.workers and self.state['step'] < self.config['max_steps']):
             with self.db:
                 self._plan(self.state['step'])
 
     def _build(self,step):
-        rows=scheduling.global_rows(self.rows,step,self.config['global_batch'])
+        rows=self.profile.global_batch(self.rows,step,self.config['global_batch'])
         if len({r['id'] for r in rows})!=len(rows):
             raise ValueError('global batch repeats an example; enlarge the dataset/pools')
         previous = self.state['split']
         if set(previous) != set(self.workers):
             previous = {}
-        plan=scheduling.choose(self.config,rows,self.state['observed'],self.files,previous)
+        plan=scheduling.choose(self.config,rows,self.state['observed'],self.files,previous,work=self.profile.work)
         plan.update(step=step,global_examples=[r['id'] for r in rows],created_unix=time.time())
         identity = [step,plan['assignments']]
         if self.config.get('elastic'):
@@ -78,7 +78,7 @@ class AdaptiveAuthority(session.Authority):
         if role not in self.workers:return {'waiting':True,'inactive':True,**self.status()}
         plan=self._plan(self.state['step'])
         ids=plan['assignments'][role]
-        adapter=train.pack(self.state['adapter'])
+        adapter=self.profile.encode(self.state['adapter'])
         return {'job':self.manifest['job'],'step':self.state['step'],'version':self.state['version'],
             'assignment':session.sha(session.canonical([plan['plan_id'],role,ids])),
             'worker':role,'examples':ids,'inputs':[self.files[k] for k in ids],
@@ -167,8 +167,7 @@ class AdaptiveAuthority(session.Authority):
             self.state.setdefault('observed',{});self.state.setdefault('split',{})
             with train.torch.no_grad():
                 for k,p in self.p.items():p.copy_(self.state['adapter'][k]);p.grad=None
-            self.opt=train.optimizer(self.p.values(),self.config)
-            self.opt.load_state_dict(self.state['optimizer'])
+            self.restore_optimizer()
             raise
 
     def _commit(self,entries):
@@ -185,25 +184,25 @@ class AdaptiveAuthority(session.Authority):
                 info = actual[role]
                 if (info['examples'] != expected[role] or
                         info['assignment'] != session.sha(session.canonical([plan['plan_id'], role, expected[role]])) or
-                        info['version'] != self.state['version'] or count != train.count([self.byid[k] for k in expected[role]])):
+                        info['version'] != self.state['version'] or count != self.profile.gradient_weight([self.byid[k] for k in expected[role]])):
                     raise ValueError('receipt does not match current generation, adapter version or target count')
-        mean=train.aggregate([(train.unpack(e[1]),e[2]) for e in entries])
+        mean=self.profile.reduce([(self.profile.decode(e[1]),e[2]) for e in entries])
         if not all(train.torch.isfinite(v).all() for v in mean.values()):
             raise ValueError('nonfinite global gradient')
         aggregation=time.perf_counter()-start
         for k,p in self.p.items():p.grad=mean[k]
-        t=time.perf_counter();self.opt.step();optimizer_seconds=time.perf_counter()-t
+        t=time.perf_counter();self.advance_optimizer();optimizer_seconds=time.perf_counter()-t
         observed=json.loads(json.dumps(self.state['observed']))
         workers=[]
         for w,blob,count,metadata in entries:
             item=json.loads(metadata)
             scheduling.update(observed,w,item,plan['assignments'][w],robust=self.config.get('robust_scheduler',False));workers.append(item)
         state={'step':step+1,'version':self.state['version']+1,'cursor':self.state['cursor']+self.config['global_batch']//2,
-            'adapter':{k:p.detach().clone() for k,p in self.p.items()},'optimizer':self.opt.state_dict(),
+            'adapter':{k:p.detach().clone() for k,p in self.p.items()},**self.optimizer_checkpoint(),
             'observed':observed,'split':plan['split']}
-        details={'step':step,'version':self.state['version'],'plan':plan,'valid_targets':sum(e[2] for e in entries),
+        details={'step':step,'version':self.state['version'],'plan':plan,**self.workload_metrics(entries),
             'workers':workers,'aggregation_seconds':aggregation,'optimizer_seconds':optimizer_seconds,
-            'gradient_bytes':sum(len(e[1]) for e in entries),'adapter_bytes_per_worker':len(train.pack(state['adapter'])),
+            'gradient_bytes':sum(len(e[1]) for e in entries),'adapter_bytes_per_worker':len(self.profile.encode(state['adapter'])),
             'coordinator_step_seconds':time.perf_counter()-self.step_started,'recovered_step':self.recovered,
             'commit_recorded_unix':time.time()}
         old_state=self.state

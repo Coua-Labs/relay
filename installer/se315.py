@@ -1119,8 +1119,10 @@ def host_setup(runtime, args, state, save, state_dir):
             export_started = time.monotonic()
             emit("Exporting the PEFT adapter and recording its evaluation.", stage="exporting")
             runner = Path(project_job.__file__).resolve()
+            workload = host.workload_module(name, manifest)
             host.docker("run", "--rm", "--network", "none", *host.container_owner(), *host.job_mounts(),
                         *host.project_mounts(project), "--mount", f"type=bind,source={runner},target=/app/project_job.py,readonly",
+                        "--mount", f"type=bind,source={workload},target=/app/train.py,readonly",
                         config["image_id"], "python", "/app/project_job.py", "/large/jobs/" + host.job(name).name,
                         "/submitted")
             export_seconds = time.monotonic() - export_started

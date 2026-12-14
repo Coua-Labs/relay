@@ -21,13 +21,14 @@ def request(url, route, token, payload=None):
     return json.loads(data), len(raw or b''), len(data)
 
 
-def result(model, rows, assignment, microbatch, *, tuning=None):
+def result(model, rows, assignment, microbatch, *, tuning=None, profile=None):
+    profile = profile or train.CAUSAL_V1
     blob = base64.b64decode(assignment['adapter'])
     assert hashlib.sha256(blob).hexdigest() == assignment['adapter_sha256']
-    train.put(model, train.unpack(blob))
+    profile.restore(model, profile.decode(blob))
     grads, count, loss, seconds = (tuning.gradients(model, rows) if tuning
-                                  else train.gradients(model, rows, microbatch))
-    gradient_blob = train.pack(grads)
+                                  else profile.gradients(model, rows, microbatch))
+    gradient_blob = profile.encode(grads)
     payload = {k: assignment[k] for k in ('job', 'step', 'version', 'assignment', 'worker', 'adapter_sha256')}
     payload.update(count=count, loss_sum=loss, compute_seconds=seconds,
                    gradients=base64.b64encode(gradient_blob).decode())
@@ -48,7 +49,8 @@ def run(url, cache, role, token, device, log, stop_after=None, smoke_only=False)
     for f in manifest['files']:
         assert digest(cache / f['path']) == f['sha256'], f['path']
     rows = {r['id']: r for r in json.loads((cache / f'data/{role}.json').read_text())}
-    model = train.build(config, str(cache / 'model'), device)
+    profile = train.workload_profile(config)
+    model = profile.build(config, str(cache / 'model'), device)
     pending = None
     completed = set()
     traffic = {'adapter_bytes': 0, 'gradient_bytes': 0, 'control_json_bytes': manifest_bytes,
@@ -69,7 +71,7 @@ def run(url, cache, role, token, device, log, stop_after=None, smoke_only=False)
                 continue
             if pending is None or pending['step'] != step:
                 traffic['adapter_bytes'] += len(base64.b64decode(assignment['adapter']))
-                pending = result(model, [rows[k] for k in assignment['examples']], assignment, config['microbatch'])
+                pending = result(model, [rows[k] for k in assignment['examples']], assignment, config['microbatch'], profile=profile)
                 traffic['gradient_bytes'] += len(base64.b64decode(pending['gradients']))
             reply, up, down = request(url, '/result', token, pending)
             traffic['http_body_upload_bytes'] += up

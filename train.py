@@ -1,8 +1,10 @@
 """Deterministic next-token sum-loss kernels, shared by workers and reference."""
 from contextlib import nullcontext
-import io
 import os
+import hashlib
+import json
 import random
+from pathlib import Path
 import time
 
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
@@ -83,7 +85,31 @@ def count(rows):
     return sum(sum(x != -100 for x in r['labels'][1:]) for r in rows)
 
 
-def gradients(model, rows, microbatch=1, *, precision='fp32', loss_scale=1):
+def causal_batch(batch, device):
+    width = max(len(r['tokens']) for r in batch)
+    ids = torch.zeros((len(batch), width), dtype=torch.long, device=device)
+    labels = torch.full_like(ids, -100)
+    mask = torch.zeros_like(ids)
+    for j, row in enumerate(batch):
+        n = len(row['tokens'])
+        ids[j, :n] = torch.tensor(row['tokens'], device=device)
+        labels[j, :n] = torch.tensor(row['labels'], device=device)
+        mask[j, :n] = 1
+    return ids, mask, labels
+
+
+def causal_loss(model, batch):
+    ids, mask, labels = batch
+    out = model(input_ids=ids, attention_mask=mask)
+    logits = out if isinstance(out, torch.Tensor) else out.logits
+    loss = torch.nn.functional.cross_entropy(
+        logits[:, :-1].contiguous().view(-1, logits.shape[-1]),
+        labels[:, 1:].contiguous().view(-1), ignore_index=-100, reduction='sum')
+    return loss
+
+
+def gradients(model, rows, microbatch=1, *, precision='fp32', loss_scale=1, profile=None):
+    profile = profile or CAUSAL_V1
     device = next(model.parameters()).device
     model.zero_grad(set_to_none=True)
     if device.type == 'cuda':
@@ -92,39 +118,26 @@ def gradients(model, rows, microbatch=1, *, precision='fp32', loss_scale=1):
     total = 0.0
     for offset in range(0, len(rows), microbatch):
         batch = rows[offset:offset + microbatch]
-        width = max(len(r['tokens']) for r in batch)
-        ids = torch.zeros((len(batch), width), dtype=torch.long, device=device)
-        labels = torch.full_like(ids, -100)
-        mask = torch.zeros_like(ids)
-        for j, row in enumerate(batch):
-            n = len(row['tokens'])
-            ids[j, :n] = torch.tensor(row['tokens'], device=device)
-            labels[j, :n] = torch.tensor(row['labels'], device=device)
-            mask[j, :n] = 1
+        inputs = profile.batch(batch, device)
         autocast = (torch.autocast('cuda', dtype={'fp16': torch.float16, 'bf16': torch.bfloat16}[precision])
                     if precision != 'fp32' else nullcontext())
         with autocast:
-            out = model(input_ids=ids, attention_mask=mask)
-            logits = out if isinstance(out, torch.Tensor) else out.logits
-            loss = torch.nn.functional.cross_entropy(
-                logits[:, :-1].contiguous().view(-1, logits.shape[-1]),
-                labels[:, 1:].contiguous().view(-1), ignore_index=-100, reduction='sum')
+            loss = profile.loss(model, inputs)
         (loss if loss_scale == 1 else loss * loss_scale).backward()
         total += loss.item()
         marker = os.environ.get('PILOT_INTERRUPT_MARKER')
         if marker and offset == 0:
-            from pathlib import Path
             Path(marker).write_text('first microbatch backward completed; no result submitted')
             while True:
                 time.sleep(.1)
     if device.type == 'cuda':
         torch.cuda.synchronize()
     gradients = {k: (v.grad.detach().cpu().clone() if v.grad is not None else torch.zeros_like(v, device='cpu'))
-                 for k, v in params(model).items()}
+                 for k, v in profile.parameters(model).items()}
     if loss_scale != 1:
         for gradient in gradients.values():
             gradient.div_(loss_scale)
-    return gradients, count(rows), total, time.perf_counter() - start
+    return gradients, profile.gradient_weight(rows), total, time.perf_counter() - start
 
 
 def optimizer(parameters, config):
@@ -136,7 +149,7 @@ def optimizer(parameters, config):
 def aggregate(parts):
     n = sum(x[1] for x in parts)
     if n <= 0:
-        raise ValueError('empty global target batch')
+        raise ValueError('empty global gradient weight')
     return {k: sum(x[0][k] for x in parts) / n for k in parts[0][0]}
 
 
@@ -151,3 +164,143 @@ def compare(expected, actual, atol, rtol):
     return {'atol': atol, 'rtol': rtol, 'pass': all(v['pass'] for v in details.values()),
         'max_abs': max(v['max_abs'] for v in details.values()),
         'max_relative_l2': max(v['relative_l2'] for v in details.values()), 'tensors': details}
+
+
+class Workload:
+    """Trusted runtime-side workload contract. Register implementations by stable identifier."""
+
+    parameters = staticmethod(params)
+    encode = staticmethod(pack)
+    decode = staticmethod(unpack)
+    reduce = staticmethod(aggregate)
+    optimizer = staticmethod(optimizer)
+    work_unit = "examples"
+    weight_metric = "gradient_weight"
+
+    @staticmethod
+    def prepare_pools(artifacts):
+        pools = {role: json.loads((artifacts / f"data/{role}.json").read_bytes())
+                 for role in ("host", "guest")}
+        validation = json.loads((artifacts / "data/validation.json").read_bytes())
+        ids = [{row["id"] for row in pool} for pool in pools.values()]
+        if (ids[0] & ids[1] or (ids[0] | ids[1]) & {row["id"] for row in validation}
+                or any(len(pool) < 4 or len(pool) != len(keys)
+                       for pool, keys in zip(pools.values(), ids))):
+            raise ValueError("Training pools must be distinct, unique, and disjoint from validation.")
+        return pools
+
+    @staticmethod
+    def global_batch(pools, step, size):
+        half = size // 2
+        return [pool[(step * half + i) % len(pool)] for pool in pools.values() for i in range(half)]
+
+    @staticmethod
+    def work(rows):
+        return len(rows)
+
+    @staticmethod
+    def scheduler(optimizer, config):
+        return None
+
+    def snapshot(self, model):
+        return {name: value.detach().cpu().contiguous().clone()
+                for name, value in self.parameters(model).items()}
+
+    def restore(self, model, tensors):
+        with torch.no_grad():
+            for name, parameter in self.parameters(model).items():
+                parameter.copy_(tensors[name])
+
+    def gradients(self, model, rows, microbatch, **options):
+        return gradients(model, rows, microbatch, profile=self, **options)
+
+
+class CausalV1(Workload):
+    build = staticmethod(build)
+    batch = staticmethod(causal_batch)
+    loss = staticmethod(causal_loss)
+    gradient_weight = staticmethod(count)
+    work = staticmethod(count)
+    weight_metric = "valid_targets"
+    work_unit = "tokens"
+
+    @staticmethod
+    def input_size(row):
+        return len(row["tokens"])
+
+    @staticmethod
+    def calibration_key(model):
+        return model.config.model_type
+
+    @staticmethod
+    def calibration_row(width):
+        tokens = [1] * width
+        return {"tokens": tokens, "labels": tokens}
+
+    @staticmethod
+    def smoke_row():
+        tokens = list(range(1, 9))
+        return {"tokens": tokens, "labels": tokens}
+
+    def submitted_initial(self, model, artifacts, submitted):
+        frozen = hashlib.sha256()
+        for name, parameter in sorted(model.named_parameters()):
+            if not parameter.requires_grad:
+                tensor = parameter.detach().cpu().contiguous()
+                frozen.update(json.dumps([name, list(tensor.shape), str(tensor.dtype)],
+                                         separators=(",", ":")).encode())
+                frozen.update(memoryview(tensor.numpy()).cast('B'))
+        if frozen.hexdigest() != submitted['frozen_sha256']:
+            raise ValueError('Frozen trainer weights differ from the selected pinned model revision.')
+        initial = (artifacts / 'initial.safetensors').read_bytes()
+        adapter = self.decode(initial)
+        expected = self.parameters(model)
+        if adapter.keys() != expected.keys() or any(v.shape != expected[k].shape or
+                v.dtype != expected[k].dtype or not torch.isfinite(v).all() for k, v in adapter.items()):
+            raise ValueError('Submitted trainable parameter names, shapes, or dtypes differ from the pinned LoRA recipe.')
+        return adapter, initial
+
+    def evaluate(self, model, project):
+        validation = json.loads((project / "data/validation.json").read_bytes())
+        rows = validation or json.loads((project / "data/host.json").read_bytes())[:1]
+        count = self.gradient_weight(rows)
+        with torch.no_grad():
+            loss_sum = 0
+            for row in rows:
+                tokens = torch.tensor([row["tokens"]])
+                valid = self.gradient_weight([row])
+                loss_sum += model(input_ids=tokens, attention_mask=torch.ones_like(tokens),
+                                  labels=torch.tensor([row["labels"]])).loss.item() * valid
+        evaluation = dict(loss=loss_sum / count, valid_targets=count,
+                          description="held-out rows, FP32 CPU" if validation else "first submitted training row, FP32 CPU")
+        if validation:
+            evaluation["examples"] = rows
+        else:
+            evaluation["example"] = rows[0]
+        return evaluation
+
+    @staticmethod
+    def export_artifact(target, source, tensors):
+        from safetensors.torch import save_file
+
+        config = dict(base_model_name_or_path=source["model"], revision=source["model_revision"],
+                      peft_type="LORA", task_type="CAUSAL_LM",
+                      r=4, lora_alpha=8, lora_dropout=0, target_modules=["q_proj", "v_proj"], bias="none",
+                      inference_mode=True)
+        (target / "adapter_config.json").write_text(
+            json.dumps(config, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+        save_file({key.replace(".default.weight", ".weight"): value
+                   for key, value in tensors.items()}, str(target / "adapter_model.safetensors"),
+                  metadata={"format": "pt"})
+
+
+CAUSAL_V1 = CausalV1()
+WORKLOADS = {"causal-lora-v1": CAUSAL_V1}
+
+
+def workload_profile(config):
+    identifier = config.get("workload_contract", "causal-lora-v1")
+    try:
+        return WORKLOADS[identifier]
+    except KeyError:
+        raise ValueError(f"Unsupported workload contract: {identifier}") from None

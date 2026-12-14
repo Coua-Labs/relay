@@ -214,7 +214,7 @@ def measurements(rows, devices, job, stamp):
         if job.get("worker_program"):
             samples = [worker for worker in samples
                        if (worker.get("worker_precision"), worker.get("worker_microbatch")) == effective]
-        rates = [w["count"] / w["actual_compute_seconds"] for w in samples if w.get("actual_compute_seconds", 0) > 0
+        rates = [w.get("_work_units", w["count"]) / w["actual_compute_seconds"] for w in samples if w.get("actual_compute_seconds", 0) > 0
                  and not w.get("injected_compute_delay_seconds")]
         if len(rates) < 3:
             continue
@@ -246,15 +246,18 @@ class Selection:
         self.roles = tuple(authority.config["workers"])
         self.mode = authority.config["execution_selection"]
         rows = list(authority.byid.values())
-        targets = sum(sum(y != -100 for y in row["labels"][1:]) for row in rows) / max(1, len(rows))
+        targets = authority.profile.work(rows) / max(1, len(rows))
         self.job = dict(batch=authority.config["global_batch"], steps=authority.config["max_steps"],
                         prefetch=authority.config.get("prefetch", False), adapter=tensor_bytes,
-                        gradient=tensor_bytes, targets=max(1, targets), image=authority.manifest["image"]["id"],
+                        gradient=tensor_bytes, targets=max(1e-9, targets), image=authority.manifest["image"]["id"],
                         recipe=":".join(str(authority.config.get(k)) for k in
                                         ("workload", "precision", "microbatch", "window", "lora_rank",
                                          "prefetch", "input_bundle")),
                         host_only=min(authority.config["global_batch"], sum(bool(r.get("host_only")) for r in rows)),
                         export=bool(authority.manifest.get("submission")), equal=authority.config["policy"] == "equal")
+        contract = authority.config.get("workload_contract")
+        if contract:
+            self.job["recipe"] += ":" + contract + ":" + authority.profile.work_unit
         program = authority.config.get("worker_program")
         if program:
             self.job["worker_program"] = program

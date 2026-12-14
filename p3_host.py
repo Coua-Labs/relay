@@ -156,7 +156,8 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     relative = '/large/jobs/'+staged.name
     extras = project_mounts(project) if project else []
     if project or execution:
-        extras += ['--mount', f'type=bind,source={ROOT / "session.py"},target=/app/session.py,readonly']
+        for module in ('session.py', 'train.py'):
+            extras.extend(['--mount', f'type=bind,source={ROOT / module},target=/app/{module},readonly'])
     offline = ['--network', 'none'] if project else []
     command = ['run', '--rm', *offline, *container_owner(), *job_mounts(), *extras, image_id,
         'python','session.py','create','--root',relative,'--artifacts','/submitted' if project else '/large/qwen',
@@ -167,7 +168,8 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         if policy == 'adaptive':
             command.append('--robust-scheduler')
     if project:
-        command.extend(['--submitted', '/submitted/recipe.json', '--worker-program', worker_program()])
+        command.extend(['--submitted', '/submitted/recipe.json', '--worker-program', worker_program(),
+                        '--workload-contract', 'causal-lora-v1'])
         if worker_optimization:
             command.extend(['--worker-optimization', worker_optimization])
     if loaded_archive:
@@ -203,9 +205,15 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
         elif project or execution:
             shutil.copyfile(ROOT/'session.py', staged/'coordinator.py')
             new['host_coordinator_module_sha256']=sha(staged/'coordinator.py')
-        if execution:
+        if (staged / 'coordinator.py').is_file():
+            shutil.copyfile(ROOT / 'train.py', staged / 'train.py')
+            new['host_workload_module_sha256'] = sha(staged / 'train.py')
+        if execution or project:
             new['execution_modules'] = {}
-            for module in ('adaptive.py', 'scheduling.py', 'execution.py', 'elastic.py'):
+            modules = ('adaptive.py', 'scheduling.py')
+            if execution:
+                modules += ('execution.py', 'elastic.py')
+            for module in modules:
                 shutil.copyfile(ROOT / module, staged / module)
                 new['execution_modules'][module] = sha(staged / module)
         write(staged/'manifest.json',new)
@@ -244,6 +252,16 @@ def use_rollback_journal(checkpoint):
             raise RuntimeError("Could not reopen the Windows checkpoint. Close other readers and resume again.")
 
 
+def workload_module(name, manifest):
+    pin = manifest.get('host_workload_module_sha256')
+    if not pin:
+        return ROOT / 'train.py'
+    snapshot = job(name) / 'train.py'
+    if sha(snapshot) != pin:
+        raise ValueError('Workload implementation differs from this job checkpoint.')
+    return snapshot
+
+
 def start(name):
     c = config(name)
     manifest=json.loads((job(name)/'manifest.json').read_text())
@@ -267,7 +285,9 @@ def start(name):
             mount.extend(project_mounts(Path(c['project'])))
         modules = manifest.get('execution_modules')
         if modules:
-            expected = {'adaptive.py', 'scheduling.py', 'execution.py'}
+            expected = {'adaptive.py', 'scheduling.py'}
+            if manifest['training'].get('execution_selection'):
+                expected.add('execution.py')
             if manifest['training'].get('elastic'):
                 expected.add('elastic.py')
             if set(modules) != expected:
@@ -283,6 +303,9 @@ def start(name):
         mount=['--mount',f'type=bind,source={module},target=/app/session.py,readonly']
     else:
         raise ValueError('job belongs to another release; install its matching SE-315 launcher before resuming')
+    if manifest.get('host_workload_module_sha256'):
+        snapshot = workload_module(name, manifest)
+        mount.extend(['--mount', f'type=bind,source={snapshot},target=/app/train.py,readonly'])
     if manifest['image']['id'] != c['image_id'] or manifest.get('host_coordinator_module_sha256') not in (None,module_hash):
         raise ValueError('coordinator runtime differs from this job manifest; restore its pinned release before resume')
     c['coordinator_module_sha256']=module_hash
