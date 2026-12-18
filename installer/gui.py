@@ -200,7 +200,7 @@ class Controller:
                 raise SetupError("This app has no report for that job.")
             record = dict(record)
         try:
-            return reporting.build(record, limit=limit)
+            return reporting.build(record, limit=limit, state_directory=self.directory)
         except sqlite3.OperationalError as error:
             raise SetupError("The checkpoint is temporarily unavailable. Retry in a moment.") from error
 
@@ -295,6 +295,8 @@ class Controller:
         record = self.projects.get(name, {})
         status = record.get("status")
         timing = {key: record.get(key) for key in ("submitted_at", "started_at", "finished_at")}
+        timing["queue_depth_at_submission"] = record.get("queue_depth_at_submission")
+        timing["queue_wait_seconds"] = reporting.queue_wait(record)
         if status in ("queued", "cancelled") or (status == "failed" and record.get("message")):
             position = self.waiting().index(name) + 1 if status == "queued" else None
             return dict(timing, id=name, status=status, queue_position=position,
@@ -349,7 +351,8 @@ class Controller:
                 raise SetupError("Eight notebook jobs are already waiting. Cancel a queued job or wait for a slot.")
             settings = dict(self.preferences.get(mode, {}))
             settings["jobs"] = str(self.path(settings.get("jobs")) or self.directory / "project-jobs")
-            self.update_project(name, role=mode, settings=settings, status="queued", submitted_at=time.time())
+            self.update_project(name, role=mode, settings=settings, status="queued", submitted_at=time.time(),
+                                queue_depth_at_submission=len(self.waiting()))
             self.start_next()
             return {"id": name}
 
@@ -435,8 +438,11 @@ class Controller:
                 if action != "resume":
                     se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
                                     "dataset_fingerprint": spec["dataset_fingerprint"]})
+            restored_coordinator = action == "resume" and self.resume.get("restored_coordinator", False)
             if role != "guest":
                 resume = {"role": role, "name": name, "settings": settings}
+                if restored_coordinator:
+                    resume["restored_coordinator"] = True
                 if project:
                     resume["project"] = str(project)
                 se315.save_json(self.directory / "retained-job.json", resume)
@@ -489,7 +495,8 @@ class Controller:
                 noninteractive=True, setup_only=action == "check", preview=action == "preview", prepare_only=False,
                 steps=steps, batch=batch, port=port, resume=action == "resume",
                 policy=policy, delivery=delivery, prefetch=prefetch, gpu_uuid=gpu_uuid, lending=lending,
-                project=project, worker_optimization=None if optimization == 'off' else optimization)
+                project=project, restored_coordinator=restored_coordinator,
+                worker_optimization=None if optimization == 'off' else optimization)
             threading.Thread(target=self.run, args=(role, args), daemon=True).start()
 
     @staticmethod
@@ -529,7 +536,7 @@ class Controller:
                     key = "guest_cache" if role == "guest" else "host_cache"
                     cache = args.cache or Path(self.setup.get(key, default))
                     emit(cache_free=free_volume(cache)[1])
-                    if args.project:
+                    if args.project or args.restored_coordinator:
                         se315.host_setup(runtime, args, self.setup, save, self.directory)
                     elif role == "solo":
                         self.solo(runtime, args, save)
@@ -661,6 +668,16 @@ def handler(controller, key):
             if self.local() and self.path in files:
                 name, mime = files[self.path]
                 return self.respond(200, (HERE / name).read_bytes(), mime)
+            if self.path == "/api/health":
+                if not self.allowed():
+                    return self.respond(403, {"status": "forbidden"})
+                with controller.guard:
+                    status = "degraded" if controller.view.get("stage") == "error" else "ok"
+                return self.respond(200 if status == "ok" else 503, {"status": status})
+            if self.allowed() and self.path == "/api/queue-summary":
+                with controller.guard:
+                    rows = dict(controller.projects)
+                return self.respond(200, reporting.queue_summary(rows))
             if self.allowed() and self.path == "/api/status":
                 return self.respond(200, controller.state())
             match = re.fullmatch(r"/api/report/([a-z0-9-]{1,40})(?:\.(json|csv|summary))?", self.path)

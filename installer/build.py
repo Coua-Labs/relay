@@ -23,7 +23,7 @@ PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d
 FILES = {
     **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
-                                     "project_job.py", "project_scan.py", "reporting.py", "storage_info.py")},
+                                     "project_job.py", "project_scan.py", "reporting.py", "storage_info.py", "health_monitor.py", "checkpoint_backup.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
                                      "execution.py", "elastic.py", "scheduling.py", "model_profiles.py", "evidence/manifest.json",
                                      "worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "pytorch_workload.py", "torch_recipe.py",

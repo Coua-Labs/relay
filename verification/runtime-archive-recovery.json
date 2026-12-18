@@ -1,0 +1,14 @@
+{
+  "damaged_source_sha256": "90ea4ed1305079cc6632d0df8ff4f1c18d59a0515dfc4861797dfdaf52fa2085",
+  "damaged_source_gzip_crc_failed": true,
+  "changed_bytes_in_one_layer": 2,
+  "verified_docker_layer": "sha256:c501c585273f98a38a72c644d2b33b9cc43a7c19f9a7f5f8dda91a275501228a",
+  "docker_base_image": "sha256:06e731c0ec754ba6deab5da1d5496278d0f2f109214d7907ff4db168c59cea8d",
+  "recovered_size_bytes": 4011648851,
+  "recovered_sha256": "80176677300d64341c6cc67ea9fc690a57da641b570223f545dcb2349fa2300b",
+  "recovered_path": "dist/phase10/recovered-runtime/adaptive-worker-final.tar.gz",
+  "historical_archive_copies_unmodified": true,
+  "candidate_installer_build_completed": true,
+  "verified_frozen_release_path": "dist/frozen-release-0.5.0",
+  "original_manifest_checks_passed": 55
+}

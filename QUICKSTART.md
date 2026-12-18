@@ -57,3 +57,5 @@ Close SE-315 and run the new installer. Windows keeps an extracted application f
 Use the matching downloaded installer with `--uninstall` after closing SE-315. For example, run `./SE315-Setup.exe --uninstall` in PowerShell or `sh ./SE315-Ubuntu-x64.run --uninstall` on Ubuntu. This removes that release's installed application and its active shortcut. Job state, downloaded models and Docker images stay on disk.
 
 Check **First-run checks and storage** before importing the worker. The pinned worker archive is roughly 4 GB and is reused when the exact image is already loaded. Budget 20 GiB of free space on the host volume and 14 GiB in the Docker engine filesystem for a cold import. Model files, submitted examples and checkpoints use additional space that varies by workload.
+
+For checkpoint backup and restoration, authenticated availability monitoring, and queue and resource reports, see the [operator guide](OPERATIONS.md).

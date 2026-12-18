@@ -392,6 +392,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
     if lease:
         save_json(marker, {"container": name})
     start = time.monotonic()
+    record.update(started_unix=time.time(), outcome="open")
 
     sample = {}
     telemetry_supported = True
@@ -433,6 +434,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             raise MembershipChanged
 
     try:
+        save_json(record_path, record)
         check_cancel()
         if lease:
             lease.phase = "profiling"
@@ -484,6 +486,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
              **({"required_vram_bytes": result["required_vram_bytes"]} if "required_vram_bytes" in result else {}))
         announce("Ready")
         if prepare_only:
+            record["outcome"] = "prepared"
             return
         if lending:
             await_gpu(runtime, lending, announce, authority, max_steps, memory_only=True)
@@ -544,6 +547,7 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                                 announce("complete")
                             except SetupError:
                                 pass  # The committed step is authoritative.
+                            record["outcome"] = "completed" if process.returncode == 0 else "failed_after_commit"
                             emit("Training complete.", stage="complete")
                             break
                     except RouteError:
@@ -557,19 +561,28 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
                     runtime.call("stop", "--time", "2", name)
                     process.terminate()
     except GpuContention:
+        record["outcome"] = "failed"
         try:
             announce("preflight")
         except SetupError:
             pass
         raise
+    except MembershipChanged:
+        record["outcome"] = "interrupted"
+        raise
     except Cancelled:
+        record["outcome"] = "interrupted"
         try:
             announce("left")
         except SetupError:
             pass
         raise
+    except Exception:
+        record["outcome"] = "failed"
+        raise
     finally:
         runtime.call("stop", "--time", "2", name)
+        record["finished_unix"] = time.time()
         record["worker_wall_seconds"] = round(time.monotonic() - start, 2)
         save_json(record_path, record)
         if lease:
@@ -822,8 +835,10 @@ def guest(runtime, args, state, save, state_dir):
             records = []
             base_path = None
             for item in ([archive] if cold else []) + files:
+                transfer_start = time.monotonic()
                 path, source, moved = obtain(authority, item, cache, preload)
-                records.append({"file": item["path"], "source": source, "downloaded_bytes": moved})
+                records.append({"file": item["path"], "source": source, "downloaded_bytes": moved,
+                                "elapsed_seconds": time.monotonic() - transfer_start})
                 if item is archive:
                     base_path = path
             if not cold:

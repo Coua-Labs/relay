@@ -467,6 +467,8 @@ def serve(root, bind, port, launcher_events=False):
                     path = authority.artifacts / rel
                 else:
                     return self.send(403, {'error': 'artifact not assigned'})
+                sent = 0
+                begin = time.perf_counter()
                 try:
                     with path.open('rb') as f:
                         size = path.stat().st_size
@@ -491,9 +493,16 @@ def serve(root, bind, port, launcher_events=False):
                         remaining = size - start
                         while remaining and (chunk := f.read(min(remaining, 1024 * 1024))):
                             self.wfile.write(chunk)
+                            sent += len(chunk)
                             remaining -= len(chunk)
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # Interrupted downloads must not print the peer's private address.
+                finally:
+                    if launcher_events and sent and (rel.startswith("model/") or rel == "worker.tar.gz"):
+                        event = {"worker": role, "kind": "runtime" if rel == "worker.tar.gz" else "model",
+                                 "bytes_sent": sent, "seconds": time.perf_counter() - begin}
+                        with trace_lock, (authority.root / "asset-transfers.jsonl").open("ab") as stream:
+                            stream.write(canonical(event) + b"\n")
                 return
             if self.path == '/assignment':
                 queued=time.perf_counter()

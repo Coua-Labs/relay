@@ -135,3 +135,15 @@ The Windows and Ubuntu installers can stage the application with `--install-only
 The [installation record](verification/installation-hardening.json) includes clean installs, upgrades from seeded 0.5.0 payloads, repeat Windows setup, startup, and scoped uninstall. Installed application payloads were 32,933,353 bytes on Windows and 570,718 bytes on Ubuntu WSL2. The Windows packaged guest reached pairing readiness after its Docker CUDA check. The existing 4,019,771,396-byte Docker image required no archive download. A machine without it needs the 4,011,648,851-byte verified archive. Reference model, dataset, and checkpoint sizes are recorded separately. Native Ubuntu and the peak disk usage of a fresh Docker import were unavailable in this trial.
 
 Run `python verify_installation.py --help` for the isolated package test.
+
+## Phase 10 — Cloud operations and recovery
+
+The [operator guide](OPERATIONS.md) documents a persistent key, snapshots with SQLite's backup API, authenticated encryption, clean restoration, a scheduled authenticated health probe and queue reporting. The job report records successful compute, transfers, abandoned work, recovery intervals and observed attempt duration. Timing records identify missing GPU, network and billing measurements.
+
+The [operations verification](verification/operations.json) used a fresh Windows package. A live snapshot recovered after the coordinator was killed. The first restored update committed in 24.02 s and the final weights matched the original run byte for byte. A modified archive was rejected. A synthetic four-update backup made a private Google Drive round trip, matched its original digest and restored on the source workstation into a new state directory. The local WAL test excluded an uncommitted update and scrubbed enrollment from the copy.
+
+A five-job burst completed three jobs, retained one cancellation and reported one induced setup failure. Median start wait was 198.77 s, p95 was 265.47 s and peak depth was three. The measured run included recovery time and met the one-hour queue-start target for that workload. The 30-minute desktop observation returned 29 successful authenticated samples and one failed startup sample for 96.67% availability. It included a 24-update CUDA job. The result applies to this local pilot window. Independent machine recovery, wider service availability and actual financial consumption remain unverified.
+
+Archive verification found two damaged bytes in a historical runtime copy. The [runtime recovery record](verification/runtime-archive-recovery.json) verifies a separate repaired copy against all 55 original release checksums. Historical files stayed in place.
+
+Phase 10 is recorded in the commit titled `Verify encrypted recovery and pilot operations`.

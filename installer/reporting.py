@@ -81,10 +81,75 @@ def measured_sum(values):
     return sum(available) if available else None
 
 
-def build(record, *, limit=None):
+def records_from(path):
+    if path.is_file():
+        with path.open(encoding="utf-8") as stream:
+            for line in stream:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue  # The final line may still be in flight.
+                if isinstance(record, dict):
+                    yield record
+
+
+def resource_accounting(report, checkpoint, state_directory):
+    metrics = report["metrics"]
+    updates = report["updates"]
+    recovery = []
+    for event in report["recovery_events"]:
+        if event.get("replay") and event.get("stamp") is not None:
+            when = next((point["commit_time"] for point in updates if point["update"] == event["step"] + 1), None)
+            if when is not None and when >= event["stamp"]:
+                recovery.append(when - event["stamp"])
+    attempts = []
+    transfers = []
+    if checkpoint is not None:
+        transfers = list(records_from(checkpoint.with_name("asset-transfers.jsonl")))
+        if state_directory and checkpoint.with_name("manifest.json").is_file():
+            try:
+                job = json.loads(checkpoint.with_name("manifest.json").read_bytes()).get("job")
+            except (OSError, ValueError):
+                job = None
+            for path in sorted(state_directory.glob("attempt-*.json")):
+                try:
+                    record = json.loads(path.read_bytes())
+                except (OSError, ValueError):
+                    continue
+                if job and record.get("job") == job:
+                    attempts.append({"role": record.get("role"), "outcome": record.get("outcome", "unknown"),
+                                     "wall_seconds": record.get("worker_wall_seconds")})
+    return {
+        "measured": {
+            "committed_worker_compute_seconds": metrics["worker_compute_seconds"],
+            "calibration_seconds": metrics["worker_calibration_seconds"],
+            "peer_wait_seconds": metrics["peer_wait_seconds"],
+            "input_bytes_reported": metrics["input_bytes"],
+            "gradient_bytes_committed": metrics["receipt_gradient_bytes"],
+            "gradient_upload_seconds": metrics["gradient_upload_seconds"],
+            "adapter_download_seconds": metrics["adapter_download_seconds"],
+            "model_socket_write_bytes": measured_sum(item["bytes_sent"] for item in transfers if item["kind"] == "model"),
+            "model_transfer_seconds": measured_sum(item["seconds"] for item in transfers if item["kind"] == "model"),
+            "runtime_socket_write_bytes": measured_sum(item["bytes_sent"] for item in transfers if item["kind"] == "runtime"),
+            "abandoned_receipts": report["abandoned_receipts"],
+            "abandoned_compute_seconds": metrics["abandoned_receipt_compute_seconds"],
+            "abandoned_input_bytes": metrics["abandoned_receipt_input_bytes"],
+            "recovery_event_to_commit_seconds": recovery,
+            "observed_attempts": attempts,
+            "finished_local_attempt_wall_seconds": measured_sum(item["wall_seconds"] for item in attempts),
+        },
+        "estimated": {"price_or_cost": None},
+        "unavailable": ["physical GPU busy time or energy", "work lost before an unreported receipt",
+                        "wall duration of open attempts or unreported remote attempts",
+                        "total accelerator idle time and billed provider charges"],
+    }
+
+
+def build(record, *, limit=None, state_directory=None):
     report = {key: value for key, value in record.items() if key != "checkpoint"}
     report.update(updates=[], recovery_events=[], abandoned_receipts=None)
     path = record.get("checkpoint")
+    checkpoint = None
     if path and (checkpoint := Path(path)).is_file():
         try:
             config = json.loads(checkpoint.with_name("manifest.json").read_bytes())["training"]
@@ -172,9 +237,10 @@ def build(record, *, limit=None):
             "measurement_notes": [
                 "Worker compute time sums reported compute on committed receipts.",
                 "Gradient bytes count committed payloads and input bytes count reported data transfers.",
-                "Uncommitted computation and network traffic are outside these counters.",
+                "The resources section separately records abandoned receipts and observed attempts.",
             ],
         }
+        report["resources"] = resource_accounting(report, checkpoint, state_directory)
     return report
 
 
@@ -197,3 +263,73 @@ def csv_report(report):
             writer.writerow(row | {key: value for key, value in worker.items() if key != "work_units"})
     return output.getvalue().encode("utf-8")
 
+
+def queue_wait(record):
+    submitted, started = record.get("submitted_at"), record.get("started_at")
+    return max(0, started - submitted) if submitted is not None and started is not None else None
+
+
+def queue_summary(records):
+    """Measure one launcher slot from the first submission through the observation end."""
+    import statistics
+    import time
+
+    observed = time.time()
+    waits = []
+    counts = {}
+    timestamps = []
+    starts = []
+    busy = []
+    jobs = []
+    for name, record in records.items():
+        submitted = record.get("submitted_at")
+        started = record.get("started_at")
+        finished = record.get("finished_at")
+        state = record.get("status", "unknown")
+        wait = queue_wait(record)
+        counts[state] = counts.get(state, 0) + 1
+        jobs.append({"id": name, "status": state, "submitted_at": submitted, "started_at": started,
+                     "finished_at": finished, "queue_wait_seconds": wait,
+                     "queue_depth_at_submission": record.get("queue_depth_at_submission")})
+        if submitted is None:
+            continue
+        timestamps.append(submitted)
+        if finished is not None:
+            timestamps.append(finished)
+        if wait is not None:
+            waits.append(wait)
+            busy.append((started, max(started, finished or observed)))
+        elif state in ("queued", "recovering"):
+            timestamps.append(observed)
+        queued_until = started or finished or observed
+        if queued_until > submitted:
+            starts.extend(((submitted, 1), (queued_until, -1)))
+    depth = peak = 0
+    for _, change in sorted(starts):
+        depth += change
+        peak = max(peak, depth)
+    busy_seconds = 0
+    last_end = 0
+    for start, stop in sorted(busy):
+        busy_seconds += max(0, stop - max(start, last_end))
+        last_end = max(stop, last_end)
+    timestamps.extend(stop for _, stop in busy)
+    interval = max(timestamps) - min(timestamps) if timestamps else 0
+    waits.sort()
+    return {"jobs": jobs, "counts": counts, "current_depth": counts.get("queued", 0),
+            "peak_queue_depth": peak, "started_jobs": len(waits),
+            "median_wait_seconds": statistics.median(waits) if waits else None,
+            "p95_wait_seconds": waits[math.ceil(.95 * len(waits)) - 1] if waits else None,
+            "max_wait_seconds": waits[-1] if waits else None, "observation_seconds": interval,
+            "completed_jobs_per_hour": ratio(counts.get("completed", 0) * 3600, interval),
+            "launcher_slot_utilization": ratio(busy_seconds, interval)}
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Summarize an SE-315 notebook queue.")
+    parser.add_argument("state_directory", type=Path)
+    args = parser.parse_args()
+    records = json.loads((args.state_directory / "project-queue.json").read_bytes())
+    print(json.dumps(queue_summary(records), indent=2))
