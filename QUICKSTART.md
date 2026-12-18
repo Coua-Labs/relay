@@ -49,3 +49,11 @@ Use the same app release on both computers. The host opens a shared session over
 Open **Training history and reports** to compare two saved runs, download JSON or CSV, or open an exported model folder. Each comparison shows the selected run's wall time, update count, measured work rate and evaluation. The current job also shows validation loss when recorded, held-out metrics, and the synchronization and input traffic reported by its workers. Use **Notebook queue** to see the model and position of waiting jobs or cancel one.
 
 The integration panel can draft a causal, supervised or approved custom submission from the selected workload, batch, duration and checkpoint settings. Run that draft in the Python environment that owns the model or dataset. Use the launcher’s role and worker optimization controls for device and precision preferences. [Compatibility](COMPATIBILITY.md)
+
+### Upgrade, rollback and removal
+
+Close SE-315 and run the new installer. Windows keeps an extracted application folder for each installer. Ubuntu switches the active release while retaining earlier application folders. Keep a copy of the previous installer and rerun it to make that version active again. Keep a backup of your job and model state before you upgrade or roll back.
+
+Use the matching downloaded installer with `--uninstall` after closing SE-315. For example, run `./SE315-Setup.exe --uninstall` in PowerShell or `sh ./SE315-Ubuntu-x64.run --uninstall` on Ubuntu. This removes that release's installed application and its active shortcut. Job state, downloaded models and Docker images stay on disk.
+
+Check **First-run checks and storage** before importing the worker. The pinned worker archive is roughly 4 GB and is reused when the exact image is already loaded. Budget 20 GiB of free space on the host volume and 14 GiB in the Docker engine filesystem for a cold import. Model files, submitted examples and checkpoints use additional space that varies by workload.

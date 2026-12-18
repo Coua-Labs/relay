@@ -30,7 +30,13 @@ static class Launcher
                  Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE")) != "AMD64")
                 throw new InvalidOperationException("This launcher requires an x64 Windows PC.");
             string executable = Assembly.GetExecutingAssembly().Location;
-            string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SE315", "releases");
+            string isolated = Environment.GetEnvironmentVariable("SE315_INSTALL_ROOT");
+            string appRoot = String.IsNullOrWhiteSpace(isolated)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SE315")
+                : Path.GetFullPath(isolated);
+            string root = Path.Combine(appRoot, "releases");
+            bool uninstall = arguments.SequenceEqual(new[] {"--uninstall"});
+            bool installOnly = arguments.SequenceEqual(new[] {"--install-only"});
             using (var mutex = new Mutex(false, @"Local\SE315-release-" + Regex.Replace(Environment.UserName, @"\W", "_")))
             {
                 try { mutex.WaitOne(); }
@@ -43,6 +49,22 @@ static class Launcher
                         string id = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").Substring(0, 24);
                         string release = Path.Combine(root, id);
                         string installed = Path.Combine(release, "SE315-Setup.exe");
+                        if (uninstall)
+                        {
+                            if (String.Equals(executable, installed, StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException("Run --uninstall from the downloaded installer outside the installation folder.");
+                            if (Directory.Exists(release))
+                            {
+                                RejectLinks(appRoot);
+                                RejectLinks(root);
+                                CheckTree(release);
+                                if (!File.Exists(installed) || !File.Exists(Path.Combine(release, "release.json")))
+                                    throw new InvalidOperationException("The selected directory does not contain a complete installation.");
+                                Directory.Delete(release, true);
+                            }
+                            if (String.IsNullOrWhiteSpace(isolated)) Shortcut(installed, true);
+                            return 0;
+                        }
                         if (!Directory.Exists(release))
                         {
                             string stage = release + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -51,7 +73,12 @@ static class Launcher
                             {
                                 payload.Position = 0;
                                 using (var zip = new ZipArchive(payload, ZipArchiveMode.Read))
+                                {
+                                    long bytes = zip.Entries.Sum(entry => entry.Length) + new FileInfo(executable).Length;
+                                    if (new DriveInfo(Path.GetPathRoot(stage)).AvailableFreeSpace < bytes + 1024 * 1024)
+                                        throw new InvalidOperationException("Free space in the installation volume before extracting SE-315.");
                                     zip.ExtractToDirectory(stage);
+                                }
                                 File.Copy(executable, Path.Combine(stage, "SE315-Setup.exe"));
                                 Directory.Move(stage, release);
                             }
@@ -60,7 +87,10 @@ static class Launcher
                                 if (Directory.Exists(stage)) Directory.Delete(stage, true);
                             }
                         }
-                        Shortcut(installed);
+                        if (!File.Exists(installed) || !File.Exists(Path.Combine(release, "python", "python.exe")))
+                            throw new InvalidOperationException("The installed files are incomplete. Use the downloaded installer to inspect this release.");
+                        if (String.IsNullOrWhiteSpace(isolated)) Shortcut(installed, false);
+                        if (installOnly) return 0;
                         executable = installed;
                     }
                 }
@@ -100,12 +130,35 @@ static class Launcher
         else Console.Error.WriteLine(message);
     }
 
-    static void Shortcut(string executable)
+    static void RejectLinks(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException("Uninstall requires an installation without junctions or symbolic links.");
+    }
+
+    static void CheckTree(string path)
+    {
+        RejectLinks(path);
+        foreach (string entry in Directory.EnumerateFileSystemEntries(path))
+        {
+            RejectLinks(entry);
+            if (Directory.Exists(entry)) CheckTree(entry);
+        }
+    }
+
+    static void Shortcut(string executable, bool remove)
     {
         string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         Directory.CreateDirectory(programs);
+        string path = Path.Combine(programs, "SE-315.lnk");
+        if (remove && !File.Exists(path)) return;
         var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        dynamic shortcut = ((dynamic)shell).CreateShortcut(Path.Combine(programs, "SE-315.lnk"));
+        dynamic shortcut = ((dynamic)shell).CreateShortcut(path);
+        if (remove)
+        {
+            if (String.Equals((string)shortcut.TargetPath, executable, StringComparison.OrdinalIgnoreCase)) File.Delete(path);
+            return;
+        }
         if (shortcut.TargetPath != executable)
         {
             shortcut.TargetPath = executable;

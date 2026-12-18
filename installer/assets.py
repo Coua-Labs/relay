@@ -161,8 +161,10 @@ def obtain(client, item, cache, preload=None):
     path = cache / relative
     partial = path.with_name(f"{path.name}.{digest}.part")
     source = preload / relative if preload else None
-    if not path.resolve().is_relative_to(cache.resolve()):
-        raise SetupError("Select a cache without symbolic links that point outside the cache.")
+    root = cache.resolve()
+    if (not path.resolve().is_relative_to(root) or partial.is_symlink()
+            or not partial.resolve().is_relative_to(root)):
+        raise SetupError("Choose a cache where the asset and its partial download stay within the cache folder.")
     if verified(path, size, digest):
         emit(f"Reused {relative} ({size:,} bytes) at {path}", asset_done=relative, asset_size=size, asset_source="reused")
         return path, "reused", 0

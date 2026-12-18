@@ -127,3 +127,11 @@ The existing dashboard displays validation and domain metrics, measured communic
 The [dashboard trial](verification/dashboard.json) exercised idle configuration, active local training, a mixed queue, completed-run comparison and a failed setup in Chrome. The controller restart preserved queue order and cancellation. The vision and causal runs completed four and two CUDA updates respectively. Multi-worker allocation, departure and recovery were rendered using the recorded shared-GPU trial. Installer, queue and report checks passed.
 
 Phase 8 is recorded in the commit titled `Generalize workload metrics and dashboard job management`.
+
+## Phase 9 — Installation and storage
+
+The Windows and Ubuntu installers can stage the application with `--install-only` or remove the matching release with `--uninstall`. The Windows launcher checks available space before extraction. Ubuntu checks the Python version. The asset downloader rejects partial paths outside its application cache. The disk panel reports the exact pinned image size, whether a runtime download is required, and the host and engine space budgets for cold import.
+
+The [installation record](verification/installation-hardening.json) includes clean installs, upgrades from seeded 0.5.0 payloads, repeat Windows setup, startup, and scoped uninstall. Installed application payloads were 32,933,353 bytes on Windows and 570,718 bytes on Ubuntu WSL2. The Windows packaged guest reached pairing readiness after its Docker CUDA check. The existing 4,019,771,396-byte Docker image required no archive download. A machine without it needs the 4,011,648,851-byte verified archive. Reference model, dataset, and checkpoint sizes are recorded separately. Native Ubuntu and the peak disk usage of a fresh Docker import were unavailable in this trial.
+
+Run `python verify_installation.py --help` for the isolated package test.

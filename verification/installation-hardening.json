@@ -1,0 +1,62 @@
+{
+  "packages": {
+    "SE315-Ubuntu-x64.run": 165180,
+    "gpu_pool-0.5.0-py3-none-any.whl": 24904,
+    "SE315-Setup.exe": 11134976
+  },
+  "windows": {
+    "clean_seconds": 0.1716535999998996,
+    "installed_release_bytes": 32933353,
+    "upgrade_seconds": 0.18621079999979884,
+    "repeat_install_seconds": 0.040641199999981836,
+    "controller_startup_seconds": 0.21633520000000317,
+    "uninstall_seconds": 0.053167700000130935,
+    "seeded_0_5_0_release_preserved": true,
+    "state_and_unrelated_files_preserved": true
+  },
+  "ubuntu": {
+    "scope": "Ubuntu 26.04 WSL2",
+    "installed_release_bytes": 570718,
+    "clean_seconds": 0.039306673,
+    "upgrade_seconds": 0.025657858,
+    "entrypoint_seconds": 0.118409408,
+    "uninstall_seconds": 0.012025255,
+    "state_and_seeded_0_5_0_release_preserved": true
+  },
+  "packages_sha256": {
+    "SE315-Ubuntu-x64.run": "37734cb69097031829ec5e553fcbae369a474c53bbde629e41d0dd686e9d0e16",
+    "gpu_pool-0.5.0-py3-none-any.whl": "11535e2248198e0ba2ec504fc78f16002b868f18e6eda069b9452c902a0f47f1",
+    "SE315-Setup.exe": "47a610f85fad85aa7865cbf82c90a746bdb247ff5fd25e14dc6865de5eca1351"
+  },
+  "runtime": {
+    "pinned_image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+    "docker_image_inspect_bytes": 4019771396,
+    "first_run_archive_bytes": 4011648851,
+    "exact_image_already_loaded_download_bytes": 0,
+    "cold_import_host_budget_bytes": 21474836480,
+    "cold_import_engine_budget_bytes": 15032385536,
+    "fresh_cold_import_peak_measured": false
+  },
+  "guest_preflight": {
+    "packaged_windows": true,
+    "clean_guest_state": true,
+    "same_physical_gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "pinned_image_reused": true,
+    "setup_stage": "ready",
+    "separate_gpu_pairing": false
+  },
+  "reference_storage": {
+    "qwen": {
+      "model_file_bytes": 988113836,
+      "model_size_source": "frozen packaged run manifest",
+      "example_cache_bytes": 2604,
+      "checkpoint_bytes": 8962048
+    },
+    "smollm2": {
+      "model_file_bytes": 269062087,
+      "model_size_source": "frozen packaged run manifest",
+      "example_cache_bytes": 1306,
+      "checkpoint_bytes": 4853760
+    }
+  }
+}

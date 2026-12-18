@@ -64,6 +64,10 @@ def inventory(directory, app_root, assets, jobs, image, base):
             info = json.loads(output(result))
     command = cli if info else None
     loaded = pinned_image_loaded(command, image)
+    image_size = None
+    if loaded:
+        size = output(run(command, "image", "inspect", "--format", "{{.Size}}", image, timeout=4))
+        image_size = int(size) if size.isdecimal() else None
     gpu = gpu_samples()
     linux = platform.freedesktop_os_release() if not WINDOWS else {}
     supported = platform.machine().lower() in ("amd64", "x86_64") and (
@@ -98,8 +102,11 @@ def inventory(directory, app_root, assets, jobs, image, base):
         "Available system RAM": available_ram(),
         "Available app disk space": free_volume(directory)[1],
         "Available Docker disk space": docker_free,
-        "Cold import space budget": 20 * GIB,
+        "Cold import host space budget": 20 * GIB,
+        "Cold import engine space budget": 14 * GIB,
         "Runtime archive download": base["archive_bytes"],
+        "Runtime bytes to download for this computer": 0 if loaded else base["archive_bytes"],
+        "Pinned Docker image size": image_size,
         "App payload": directory_bytes(app_root),
         "Guest model cache": directory_bytes(default_guest_cache / "model"),
         "Guest downloaded worker archive": helper_archive.stat().st_size if owned_archive and owned_archive.is_file() else 0,
