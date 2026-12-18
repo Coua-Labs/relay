@@ -41,3 +41,22 @@ with TemporaryDirectory() as location:
     assert {(row["role"], row["training_loss"], row["update"]) for row in rows} == {
         ("host", "1.0", "1"), ("guest", "1.0", "1")}
 
+
+
+    with closing(sqlite3.connect(checkpoint)) as db, db:
+        db.execute("DELETE FROM commits")
+        db.execute("INSERT INTO commits VALUES (0, ?)", (json.dumps({
+            "gradient_weight": 2, "work_units": 3, "work_unit": "images", "coordinator_step_seconds": 2,
+            "evaluation": {"description": "held-out examples", "loss": .5, "metrics": {"accuracy": .75}},
+            "workers": [{"worker": "host", "count": 2, "loss_sum": 4, "examples": ["a", "b", "c"],
+                         "_work_units": 3, "compute_seconds": 1.5, "_receive_seconds": .2,
+                         "adapter_download_seconds": .1, "peak_reserved_vram_bytes": 1234}]
+        }),))
+    summary = build({"id": "vision", "checkpoint": str(checkpoint), "status": "running"})
+    point, = summary["updates"]
+    assert point["valid_targets"] is None and "perplexity" not in summary
+    assert point["work_units_per_second"] == 1.5 and point["training_loss"] == 2
+    assert point["workers"]["host"]["work_units_per_compute_second"] == 2
+    assert abs(point["gradient_sync_seconds"] - .3) < 1e-9
+    assert summary["held_out_metrics"] == {"accuracy": .75}
+    assert summary["metrics"]["peak_reserved_vram_bytes"] == 1234

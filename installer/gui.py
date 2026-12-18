@@ -164,11 +164,18 @@ class Controller:
                 and state.get("stage") in ("stopped", "error")))
             state["has_guest_enrollment"] = bool(self.setup.get("guest_job"))
             state["project_mode"] = self.setup.get("project_mode")
-            state["history"] = [
-                {key: record.get(key) for key in ("id", "status", "started_at", "dataset")}
-                for record in list(self.reports.values())[-30:][::-1]]
-            state["queue"] = [{"id": name, "position": position, "submitted_at": self.projects[name]["submitted_at"]}
-                              for position, name in enumerate(self.waiting(), 1)]
+            records = list(self.reports.values())
+            records.extend(self.inactive_report(name) for name, item in self.projects.items()
+                           if name not in self.reports and item.get("status") in ("cancelled", "failed"))
+            records.sort(key=lambda row: row.get("started_at") or row.get("submitted_at") or 0, reverse=True)
+            state["history"] = [{key: record.get(key) for key in (
+                "id", "status", "started_at", "submitted_at", "dataset", "model", "workload_contract")}
+                for record in records[:30]]
+            state["queue"] = []
+            for position, name in enumerate(self.waiting(), 1):
+                recipe = read(self.directory / "submissions" / name / "recipe.json", {})
+                state["queue"].append(dict(id=name, position=position, submitted_at=self.projects[name]["submitted_at"],
+                                           model=recipe.get("model"), workload=recipe.get("workload_contract")))
             return state
 
     def save_report(self, name, **fields):
@@ -176,9 +183,19 @@ class Controller:
         se315.save_json(self.reports_path, reports)
         self.reports = reports
 
+    def inactive_report(self, name):
+        project = self.projects[name]
+        recipe = read(self.directory / "submissions" / name / "recipe.json", {})
+        return {key: project.get(key) for key in ("status", "submitted_at", "started_at", "finished_at", "message")} | {
+            "id": name, "model": recipe.get("model"), "workload_contract": recipe.get("workload_contract"),
+            "dataset": "Notebook submission",
+        }
+
     def job_report(self, name, limit=None):
         with self.guard:
             record = self.reports.get(name)
+            if not record and self.projects.get(name, {}).get("status") in ("cancelled", "failed"):
+                record = self.inactive_report(name)
             if not record:
                 raise SetupError("This app has no report for that job.")
             record = dict(record)
@@ -430,6 +447,7 @@ class Controller:
                                  submitted_at=self.projects.get(name, {}).get("submitted_at", started),
                                  finished_at=None, role=role, model=spec.get("model", project_job.MODEL) if project else project_job.MODEL,
                                  dataset="Notebook submission" if project else "Built-in Qwen reference dataset",
+                                 workload_contract=spec.get("workload_contract", "causal-lora-v1") if project else "causal-lora-v1",
                                  maximum=steps, batch=batch, policy=policy, delivery=delivery, prefetch=prefetch)
             if project and name in self.projects:
                 self.update_project(name, status="running", checkpoint=str(checkpoint),
@@ -645,13 +663,16 @@ def handler(controller, key):
                 return self.respond(200, (HERE / name).read_bytes(), mime)
             if self.allowed() and self.path == "/api/status":
                 return self.respond(200, controller.state())
-            match = re.fullmatch(r"/api/report/([a-z0-9-]{1,40})(?:\.(json|csv))?", self.path)
+            match = re.fullmatch(r"/api/report/([a-z0-9-]{1,40})(?:\.(json|csv|summary))?", self.path)
             if self.allowed() and match:
                 name, format = match.groups()
                 try:
                     report = controller.job_report(name, limit=None if format else 120)
                 except SetupError as error:
                     return self.respond(409, {"error": str(error)})
+                if format == "summary":
+                    report.pop("updates", None)
+                    return self.respond(200, report)
                 if format == "csv":
                     return self.respond(200, reporting.csv_report(report), "text/csv; charset=utf-8", name + ".csv")
                 return self.respond(200, report, filename=name + ".json" if format else None)
@@ -769,11 +790,22 @@ def handler(controller, key):
                     if not link.get("share"):
                         raise SetupError("Ask the host to share their Tailscale device with your account.")
                     webbrowser.open(link["share"])
-                elif self.path == "/api/checkpoint":
-                    checkpoint = controller.state().get("checkpoint")
-                    if not checkpoint or not Path(checkpoint).is_file():
-                        raise SetupError("The checkpoint is available after the coordinator starts.")
-                    folder = str(Path(checkpoint).parent)
+                elif self.path in ("/api/checkpoint", "/api/report-artifact"):
+                    if self.path == "/api/report-artifact":
+                        name = data.get("id")
+                        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]{1,40}", name):
+                            raise SetupError("Choose a saved training job.")
+                        with controller.guard:
+                            record = controller.reports.get(name, {})
+                            artifact = record.get("artifact_path")
+                        if not artifact or not Path(artifact).is_dir():
+                            raise SetupError("The saved artifact folder is unavailable.")
+                        folder = str(Path(artifact))
+                    else:
+                        checkpoint = controller.state().get("checkpoint")
+                        if not checkpoint or not Path(checkpoint).is_file():
+                            raise SetupError("The checkpoint is available after the coordinator starts.")
+                        folder = str(Path(checkpoint).parent)
                     if WINDOWS:
                         os.startfile(folder)
                     else:

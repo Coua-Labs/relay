@@ -25,7 +25,12 @@
         <select id="report-job"></select>
         <button id="report-json" class="quiet" type="button">Download JSON</button>
         <button id="report-csv" class="quiet" type="button">Download CSV</button>
+        <button id="report-artifact" class="quiet" type="button">Open model folder</button>
+        <label for="compare-job">Compare with</label>
+        <select id="compare-job"></select>
+        <button id="report-compare" class="quiet" type="button">View comparison</button>
       </div>
+      <div class="comparison-grid" id="report-comparison" aria-live="polite"></div>
     </details>
     <section id="home">
       <details id="setup-checks">
@@ -76,6 +81,26 @@
             <dl class="metric-grid" id="project-assessment" hidden></dl>
             <label for="project-candidate">Training calls found in source</label>
             <select id="project-candidate"><option value="">Choose after assessment</option></select>
+            <details id="recipe-panel">
+              <summary>Configure the integration draft</summary>
+              <div class="fields">
+                <label for="recipe-kind">Workload</label>
+                <select id="recipe-kind"><option value="trainer">Existing Trainer</option><option value="causal">Causal LoRA</option><option value="supervised">Supervised PyTorch</option><option value="custom">Approved PyTorch factory</option></select>
+                <div id="recipe-fields" hidden>
+                  <label for="recipe-model" id="recipe-model-label">Model</label><input id="recipe-model" type="text">
+                  <label for="recipe-data" id="recipe-data-label">Dataset</label><input id="recipe-data" type="text">
+                  <div id="recipe-supervised">
+                    <label for="recipe-loss">Loss</label><select id="recipe-loss"><option value="cross_entropy">Cross-entropy</option><option value="mse">Mean squared error</option><option value="bce_with_logits">Binary cross-entropy with logits</option></select>
+                    <label for="recipe-optimizer">Optimizer</label><select id="recipe-optimizer"><option value="adamw">AdamW</option><option value="adam">Adam</option><option value="sgd">SGD</option></select>
+                  </div>
+                  <div id="recipe-custom" hidden><label for="recipe-factory">Reviewed factory file</label><input id="recipe-factory" value="reviewed_workload.py"></div>
+                  <label for="recipe-batch">Global batch</label><input id="recipe-batch" type="number" min="1" max="65536" value="8">
+                  <label for="recipe-duration" id="recipe-duration-label">Updates</label><input id="recipe-duration" type="number" min="1" max="65536" value="2">
+                  <label for="recipe-checkpoint">Checkpoint every N updates, or 0 for the latest only</label><input id="recipe-checkpoint" type="number" min="0" max="65536" value="0">
+                </div>
+                <button id="recipe-draft" class="quiet" type="button">Apply settings to draft</button>
+              </div>
+            </details>
             <label for="project-example">Integration draft</label>
             <textarea id="project-example" rows="7" readonly spellcheck="false">import gpu_pool
 
@@ -181,9 +206,9 @@ print(result['adapter_path'])</textarea>
         <dl class="metric-grid" id="metrics-summary"></dl>
         <p class="muted" id="metrics-empty">Metrics will appear after the first committed update.</p>
         <div class="chart-grid" id="metrics-charts" hidden>
-          <figure><figcaption>Training loss</figcaption><canvas id="loss-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Effective targets per second</figcaption><canvas id="throughput-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Worker targets per compute second</figcaption><canvas id="worker-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption>Training and validation loss</figcaption><canvas id="loss-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption id="work-caption">Useful work per second</figcaption><canvas id="throughput-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption id="worker-caption">Worker work per compute second</figcaption><canvas id="worker-chart" width="440" height="136"></canvas></figure>
           <figure><figcaption>Examples per worker</figcaption><canvas id="allocation-chart" width="440" height="136"></canvas></figure>
           <figure><figcaption>Measured transfer time per worker</figcaption><canvas id="transfer-chart" width="440" height="136"></canvas></figure>
           <figure><figcaption>Reported GPU utilization</figcaption><canvas id="utilization-chart" width="440" height="136"></canvas></figure>

@@ -46,4 +46,6 @@ print(assessment["review"])
 
 Use the same app release on both computers. The host opens a shared session over an existing private HTTPS route and copies a pairing link. On the other computer, open **Lend my GPU**, paste the link, verify the invite, and select **Lend when free**. Keep the link private. The guest can pause or stop lending. In Automatic mode a guest can remain on standby if compatible timing data is missing or its estimated contribution is too small.
 
-Open **Training history and reports** after completion to download JSON and CSV. For model pins, dataset formats and limits, see [Compatibility](COMPATIBILITY.md).
+Open **Training history and reports** to compare two saved runs, download JSON or CSV, or open an exported model folder. Each comparison shows the selected run's wall time, update count, measured work rate and evaluation. The current job also shows validation loss when recorded, held-out metrics, and the synchronization and input traffic reported by its workers. Use **Notebook queue** to see the model and position of waiting jobs or cancel one.
+
+The integration panel can draft a causal, supervised or approved custom submission from the selected workload, batch, duration and checkpoint settings. Run that draft in the Python environment that owns the model or dataset. Use the launcher’s role and worker optimization controls for device and precision preferences. [Compatibility](COMPATIBILITY.md)

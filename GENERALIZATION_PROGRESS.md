@@ -119,3 +119,11 @@ Admission now includes model and trainable sizes, encoded gradient traffic, inpu
 The [benchmark report](PERFORMANCE.md) and [raw verification record](verification/scheduling-performance.json) include 36 paired trials at 10, 50 and 100 updates across cold and cached calibration for two payload sizes. The largest job at 100 updates achieved a cold median ratio of 0.986× and a cached median ratio of 1.096×. The four workload categories passed FP32, BF16 and FP16 quality checks. The paired loopback fetch median was 1.059 s for individual requests and 0.108 s for one bundle. The historical Qwen batch 1,024 and 2,048 replays took 57.96 s and 82.50 s, respectively, with both processes on one RTX 5060 Ti. An injected sustained slowdown shifted the guest from four to one example per update, and a real worker stop resumed the same assignment after 9.88 s. Independent GPUs and WAN conditions remain pending.
 
 Phase 7 is recorded in the commit titled `Measure and improve workload-aware scheduling`.
+
+## Phase 8 — Workload-aware dashboard
+
+The existing dashboard displays validation and domain metrics, measured communication, gradient exchange, and device allocation. It includes a workload-specific integration draft, saved-run comparison, JSON and CSV reporting, model-folder retrieval and persisted cancellation history. It keeps the notebook queue and its resume flow.
+
+The [dashboard trial](verification/dashboard.json) exercised idle configuration, active local training, a mixed queue, completed-run comparison and a failed setup in Chrome. The controller restart preserved queue order and cancellation. The vision and causal runs completed four and two CUDA updates respectively. Multi-worker allocation, departure and recovery were rendered using the recorded shared-GPU trial. Installer, queue and report checks passed.
+
+Phase 8 is recorded in the commit titled `Generalize workload metrics and dashboard job management`.

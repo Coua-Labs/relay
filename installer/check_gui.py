@@ -62,6 +62,10 @@ if __name__ == "__main__":
 
         controller.cancel_project(waiting[0])
         assert controller.project_status(waiting[0])["status"] == "cancelled"
+        history = {item["id"]: item for item in controller.state()["history"]}
+        assert history[waiting[0]]["status"] == "cancelled"
+        assert controller.job_report(waiting[0])["updates"] == []
+
         assert controller.project_status(waiting[1])["queue_position"] == 1
         new = submit(9)
         started = controller.project_status(active)["started_at"]

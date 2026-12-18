@@ -190,9 +190,16 @@ function renderExecution() {
   const estimate = !plan ? (execution.elastic ? "Start whenever you’re ready. Guests can join during training." : "Start whenever you’re ready.")
     : plan.seconds == null ? "Estimated completion unavailable. Compatible timing data is insufficient."
       : `Estimated completion ${duration(plan.seconds)} · range ${plan.range.map(duration).join("–")}${plan.saved_seconds > 0 ? ` · estimated savings ${duration(plan.saved_seconds)} (${(plan.improvement * 100).toFixed(0)}%)` : ""}`;
+  const recent = report?.id === state.run_id ? report.updates.at(-1) : null;
+  const unit = recent?.work_unit || plan?.admission?.work_unit || (state.workload === "pytorch-supervised" ? "examples" : "targets");
+  const localEstimate = plan?.alternatives?.find(option => option.workers.length === 1)?.seconds;
   const metrics = [
+    localEstimate != null && `Estimated local completion ${duration(localEstimate)}`,
+    plan?.admission?.gradient_wire_bytes != null && `Gradient upload per worker ${bytes(plan.admission.gradient_wire_bytes)}`,
+    recent?.communication_seconds != null && `Last update transfer ${fmt(recent.communication_seconds, 3)}s`,
+    recent?.communication_seconds > recent?.seconds / 2 && "Transfer exceeded half the last update time",
     state.stage !== "complete" && execution.estimated_remaining_seconds != null && `Estimated remaining ${duration(execution.estimated_remaining_seconds)}`,
-    execution.throughput != null && `${Math.round(execution.throughput)} targets/sec last update`,
+    execution.throughput != null && `${Math.round(execution.throughput)} ${unit}/s last update`,
     state.execution_elapsed != null && `Measured elapsed ${duration(state.execution_elapsed)}`
   ].filter(Boolean);
   text("execution-estimate", [estimate, ...metrics].join(" · "));
@@ -215,8 +222,10 @@ function renderExecution() {
       checkbox.addEventListener("change", () => checkbox.checked ? manualDevices.add(device.role) : manualDevices.delete(device.role));
       caption.append(checkbox);
     }
-    const count = (execution.allocation?.split || plan?.split || {})[device.role];
-    const stateLabel = plan ? count ? `Selected · ${(count * 100 / state.batch).toFixed(0)}% initial batch` : "Standby"
+    const split = execution.allocation?.split || plan?.split || {};
+    const count = split[device.role];
+    const assigned = Object.values(split).reduce((sum, size) => sum + size, 0);
+    const stateLabel = plan ? count ? `Selected · ${(count * 100 / assigned).toFixed(0)}% of this batch` : "Standby"
       : device.ready ? "Available" : "Waiting for GPU";
     const lifecycle = {disconnected: "Temporarily disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
       stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
@@ -229,7 +238,8 @@ function renderExecution() {
     caption.append([label(device.role), device.name, description,
       count != null && count + " examples", free != null && total != null && free + "/" + total + " MiB free",
       device.rtt != null && Math.round(device.rtt * 1000) + " ms RTT",
-      performance?.targets_per_compute_second != null && fmt(performance.targets_per_compute_second) + " targets/s",
+      (performance?.work_units_per_compute_second ?? performance?.targets_per_compute_second) != null &&
+        fmt(performance.work_units_per_compute_second ?? performance.targets_per_compute_second) + " " + unit + "/s",
       age != null && "Seen " + formatDuration(age) + " ago"].filter(Boolean).join(" · "));
     item.append(caption);
     if (canManage && device.role !== "host" && !["revoked", "stopped"].includes(device.lifecycle)) {
@@ -484,7 +494,9 @@ function renderMetrics() {
   const fields = {
     Model: active?.model || state.model || "Qwen/Qwen2.5-0.5B",
     Dataset: active?.dataset || (state.project_id ? "Notebook submission" : "Built-in Qwen reference dataset"),
-    "Global batch": state.batch,
+    "Global batch": state.batch ?? active?.training?.global_batch,
+    ...(active?.training?.optimizer ? {Optimizer: active.training.optimizer.toUpperCase()} : {}),
+    ...(active?.training?.loss ? {"Loss": active.training.loss.replaceAll("_", " ")} : {}),
     ...(state.trainable_parameters == null ? {} : {
       "Trainable parameters": state.trainable_parameters.toLocaleString(),
       "Model parameter memory": (state.parameter_bytes / 2 ** 20).toFixed(1) + " MiB"
@@ -499,13 +511,22 @@ function renderMetrics() {
     "Active GPUs": running,
     "Latest commit": state.step || null,
     "Training loss": fmt(last?.training_loss, 4),
-    ...(active?.held_out_loss == null ? {} : {"Held-out loss": fmt(active.held_out_loss, 4)}),
+    ...(active?.held_out_loss == null ? {} : {
+      [active.training?.loss === "mse" && active.training?.reduction !== "sum" ? "Held-out MSE" : "Held-out loss"]:
+        fmt(active.held_out_loss, 4)
+    }),
     ...(active?.held_out_metrics?.accuracy == null ? {} : {"Held-out accuracy": fmt(active.held_out_metrics.accuracy * 100) + "%"}),
     ...(active?.held_out_metrics?.mae == null ? {} : {"Held-out MAE": fmt(active.held_out_metrics.mae, 4)}),
     ...(active?.held_out_metrics?.rmse == null ? {} : {"Held-out RMSE": fmt(active.held_out_metrics.rmse, 4)}),
-    ...(last?.work_unit && last.valid_targets == null
+    ...(active?.perplexity == null ? {} : {"Held-out perplexity": fmt(active.perplexity, 3)}),
+    ...(last?.communication_seconds == null ? {} : {"Communication per update": fmt(last.communication_seconds, 3) + " s"}),
+    ...(last?.gradient_sync_seconds == null ? {} : {"Gradient exchange": fmt(last.gradient_sync_seconds, 3) + " s"}),
+    ...(last?.work_unit
       ? {"Work per second": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
-      : {"Targets per second": fmt(last?.targets_per_second)}),
+      : last?.valid_targets != null ? {"Targets per second": fmt(last.targets_per_second)} : {}),
+    ...Object.fromEntries(Object.entries(active?.held_out_metrics || {})
+      .filter(([name, value]) => !["accuracy", "mae", "rmse"].includes(name) && Number.isFinite(value))
+      .map(([name, value]) => ["Held-out " + name.replaceAll("_", " "), fmt(value, 4)])),
   };
   byId("metrics-summary").replaceChildren(...Object.entries(fields).map(([name, value]) => {
     const item = document.createElement("div");
@@ -516,15 +537,18 @@ function renderMetrics() {
   visible("metrics-empty", !last);
   visible("metrics-charts", Boolean(last));
   if (!last) return;
-  chart("loss-chart", {Loss: points.map(point => point.training_loss)});
-  const work = last.work_unit && last.valid_targets == null;
-  chart("throughput-chart", work ? {[last.work_unit]: points.map(point => point.work_units_per_second)}
-                                  : {Targets: points.map(point => point.targets_per_second)});
+  const validation = points.map(point => point.evaluation?.loss);
+  chart("loss-chart", {Training: points.map(point => point.training_loss),
+    ...(validation.some(Number.isFinite) ? {Validation: validation} : {})});
+  const unit = last.work_unit || (last.valid_targets == null ? "examples" : "targets");
+  text("work-caption", `${unit[0].toUpperCase() + unit.slice(1)} per second`);
+  text("worker-caption", `Worker ${unit} per compute second`);
+  chart("throughput-chart", {[unit]: points.map(point => point.work_units_per_second ?? point.targets_per_second)});
   const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
   const roles = [...new Set(points.flatMap(point => Object.keys(point.workers)))].sort();
   const series = field => Object.fromEntries(roles.map(role =>
     [label(role), points.map(point => point.workers[role]?.[field])]));
-  chart("worker-chart", series("targets_per_compute_second"));
+  chart("worker-chart", series(last.work_unit ? "work_units_per_compute_second" : "targets_per_compute_second"));
   chart("allocation-chart", series("examples"));
   chart("transfer-chart", series("transfer_seconds"), "s");
   const devices = [...new Set(deviceSamples.flatMap(sample => sample.hardware.map(device => device.role)))].sort();
@@ -544,9 +568,14 @@ function renderReports() {
   select.dataset.version = version;
   const selected = select.value;
   select.replaceChildren(...history.map(job => Object.assign(document.createElement("option"), {
-    value: job.id, textContent: job.dataset + " · " + job.status + " · " + new Date(job.started_at * 1000).toLocaleString()
+    value: job.id, textContent: [job.model || job.dataset, job.status,
+      (job.started_at || job.submitted_at) && new Date((job.started_at || job.submitted_at) * 1000).toLocaleString()].filter(Boolean).join(" · ")
   })));
   if (history.some(job => job.id === selected)) select.value = selected;
+  const compare = byId("compare-job");
+  const against = compare.value;
+  compare.replaceChildren(new Option("Select another run", ""), ...[...select.options].map(option => option.cloneNode(true)));
+  if (history.some(job => job.id === against)) compare.value = against;
 }
 
 async function refreshReport() {
@@ -621,6 +650,48 @@ for (const format of ["json", "csv"]) {
   byId("report-" + format).addEventListener("click", () => downloadReport(format));
 }
 
+byId("report-artifact").addEventListener("click", async () => {
+  try { await api("report-artifact", {id: byId("report-job").value}); }
+  catch (error) { alertUser(error.message); }
+});
+
+byId("report-compare").addEventListener("click", async () => {
+  const selected = byId("report-job").value;
+  const against = byId("compare-job").value;
+  if (!against || selected === against) return alertUser("Choose two different training runs.");
+  try {
+    const runs = await Promise.all([selected, against].map(id => api("report/" + id + ".summary")));
+    byId("report-comparison").replaceChildren(...runs.map(run => {
+      const item = document.createElement("section");
+      const title = document.createElement("h3");
+      title.textContent = run.model || run.id;
+      const metrics = run.metrics || {};
+      const values = {
+        Status: run.status,
+        Updates: metrics.committed_updates,
+        "Elapsed time": formatDuration(run.elapsed_seconds),
+        "Final training loss": fmt(metrics.final_training_loss, 4),
+        "Held-out loss": fmt(run.held_out_loss, 4),
+        "Useful work rate": metrics.work_units_per_second == null ? null
+          : `${fmt(metrics.work_units_per_second)} ${metrics.work_unit}/s`,
+        "Peak worker VRAM": metrics.peak_reserved_vram_bytes == null ? null : bytes(metrics.peak_reserved_vram_bytes),
+        "Recovery events": run.recovery_events?.length || 0,
+      };
+      const details = document.createElement("dl");
+      details.className = "metric-grid";
+      for (const [label, value] of Object.entries(values)) {
+        if (value == null) continue;
+        const field = document.createElement("div");
+        field.append(Object.assign(document.createElement("dt"), {textContent: label}),
+          Object.assign(document.createElement("dd"), {textContent: value}));
+        details.append(field);
+      }
+      item.append(title, details);
+      return item;
+    }));
+  } catch (error) { alertUser(error.message); }
+});
+
 function renderQueue() {
   const jobs = state.queue || [];
   visible("job-queue", jobs.length > 0);
@@ -646,7 +717,7 @@ function renderQueue() {
         cancel.disabled = false;
       }
     });
-    item.append(job.id + " ", cancel);
+    item.append((job.model || job.id) + " ", cancel);
     return item;
   }));
 }
@@ -824,6 +895,51 @@ byId("project-copy").addEventListener("click", async () => {
     draft.select();
     text("project-note", "Select and copy the draft from the text box.");
   }
+});
+const recipeKind = byId("recipe-kind");
+function renderRecipeFields() {
+  const kind = recipeKind.value;
+  const causal = kind === "causal";
+  visible("recipe-fields", kind !== "trainer");
+  visible("recipe-supervised", !causal);
+  visible("recipe-custom", kind === "custom");
+  text("recipe-model-label", causal ? "Hugging Face model ID or local folder" : "Model variable");
+  text("recipe-data-label", causal ? "Dataset file" : "Dataset variable");
+  text("recipe-duration-label", causal ? "Updates" : "Epochs");
+  byId("recipe-model").value = causal ? "hf-internal-testing/tiny-random-gpt2" : "model";
+  byId("recipe-data").value = causal ? "training.jsonl" : "train_dataset";
+}
+recipeKind.addEventListener("change", renderRecipeFields);
+byId("recipe-draft").addEventListener("click", () => {
+  const kind = recipeKind.value;
+  const read = id => byId("recipe-" + id).value.trim();
+  let call = "gpu_pool.fit(trainer)";
+  if (kind !== "trainer") {
+    const numbers = ["batch", "duration", "checkpoint"].map(id => byId("recipe-" + id));
+    if (numbers.some(input => !input.value || !input.checkValidity())) return alertUser("Enter valid batch, duration and checkpoint values.");
+    const [batch, duration, checkpoint] = numbers.map(input => Number(input.value));
+    if (!read("model") || !read("data")) return alertUser("Enter the model and dataset.");
+    if (kind === "causal") {
+      call = `gpu_pool.fit_causal(${JSON.stringify(read("data"))}, model=${JSON.stringify(read("model"))},
+`
+        + `                         batch=${batch}, steps=${duration}, checkpoint_interval=${checkpoint})`;
+    } else {
+      if (![read("model"), read("data")].every(value => /^[A-Za-z_][A-Za-z_0-9]*$/.test(value)))
+        return alertUser("Enter Python variable names for the model and dataset.");
+      const factory = kind === "custom" ? `, project_file=${JSON.stringify(read("factory"))}` : "";
+      call = `gpu_pool.train(${read("model")}, ${read("data")}, loss_fn=${JSON.stringify(read("loss"))},
+`
+        + `                     optimizer=${JSON.stringify(read("optimizer"))}, batch_size=${batch}, epochs=${duration},
+`
+        + `                     checkpoint_interval=${checkpoint}${factory})`;
+    }
+  }
+  draft.value = `import gpu_pool
+
+job = ${call}
+result = job.wait()
+print(result["adapter_path"])
+`;
 });
 byId("project-save").addEventListener("click", async () => {
   const mode = byId("project-mode").value;

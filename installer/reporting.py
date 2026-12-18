@@ -5,12 +5,22 @@ from contextlib import closing
 import csv
 import io
 import json
+import math
 from pathlib import Path
 import sqlite3
 
 
 def ratio(numerator, denominator):
     return numerator / denominator if denominator else None
+
+
+def gradient_sync(workers):
+    values = []
+    for worker in workers:
+        download, upload = worker.get("adapter_download_seconds"), worker.get("gradient_upload_seconds")
+        if download is not None or upload is not None:
+            values.append((download or 0) + (upload or 0))
+    return max(values, default=None)
 
 
 def update_sample(step, meta):
@@ -25,9 +35,13 @@ def update_sample(step, meta):
         loss = worker.get("loss_sum")
         if loss is not None:
             losses.append(loss)
-        network = [worker[key] for key in ("adapter_request_seconds", "data_transfer_seconds", "_receive_seconds")
-                   if worker.get(key) is not None]
+        download = worker.get("adapter_download_seconds", worker.get("adapter_request_seconds"))
+        network = [value for value in (download, worker.get("data_transfer_seconds"), worker.get("_receive_seconds"))
+                   if value is not None]
+        work = worker.get("_work_units")
         workers[role] = {
+            "work_units": work, "work_units_per_compute_second": ratio(work, seconds) if work is not None else None,
+            "gradient_upload_seconds": worker.get("_receive_seconds"),
             "examples": len(worker.get("examples", [])), "targets": targets, "compute_seconds": seconds,
             "targets_per_compute_second": ratio(targets, seconds) if targets is not None else None,
             "transfer_seconds": sum(network) if network else None,
@@ -46,8 +60,10 @@ def update_sample(step, meta):
     loss = None
     if workers and len(losses) == len(workers):
         loss = sum(losses) if meta.get("loss_reduction") == "sum" else ratio(sum(losses), weight)
+    transfer = max((worker["transfer_seconds"] for worker in workers.values() if worker["transfer_seconds"] is not None), default=None)
     return {
-        "update": step + 1, "valid_targets": targets, "seconds": seconds,
+        "update": step + 1, "examples": sum(worker["examples"] for worker in workers.values()),
+        "communication_seconds": transfer, "gradient_sync_seconds": gradient_sync(workers.values()), "valid_targets": targets, "seconds": seconds,
         "training_loss": loss,
         **({key: meta[key] for key in ("work_units", "work_unit", "gradient_weight", "evaluation") if key in meta}),
         **({"work_units_per_second": ratio(meta["work_units"], seconds)} if "work_units" in meta else {}),
@@ -70,6 +86,14 @@ def build(record, *, limit=None):
     report.update(updates=[], recovery_events=[], abandoned_receipts=None)
     path = record.get("checkpoint")
     if path and (checkpoint := Path(path)).is_file():
+        try:
+            config = json.loads(checkpoint.with_name("manifest.json").read_bytes())["training"]
+        except (OSError, ValueError, KeyError):
+            config = {}
+        fields = ("workload_contract", "workload", "loss", "reduction", "optimizer", "global_batch",
+                  "max_steps", "precision", "worker_optimization", "microbatch", "checkpoint_interval",
+                  "worker_microbatches", "lr", "model_revision")
+        report["training"] = {field: config[field] for field in fields if field in config}
         with closing(sqlite3.connect(checkpoint.as_uri() + "?mode=ro", uri=True, timeout=.3)) as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if "commits" in tables:
@@ -85,6 +109,16 @@ def build(record, *, limit=None):
                     for (raw,) in reversed(list(rows)) if (event := json.loads(raw))]
                 if "abandoned_receipts" in tables:
                     report["abandoned_receipts"] = db.execute("SELECT COUNT(*) FROM abandoned_receipts").fetchone()[0]
+    updates = report["updates"]
+    evaluations = [point["evaluation"] for point in updates if point.get("evaluation")]
+    held_out = next((value for value in reversed(evaluations) if
+                     value.get("description", "").startswith("held-out")), {})
+    if report.get("held_out_loss") is None and held_out:
+        report.update(held_out_loss=held_out.get("loss"), held_out_metrics=held_out.get("metrics", {}))
+    if any(point["valid_targets"] is not None for point in updates):
+        loss = report.get("held_out_loss")
+        if isinstance(loss, (int, float)) and 0 <= loss < 709:
+            report["perplexity"] = math.exp(loss)
     if limit is None:
         updates = report["updates"]
         if path and (telemetry := Path(path).with_name("telemetry.jsonl")).is_file():
@@ -104,13 +138,24 @@ def build(record, *, limit=None):
                             "gradient_upload_seconds", "coordinator_wait_seconds", "peer_wait_seconds",
                             "prefetch_overlap_seconds")})
 
+        for point in updates:
+            point["gradient_sync_seconds"] = gradient_sync(point["workers"].values())
         workers = [worker for point in updates for worker in point["workers"].values()]
         timed = [point for point in updates if point["targets_per_second"] is not None]
+        work_timed = [point for point in updates if point.get("work_units_per_second") is not None]
         report["metrics"] = {
+            "work_units": measured_sum(point.get("work_units") for point in updates),
+            "work_unit": work_timed[-1]["work_unit"] if work_timed else None,
+            "work_units_per_second": ratio(sum(point["work_units"] for point in work_timed),
+                                           sum(point["seconds"] for point in work_timed)),
+            "gradient_sync_seconds": measured_sum(point["gradient_sync_seconds"] for point in updates),
+            "communication_seconds": measured_sum(point["communication_seconds"] for point in updates),
             "committed_updates": len(updates),
             "final_training_loss": updates[-1]["training_loss"] if updates else None,
             "targets_per_second": ratio(sum(point["valid_targets"] for point in timed),
                                         sum(point["seconds"] for point in timed)),
+            "peak_reserved_vram_bytes": max((worker["peak_reserved_vram_bytes"] for worker in workers
+                                               if worker["peak_reserved_vram_bytes"] is not None), default=None),
             "worker_compute_seconds": measured_sum(worker["compute_seconds"] for worker in workers),
             "worker_calibration_seconds": measured_sum(worker["calibration_seconds"] for worker in workers),
             "aggregation_seconds": measured_sum(point["aggregation_seconds"] for point in updates),
@@ -138,12 +183,17 @@ def csv_report(report):
     columns = ("job", "update", "training_loss", "valid_targets", "seconds", "gradient_bytes", "recovered", "role",
                "examples", "targets", "work_unit", "work_units", "work_units_per_second", "gradient_weight",
                "compute_seconds", "targets_per_compute_second", "transfer_seconds", "input_bytes",
-               "aggregation_seconds", "adapter_download_seconds", "gradient_upload_seconds", "peer_wait_seconds",
-               "microbatch", "precision", "calibration_seconds", "peak_reserved_vram_bytes")
+               "aggregation_seconds", "adapter_download_seconds", "gradient_upload_seconds", "gradient_sync_seconds",
+               "communication_seconds", "peer_wait_seconds",
+               "microbatch", "precision", "calibration_seconds", "peak_reserved_vram_bytes",
+               "validation_loss", "evaluation_metrics")
     writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     for point in report["updates"]:
+        evaluation = point.get("evaluation") or {}
         for role, worker in point["workers"].items() or [("", {})]:
-            writer.writerow(dict(point, job=report["id"], role=role, **worker))
+            row = dict(point, job=report["id"], role=role, validation_loss=evaluation.get("loss"),
+                       evaluation_metrics=json.dumps(evaluation["metrics"], sort_keys=True) if evaluation.get("metrics") else None)
+            writer.writerow(row | {key: value for key, value in worker.items() if key != "work_units"})
     return output.getvalue().encode("utf-8")
 

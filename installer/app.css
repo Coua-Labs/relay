@@ -553,3 +553,17 @@ progress::-moz-progress-bar {
   width: 100%;
   height: auto;
 }
+
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.comparison-grid section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#recipe-panel {
+  margin-block: 12px;
+}
