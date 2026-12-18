@@ -243,5 +243,36 @@ def run():
                     stale_cold_and_busy_chose_solo=True, verified_bundles_and_prefetch=True, cpu_reference_atol=1e-12)
 
 
+def workload_admission():
+    devices = [
+        dict(role="host", uuid="host", driver="fixture", ready=True, free_mib=8192),
+        dict(role="guest", uuid="guest", driver="fixture", ready=True, free_mib=8192,
+             missing=0, up=1e8, down=1e8, rtt=.001, required_vram_bytes=1024**3),
+    ]
+    job = dict(batch=64, steps=50, targets=1, host_only=0, adapter=4000, gradient=4000,
+               image="picture", recipe="images", prefetch=True,
+               admission=dict(input_bytes_per_example=10000, minimum_worker_bytes=512*1024**2, bundled=True))
+    history = [dict(image="picture", recipe="images", driver="fixture", uuid=gpu["uuid"],
+                    local=gpu["role"] == "host", stamp=100, targets_per_example=1,
+                    rate=1 if gpu["role"] == "host" else 4,
+                    startup=.1, transfer=.01, spread=.12) for gpu in devices]
+    faster = execution.choose(devices, history, job, now=101)
+    assert faster["selected"] == ["host", "guest"]
+    devices[1]["free_mib"] = 768
+    too_small = execution.choose(devices, history, job, now=101)
+    assert too_small["selected"] == ["host"] and "memory" in too_small["reasons"]["guest"]
+    devices[1]["free_mib"] = 8192
+    devices[1]["missing"] = 200*1024**2
+    devices[1]["down"] = 100000
+    cold = execution.choose(devices, history, dict(job,steps=2), now=101)
+    assert cold["selected"] == ["host"]
+    devices[1]["uuid"] = "host"
+    shared = execution.choose(devices, history, job, now=101)
+    assert shared["selected"] == ["host"] and "physical" in shared["reasons"]["guest"]
+    return dict(faster=faster["selected"], insufficient_memory=too_small["selected"],
+                cold_short_job=cold["selected"], repeated_physical_device=shared["selected"])
+
+
 if __name__ == "__main__":
-    print(json.dumps(dict(benchmark=benchmark(), fixture=run(), transfer_regression=transfer_regression()), indent=2))
+    print(json.dumps(dict(benchmark=benchmark(), fixture=run(), transfer_regression=transfer_regression(),
+                          workload_admission=workload_admission()), indent=2))

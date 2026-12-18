@@ -1,5 +1,6 @@
 """Select workers before the first assignment using protocol timing and setup costs."""
 from itertools import combinations
+import hashlib
 import json
 import math
 import statistics
@@ -62,6 +63,7 @@ def estimate(group, records, job):
         upload = device.get("up", 0)
         warm = device["role"] in warm_roles
         setup = 0 if warm else past.get("startup", 0) + past.get("calibration", 0)
+        input_slope = 0.
         if index in remote:
             if not warm and (missing is None or missing and not download):
                 return None
@@ -78,10 +80,14 @@ def estimate(group, records, job):
             exposed = past.get("input_wait", 0)
             if job.get("prefetch"):
                 exposed = min(exposed, past.get("exposed_input", exposed))
+            elif job.get("admission") and download:
+                input_slope = max(0., job["admission"]["input_bytes_per_example"] / download
+                                  + (0. if job["admission"]["bundled"] else device.get("rtt", 0))
+                                  - exposed / max(1, past.get("mean_examples", job["batch"])))
         else:
             transfer, exposed = past.get("transfer", 0), past.get("exposed_input", 0)
         startup.append(setup)
-        costs.append((job["targets"] / past["rate"], transfer + exposed))
+        costs.append((max(1e-9, job["targets"] / past["rate"] + input_slope), transfer + exposed))
     protected = job.get("host_only", 0)
     low = [max(1, protected) if d["role"] == "host" else 1 for d in group]
     if job.get("equal"):
@@ -123,6 +129,10 @@ def choose(devices, history, job, *, threshold=BENEFIT, manual=None, now=None):
             reasons[role] = "Physical GPU identity is unknown."
         elif uuid == host_uuid and manual is None:
             reasons[role] = "This device shares a physical GPU with another enrolled worker."
+        elif (job.get("admission") and role not in job.get("warm_roles", ()) and device.get("free_mib") is not None
+              and device["free_mib"] * 1024**2 < max(job["admission"]["minimum_worker_bytes"],
+                                                     device.get("required_vram_bytes", 0))):
+            reasons[role] = "Available GPU memory is below the workload's minimum or measured preflight requirement."
         else:
             eligible.append(device)
     results = []
@@ -180,7 +190,8 @@ def choose(devices, history, job, *, threshold=BENEFIT, manual=None, now=None):
     return {"selected": workers, "split": split, "seconds": selected.get("seconds"), "range": selected.get("range"),
             "confidence": selected.get("confidence", "insufficient"), "saved_seconds": saved,
             "improvement": saved / baseline["seconds"] if saved is not None and baseline["seconds"] else None,
-            "reasons": reasons, "alternatives": results, "threshold": threshold}
+            "reasons": reasons, "alternatives": results, "threshold": threshold,
+            **({"admission": job["admission"]} if job.get("admission") else {})}
 
 
 def measurements(rows, devices, job, stamp):
@@ -230,6 +241,8 @@ def measurements(rows, devices, job, stamp):
                            coordinator=med(row.get("aggregation_seconds", 0) + row.get("optimizer_seconds", 0) for row in rows),
                            residual=statistics.median(residuals) if residuals else 0,
                            export=device.get("export", 0)))
+        if job.get("admission"):
+            result[-1]["mean_examples"] = med(len(worker.get("examples", ())) for worker in samples)
         if job.get("worker_program"):
             result[-1].update(calibration=calibration,
                               recovery_per_update=sum(recovery_overhead) / max(1, len(rows)),
@@ -258,6 +271,27 @@ class Selection:
         contract = authority.config.get("workload_contract")
         if contract:
             self.job["recipe"] += ":" + contract + ":" + authority.profile.work_unit
+        if contract in ("causal-lora-v2", "torch-supervised-v1"):
+            parameter_bytes = authority.config["parameter_bytes"]
+            trainable_bytes = sum(value.numel() * value.element_size() for value in authority.p.values())
+            optimizer = authority.config["optimizer"]
+            slots = 2 if optimizer in ("adam", "adamw") else int(bool(authority.config.get("momentum")))
+            self.job["admission"] = dict(
+                model_asset_bytes=sum(item["bytes"] for item in authority.manifest["files"]
+                                      if item["path"].startswith("model/")),
+                model_parameter_bytes=parameter_bytes, trainable_bytes=trainable_bytes,
+                gradient_wire_bytes=4 * math.ceil(tensor_bytes / 3),
+                cpu_optimizer_bytes=slots * trainable_bytes,
+                minimum_worker_bytes=parameter_bytes + trainable_bytes,
+                input_bytes_per_example=sum(item["bytes"] for item in authority.files.values()) / max(1, len(rows)),
+                bundled=bool(authority.config.get("input_bundle")), work_unit=authority.profile.work_unit,
+            )
+            self.job["adapter"] = self.job["gradient"] = self.job["admission"]["gradient_wire_bytes"]
+            # A similar device is useful only when its model, layer shapes and worker settings match.
+            keys = ("model_content_sha256", "loss", "input_shape", "output_shape", "reduction",
+                    "optimizer", "worker_microbatches", "lora_targets", "lora_dropout", "training_mode")
+            canonical = json.dumps({key: authority.config.get(key) for key in keys}, sort_keys=True)
+            self.job["recipe"] += ":" + hashlib.sha256(canonical.encode()).hexdigest()
         program = authority.config.get("worker_program")
         if program:
             self.job["worker_program"] = program
@@ -289,7 +323,7 @@ class Selection:
             item = value.get(key)
             if isinstance(item, str):
                 clean[key] = item[:96]
-        for key in ("missing", "down", "up", "rtt", "free_mib", "total_mib", "utilization", "probe_seconds", "startup", "export"):
+        for key in ("missing", "down", "up", "rtt", "free_mib", "total_mib", "utilization", "probe_seconds", "startup", "export", "required_vram_bytes"):
             item = value.get(key)
             if type(item) in (int, float) and math.isfinite(item) and 0 <= item <= 10**13:
                 clean[key] = item

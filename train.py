@@ -314,6 +314,10 @@ class GenericCausal(CausalV1):
     build = staticmethod(hf_lora)
 
     @staticmethod
+    def work(rows):
+        return sum(len(row["tokens"]) for row in rows)
+
+    @staticmethod
     def prepare_pools(artifacts):
         rows = json.loads((artifacts / "data/host.json").read_bytes())
         validation = json.loads((artifacts / "data/validation.json").read_bytes())

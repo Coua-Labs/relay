@@ -101,11 +101,12 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
         # CUDA readiness neither spends a job assignment nor primes its measured input cache.
         rows = [profile.smoke_row()]
         measured = c.get('workload_contract') == 'causal-lora-v2' or supervised
+        smoke_batch = 1 if c.get('worker_optimization') else microbatch
         if measured:
             if device == 'cuda':
                 train.torch.cuda.reset_peak_memory_stats()
-            rows = [profile.calibration_row(c.get('tuning_window', 0))] * microbatch
-        gradients,count,_,_=profile.gradients(model,rows,microbatch)
+            rows = [profile.calibration_row(c.get('tuning_window', 0))] * smoke_batch
+        gradients,count,_,_=profile.gradients(model,rows,smoke_batch)
         if count != profile.gradient_weight(rows) or count <= 0 or not all(train.torch.isfinite(value).all() for value in gradients.values()):
             raise ValueError('nonfinite CUDA smoke gradient')
         ready = {'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,
@@ -113,7 +114,9 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
         if measured and device == 'cuda':
             ready['required_vram_bytes'] = train.torch.cuda.max_memory_reserved()
         return ready
-    inputs=Inputs(url,token,cache,bundle=role!='host' and c.get('input_bundle',False),subset=c.get('bundle_subset',False))
+    legacy_host = role == 'host' and c.get('workload_contract') in (None, 'causal-lora-v1')
+    inputs=Inputs(url,token,cache,bundle=not legacy_host and c.get('input_bundle',False),
+                  subset=c.get('bundle_subset',False))
     pool=ThreadPoolExecutor(max_workers=1)
     future=None;previous=None;previous_upload=0.;pending=None;previous_queue=0.
     tuning = None
@@ -206,7 +209,9 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                     if hashlib.sha256(initial).hexdigest() != a["adapter_sha256"]:
                         raise ValueError("calibration adapter digest does not match the committed plan")
                     profile.restore(model, profile.decode(initial))
-                    settings = dict(c, active_microbatch=microbatch)
+                    limit = c.get('worker_microbatches', {}).get(role,
+                                microbatch if microbatch > 1 else min(16, c['global_batch']))
+                    settings = dict(c, active_microbatch=microbatch, active_microbatch_limit=limit)
                     tuning = Tuning(model, rows, settings, cache, workload=profile)
                 payload = result(model, rows, a, microbatch, tuning=tuning, profile=profile)
                 delay=float(os.environ.get('PILOT_DELAY_PER_TARGET','0'))*payload['count']
@@ -224,6 +229,9 @@ def run(url,cache,role,token,device,log,manifest,smoke_only=False,manifest_bytes
                     cached_ids=cached,actual_compute_seconds=actual_compute,injected_compute_delay_seconds=delay,
                     input_delivery=delivery, discarded_prefetch=discarded)
                 payload['compute_service_wall_seconds']=time.perf_counter()-compute_started
+                if device == 'cuda' and not tuning:
+                    payload.update(worker_microbatch=microbatch, worker_precision='fp32',
+                                   peak_reserved_vram_bytes=train.torch.cuda.max_memory_reserved())
                 pending=payload
             if smoke_only:
                 output={'pass':True,'gpu':train.torch.cuda.get_device_name() if device=='cuda' else None,

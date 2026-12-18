@@ -127,7 +127,8 @@ class AdaptiveAuthority(session.Authority):
         return None
 
     def input_bundle_rows(self, role, plan_id):
-        if (role == 'host' or role not in self.workers or not self.config.get('allow_input_bundle')
+        legacy_host = role == 'host' and self.config.get('workload_contract') in (None, 'causal-lora-v1')
+        if (legacy_host or role not in self.workers or not self.config.get('allow_input_bundle')
                 or self.state['step'] >= self.config['max_steps']):
             return None
         current = self._plan(self.state['step'])

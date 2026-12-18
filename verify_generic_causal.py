@@ -141,7 +141,7 @@ def main(args):
                     "SELECT metadata FROM commits ORDER BY step")]
                 ids = [key for commit in commits for key in commit["plan"]["global_examples"]]
                 assert len(ids) == len(set(ids)) == expected_steps * options["batch"]
-                assert all(commit["work_units"] == commit["valid_targets"] for commit in commits)
+                assert all(commit["work_units"] >= commit["valid_targets"] for commit in commits)
                 if restart:
                     assert database.execute("SELECT step FROM checkpoint_history ORDER BY step").fetchall() == [(2,), (4,)]
                     assert [commit["step"] + 1 for commit in commits if "evaluation" in commit] == [2, 4]

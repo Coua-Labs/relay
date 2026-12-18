@@ -44,13 +44,14 @@ def run(loss, optimizer_name, reduction="mean"):
         job = folder / "job"
         settings = dict(torch_recipe.recipe(recipe), workload_contract=torch_recipe.CONTRACT,
                         global_batch=recipe["batch"], lr=recipe["learning_rate"], workers=["host", "guest"],
-                        policy="equal", partial_batches=True, runtime_image="fixture")
+                        policy="equal", partial_batches=True, runtime_image="fixture", allow_input_bundle=True)
         session.create(job, staged, archive, "fixture", "fixture", "fp32", recipe["steps"],
                        optimizer_name=optimizer_name, options=settings, submitted=recipe)
         authority = AdaptiveAuthority(job)
         try:
             for step in range(recipe["steps"]):
                 plan = authority._plan(step)
+                assert [row["id"] for row in authority.input_bundle_rows("host", plan["plan_id"])] == plan["assignments"]["host"]
                 for role in plan["assignments"]:
                     assignment = authority.assignment(role)
                     rows = [authority.byid[key] for key in assignment["examples"]]

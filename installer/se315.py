@@ -476,8 +476,9 @@ def worker(runtime, invite, authority, cache, state_dir, *, ca=None, network=Non
             raise SetupError("The worker did not confirm CUDA. Check NVIDIA GPU access and retry.")
         record.update(verified_gpu_uuid=result.get("verified_uuid"), cuda_smoke=True, smoke_seconds=round(time.monotonic() - start, 2))
         if initial.get("execution_planning"):
-            device = dict(runtime.gpu, ready=True, missing=0,
-                          startup=record["smoke_seconds"])
+            device = dict(runtime.gpu, ready=True, missing=0, startup=record["smoke_seconds"])
+            if "required_vram_bytes" in result:
+                device["required_vram_bytes"] = result["required_vram_bytes"]
             authority.json("/execution/device", device)
         emit("GPU ready. CUDA smoke passed.", stage="gpu_ready", cuda=True,
              **({"required_vram_bytes": result["required_vram_bytes"]} if "required_vram_bytes" in result else {}))
