@@ -165,7 +165,16 @@ class CliTest(unittest.TestCase):
                 self.assertNotIn(info["key"], export_path.read_text(encoding="utf-8"))
             finally:
                 proc.terminate()
-                proc.wait(timeout=5)
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                if proc.stdout:
+                    proc.stdout.close()
+                if proc.stderr:
+                    proc.stderr.close()
+                time.sleep(0.2)
 
 
 if __name__ == "__main__":
