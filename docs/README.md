@@ -3,6 +3,7 @@
 | Goal | Guide |
 | --- | --- |
 | Install and run the tabular example | [Quickstart](../QUICKSTART.md) |
+| View measured two-GPU WAN performance | [Benchmarks](BENCHMARKS.md) |
 | Inspect devices and manage jobs | [Terminal commands](CLI_QUICKSTART.md) |
 | Submit from Python or Jupyter | [Notebook integration](NOTEBOOK.md) · [Examples](WORKLOAD_EXAMPLES.md) |
 | Select a supported workload | [Compatibility](COMPATIBILITY.md) · [PyTorch](PYTORCH_WORKLOAD.md) · [Causal models](GENERIC_CAUSAL.md) |
