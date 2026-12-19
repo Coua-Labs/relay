@@ -50,7 +50,7 @@ def main(output):
 
 **LOCAL ENGINEERING VERIFIED; {host_verdict}.** The scheduler, bounded prefetch, numerical checks and restart/replay behavior passed locally. This uses one physical RTX 5060 Ti and logical CPU workers. **P3/WAN and independent-GPU speedup remain unverified.** The 10% scheduling target is met only in the explicitly injected CPU imbalance experiment.
 
-Private repository: https://github.com/crankysmh47/distributed-gpu-finetuning
+Private repository: https://github.com/crankysmh47/relay
 
 Workspace: `C:\\sem5\\Cloud\\Project5\\pilot`. Verified remote `main`: **291606ef0f65dd4240644db4db6d454b813564f5**, exactly the clean handoff HEAD. Feature: **{feature}**. The feature branches from that published baseline; main remains the default and retains the independently runnable original pilot. No unrelated remote/history was reused, no visibility changed, and all pushes are normal non-force pushes. The authenticated personal account is `crankysmh47`. Whole-history and candidate-content audits found no publication blocker; models, data, archives, caches, invites and private network logs remain outside Git.
 

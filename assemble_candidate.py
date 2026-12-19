@@ -67,6 +67,8 @@ def assemble(args):
         runtime.unlink(missing_ok=True)
         raise ValueError("Archive integrity failure: independently copied runtime archive drifted from pinned SHA-256.")
 
+    copy(ROOT / "docs/dashboard.png", "docs/dashboard.png")
+    copy(ROOT / "evidence/adaptive/image.json", "evidence/adaptive/image.json")
     for name in DOCS:
         copy(ROOT / name, name)
     for source in sorted((ROOT / "docs").glob("*.md")):

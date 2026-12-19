@@ -31,8 +31,6 @@ If vision training is still active, run inference in a second terminal. Use the 
 
 ## Recorded fallback
 
-1. Start the local notebook or Qwen example on **This PC only**. For a time-limited rehearsal, open the included local dashboard screenshots and the [integrated workload records](../verification/integrated.json).
-2. Open `demo-evidence/historical-shared-gpu-vm-elastic-active.png`, then `historical-shared-gpu-vm-membership-history.png`. Say that the two VMs share one physical GPU. Show the allocation and recovery event. The candidate's separate same-GPU loopback drill recorded a 13.68-second stop-to-commit interval.
-3. Run `python installer/examples/load_torch.py demo-evidence/vision-artifact` to reload the included CNN. The recorded CNN reached 39.06% accuracy on 64 test images. Compare the image count and accuracy with the causal token count and loss.
-
-Use the fallback if the second machine or private route is unavailable or the live stage exceeds its time. The independent-machine gate remains open until two physical GPUs contribute.
+1. Open the [Relay dashboard capture](dashboard.png) and [two-machine results](history/FINAL_INDEPENDENT_GPU_VALIDATION.md). The display uses recorded CNN data. The original training ran on the 0.6.0rc2 validation build.
+2. Show the nine lifecycle events in the [physical audit evidence](../evidence/final-independent-gpu/enrollment/pairing-and-milestones.json). The guest left during an update and contributed again after recovery.
+3. From the release folder run `python installer/examples/load_torch.py demo-evidence/vision-artifact` to reload the included CNN. This separate example was trained for an execution check. Its accuracy is not a convergence benchmark.

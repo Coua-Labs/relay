@@ -11,7 +11,7 @@ import p3_host as host
 
 OUT=Path('evidence/adaptive/overnight')
 BRANCH='experiment/wan-scheduler-crossover'
-REPO='crankysmh47/distributed-gpu-finetuning'
+REPO='crankysmh47/relay'
 
 
 def call(*args, **kw):
