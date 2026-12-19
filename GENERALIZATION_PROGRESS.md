@@ -169,3 +169,5 @@ Phase 12 is recorded in the commit titled `Package SE-315 0.6.0rc1 with reproduc
 The older Ubuntu WSL2 test instance still returned filesystem I/O errors. A fresh Ubuntu 26.04 WSL2 instance with a separate Docker engine installed the exact 0.6.0rc1 package, imported the verified worker from a cold image store, and ran a supervised CUDA job through export and fresh-process inference. Import took 83.89 s after archive hashing. See the [recheck measurements](verification/ubuntu-cold-recheck.json). The fresh instance uses the same physical RTX 5060 Ti as the Windows host.
 
 The physical validation drill now ships with both the release checksum verifier and checkpoint replay. The documented replay command rebuilt the packaged candidate's Qwen adapter and optimizer bit for bit from its two accepted local receipts. The independent-machine gate remains open.
+
+An isolated Ubuntu WSL2 account ran the original 0.5.0 installer, the 0.6.0rc1 installer, and the original installer again. The active entry point matched each version, and both installed release folders and the saved-state fixture were preserved.

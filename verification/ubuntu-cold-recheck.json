@@ -28,5 +28,16 @@
     "scope": "Installed Ubuntu 26.04 WSL2 application, separate Linux Docker engine, one host GPU"
   },
   "clean_training_repeat_exit_code": 0,
-  "physical_gpu_count": 1
+  "physical_gpu_count": 1,
+  "rollback": {
+    "scope": "Ubuntu 26.04 WSL2, isolated test account and data directory",
+    "activation_sequence": [
+      "0.5.0",
+      "0.6.0rc1",
+      "0.5.0"
+    ],
+    "installed_entrypoint_executed_each_time": true,
+    "fixture_training_data_hash_unchanged": true,
+    "both_release_payloads_retained": true
+  }
 }
