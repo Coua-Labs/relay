@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Coua-Labs/relay/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Documentation & Benchmarks
+    url: https://github.com/Coua-Labs/relay/blob/main/docs/README.md
+    about: Check the quickstart, compatibility matrix, and benchmark guide first.

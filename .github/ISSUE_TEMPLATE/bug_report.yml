@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report an issue with Relay Desktop, CLI, Python SDK, or distributed execution
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting an issue. Please redact any pairing links, tokens, or private IP addresses before submitting.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Relay version
+      placeholder: e.g., 0.7.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Host OS, guest OS (if distributed), GPU models, Docker version/storage driver, and Python version.
+      placeholder: |
+        - Host: Windows 11, RTX 5060 Ti 16 GB, Docker Desktop WSL2
+        - Guest: Ubuntu 22.04, RTX 4090 24 GB (or local-only)
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `relay doctor`
+        2. Run `relay jobs submit --config ...`
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output / logs
+      description: Paste sanitized `relay doctor` output or error logs (no tokens or private URLs).
+      render: shell
