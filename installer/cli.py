@@ -215,9 +215,9 @@ def submit_declarative_config(cfg, state_dir):
             n_train, n_val, n_feat = cfg["samples"], cfg["validation_rows"], 10
             w_true = torch.randn(n_feat, 1, generator=gen)
             x_train = torch.randn(n_train, n_feat, generator=gen)
-            y_train = (x_train @ w_true + 0.1 * torch.randn(n_train, 1, generator=gen)).squeeze(-1)
+            y_train = x_train @ w_true + 0.1 * torch.randn(n_train, 1, generator=gen)
             x_val = torch.randn(n_val, n_feat, generator=gen)
-            y_val = (x_val @ w_true + 0.1 * torch.randn(n_val, 1, generator=gen)).squeeze(-1)
+            y_val = x_val @ w_true + 0.1 * torch.randn(n_val, 1, generator=gen)
             model = nn.Sequential(
                 nn.Linear(n_feat, cfg["hidden_dim"]),
                 nn.ReLU(),

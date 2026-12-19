@@ -15,13 +15,14 @@ DOCS = (
     "GENERALIZATION_PROGRESS.md", "TWO_VM_GPU_TEST.md", "FULLSPEED_WAN_RESULTS.md",
     "installer/NOTEBOOK.md", "verify_physical.py", "verify_baseline_release.py",
     "audit_elastic.py", "PHYSICAL_VALIDATION.md", "WORKLOAD_CONTRACT.md",
+    "FINAL_INDEPENDENT_GPU_VALIDATION.md", "CLI_QUICKSTART.md",
     "submission/SE315-Report.md", "vm_test/compare-jobs.py", "vm_test/guest-preload.py",
     "vm_test/guest-worker.sh", "vm_test/guest-cuda-probe.py",
 )
 EXAMPLES = (
     "sample.jsonl", "train.ipynb", "train.py", "train_text.ipynb", "train_text.py",
     "train_workloads.py", "integrate_project.ipynb", "oscillator_workload.py",
-    "load_adapter.py", "load_torch.py",
+    "load_adapter.py", "load_torch.py", "tabular_example.json",
 )
 FASHION = (
     "train-images-idx3-ubyte.gz", "train-labels-idx1-ubyte.gz",
@@ -61,13 +62,13 @@ def assemble(args):
     for file in ("worker-release.tar", "worker-release.json", "release.json"):
         copy(args.payload / file, "runtime/" + file)
     runtime = output / "runtime/adaptive-worker-final.tar.gz"
-    if not runtime.exists():
-        try:
-            os.link(base, runtime)
-        except OSError:
-            shutil.copy2(base, runtime)
+    if runtime.exists():
+        runtime.unlink()
+    # Always create an independent copy (never hardlink) and rehash independently.
+    shutil.copy2(base, runtime)
     if digest(runtime) != evidence["archive_sha256"]:
-        raise ValueError("The bundled runtime archive differs from the pinned release.")
+        runtime.unlink(missing_ok=True)
+        raise ValueError("Archive integrity failure: independently copied runtime archive drifted from pinned SHA-256.")
 
     for name in DOCS:
         copy(ROOT / name, name)
@@ -82,6 +83,11 @@ def assemble(args):
     for folder in ("evidence/local-vm", "evidence/adaptive/fullspeed", "submission/evidence"):
         for source in (ROOT / folder).iterdir():
             if source.is_file() and source.suffix in (".json", ".jsonl", ".log"):
+                copy(source, source.relative_to(ROOT))
+    final_ev = ROOT / "evidence/final-independent-gpu"
+    if final_ev.is_dir():
+        for source in sorted(final_ev.rglob("*")):
+            if source.is_file():
                 copy(source, source.relative_to(ROOT))
     for file in SCREENSHOTS:
         copy(args.frozen / "demo-evidence" / file, "demo-evidence/" + file)
