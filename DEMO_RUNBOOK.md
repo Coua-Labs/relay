@@ -27,7 +27,7 @@ python installer/examples/train_workloads.py vision --dataset example-data/fashi
 python installer/examples/load_torch.py demo-evidence/vision-artifact
 ```
 
-If vision training is still active, run inference in a second terminal. Use the [physical verifier](verify_physical.py) to capture device and receipt evidence. A second visible worker counts only after its authenticated receipt contributes to a committed update.
+If vision training is still active, run inference in a second terminal. Use the [physical validation drill](PHYSICAL_VALIDATION.md) to capture device and receipt evidence. A second visible worker counts only after its authenticated receipt contributes to a committed update.
 
 ## Recorded fallback
 

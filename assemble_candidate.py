@@ -13,7 +13,8 @@ DOCS = (
     "PYTORCH_WORKLOAD.md", "WORKLOAD_EXAMPLES.md", "RELEASE_NOTES.md",
     "INTEGRATED_VERIFICATION.md", "PERFORMANCE.md", "OPERATIONS.md", "DEMO_RUNBOOK.md",
     "GENERALIZATION_PROGRESS.md", "TWO_VM_GPU_TEST.md", "FULLSPEED_WAN_RESULTS.md",
-    "installer/NOTEBOOK.md", "verify_physical.py", "PHYSICAL_VALIDATION.md", "WORKLOAD_CONTRACT.md",
+    "installer/NOTEBOOK.md", "verify_physical.py", "verify_baseline_release.py",
+    "audit_elastic.py", "PHYSICAL_VALIDATION.md", "WORKLOAD_CONTRACT.md",
     "submission/SE315-Report.md", "vm_test/compare-jobs.py", "vm_test/guest-preload.py",
     "vm_test/guest-worker.sh", "vm_test/guest-cuda-probe.py",
 )
