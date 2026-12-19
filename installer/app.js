@@ -263,24 +263,24 @@ function renderJob() {
   const activeRep = state.run_id && report?.id === state.run_id ? report : null;
   const fullModel = isFullModel(state, activeRep);
   const modelName = activeRep?.model || state.model || "Qwen/Qwen2.5-0.5B";
-  text("job-title", modelName);
+  text("job-title", state.job_name || modelName);
+  text("app-version", jobRole === "guest" ? "Guest session" : jobRole === "solo" ? "Local session" : "Host session");
   const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Automatic split", fixed: "Fixed allocation"}[state.policy];
-  const trainingKind = fullModel ? "Full model" : "LoRA adapter";
-  text("job-subline", [titles[jobRole], trainingKind, state.batch && `Batch ${state.batch}`, policy,
-    deliveryLabel(state.delivery), jobRole !== "solo" && state.delivery && (state.prefetch ? "Prefetch one batch" : "Prefetch off")]
-    .filter(Boolean).join("  ·  "));
+  const run = state.run_id || state.coordinator_job;
+  text("job-subline", [run && `Run ${String(run).slice(-8)}`, state.batch && `Batch size ${Number(state.batch).toLocaleString()}`].filter(Boolean).join("     "));
   byId("stage").dataset.kind = state.stage || "";
   const stageLabel = state.stage === "exporting" ? `Exporting ${artifactNoun(state, activeRep)}` : (stages[state.stage] || "Opening job");
   text("stage", stageLabel);
-  text("commit-label", "Committed updates");
+  const percent = state.maximum > 0 ? 100 * (state.step || 0) / state.maximum : null;
+  text("percent", percent == null ? "—" : `${percent.toLocaleString(undefined, {maximumFractionDigits: 1})}%`);
   text("commits", state.step || 0);
-  text("maximum", state.maximum ? `/ ${state.maximum}` : "");
+  text("maximum", state.maximum ? ` of ${state.maximum.toLocaleString()}` : "");
   byId("progress").max = state.maximum || 1;
   byId("progress").value = state.step || 0;
 
   // Hide stale ETA on completed jobs; show ETA only while running
   const showEta = !terminal && state.busy && state.execution?.estimated_remaining_seconds != null;
-  text("eta-label", showEta ? `Est. remaining ${formatDuration(state.execution.estimated_remaining_seconds)}` : "");
+  text("eta-label", state.stage === "complete" ? "0s" : showEta ? formatDuration(state.execution.estimated_remaining_seconds) : "—");
 
   // Prominent completed-job action bar
   const completed = state.stage === "complete";
@@ -298,12 +298,12 @@ function renderJob() {
   const clients = state.clients || {};
   const execution = state.execution;
   const plan = execution?.plan;
-  const split = execution?.allocation?.split || plan?.split || state.last_allocation || {};
+  const split = (completed && state.last_allocation) || execution?.allocation?.split || plan?.split || state.last_allocation || {};
   const assignedTotal = Object.values(split).reduce((sum, n) => sum + (Number(n) || 0), 0);
   const execDevices = Object.fromEntries((execution?.devices || []).map(d => [d.role, d]));
   const identities = (plan?.selected || Object.keys(clients)).map(r => clients[r]?.gpu_uuid).filter(Boolean);
   const sameGpu = identities.length > new Set(identities).size;
-  text("topology", sameGpu ? "Workers sharing a physical GPU" : jobRole === "solo" ? "Local GPU" : "");
+  text("topology", sameGpu ? "Workers sharing a physical GPU" : jobRole === "solo" ? "Local GPU" : policy || titles[jobRole]);
 
   const roleSet = new Set();
   if (jobRole === "solo") roleSet.add("host");
@@ -327,10 +327,12 @@ function renderJob() {
   const lifecycleLabels = {disconnected: "Disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
     stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
 
-  byId("workers").replaceChildren(...roles.map(workerRole => {
+  const cards = [];
+  text("worker-title", completed ? "Final batch allocation" : "GPU utilization");
+  byId("worker-details").replaceChildren(...roles.map(workerRole => {
     const client = clients[workerRole];
     const dev = execDevices[workerRole];
-    const allocation = state.last_allocation?.[workerRole] ?? split[workerRole];
+    const allocation = split[workerRole] ?? (assignedTotal > 0 ? 0 : undefined);
     const countDone = jobRole === "guest" ? state.guest_participation?.committed_receipts
       : (execution?.contributions?.[workerRole] ?? (activeRep ? activeRep.updates.filter(u => u.workers?.[workerRole]).length : null));
     const perf = recent?.workers?.[workerRole];
@@ -375,8 +377,9 @@ function renderJob() {
     allocEl.textContent = allocation === undefined ? "0 examples" : `${allocation} examples${pct}`;
 
     const gpuName = client?.gpu_name || dev?.name || (workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host") && state.gpu?.name);
-    const free = client?.free_vram_mib ?? dev?.free_mib;
-    const total = client?.total_vram_mib ?? dev?.total_mib;
+    const local = workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host");
+    const free = client?.free_vram_mib ?? dev?.free_mib ?? (local ? state.gpu?.free_mib : null);
+    const total = client?.total_vram_mib ?? dev?.total_mib ?? (local ? state.gpu?.total_mib : null);
     const computeRate = perf?.work_units_per_compute_second ?? perf?.targets_per_compute_second;
     const hardware = document.createElement("span");
     hardware.className = "worker-gpu";
@@ -391,6 +394,29 @@ function renderJob() {
     ].filter(Boolean).join(" · ");
 
     row.append(head, hardware, allocEl, meta);
+    const usage = client?.utilization ?? dev?.utilization ?? (local ? state.gpu?.utilization : null);
+    const share = allocation != null && assignedTotal ? Math.round(100 * allocation / assignedTotal) : null;
+    const amount = completed ? share : badgeState === "active" ? usage : null;
+    const card = document.createElement("article");
+    card.className = "panel device";
+    const name = document.createElement("strong");
+    name.textContent = (gpuName || "GPU pending").replace(/^NVIDIA (GeForce )?/, "");
+    const who = document.createElement("span");
+    who.textContent = local ? "This PC" : roleLabel(workerRole);
+    const metric = document.createElement("b");
+    metric.textContent = Number.isFinite(amount) ? Math.round(amount) : "—";
+    if (Number.isFinite(amount)) metric.append(Object.assign(document.createElement("small"), {textContent: "%"}));
+    const meter = document.createElement("progress");
+    meter.max = 100;
+    meter.value = Number.isFinite(amount) ? amount : 0;
+    meter.setAttribute("aria-label", `${who.textContent} ${completed ? "batch share" : "utilization"}`);
+    if (!Number.isFinite(amount)) meter.setAttribute("aria-valuetext", "Unavailable");
+    const memory = document.createElement("span");
+    memory.textContent = free != null && total != null ? `${fmt((total - free) / 1024, 1)} GiB VRAM used${completed ? " at last sample" : ""}` : statusText;
+    const assignment = document.createElement("span");
+    assignment.textContent = completed ? `${countDone ?? 0} updates` : share == null ? statusText : `${share}% of batch`;
+    card.append(name, who, metric, meter, memory, assignment);
+    cards.push(card);
 
     if (canManage && workerRole !== "host" && dev && !["revoked", "stopped"].includes(dev.lifecycle)) {
       const controls = document.createElement("div");
@@ -413,6 +439,8 @@ function renderJob() {
     }
     return row;
   }));
+
+  byId("workers").replaceChildren(...cards);
 
   // Compact allocation history (show only initial + changes + last if long, or full short list)
   const history = state.allocation_history || [];
@@ -543,11 +571,11 @@ const fmt = (number, digits = 0) => Number.isFinite(number) ? number.toFixed(dig
 function chart(id, series, unit = "", options = {}) {
   const canvas = byId(id);
   const ctx = canvas.getContext("2d");
-  const colors = ["#175ecc", "#b45a12", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
+  const colors = ["#90d888", "#e7b562", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
   const entries = Object.entries(series).filter(([, values]) => values.some(Number.isFinite));
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.font = "12px system-ui, Segoe UI, sans-serif";
-  ctx.fillStyle = "#536774";
+  ctx.fillStyle = "#bec1bf";
   if (!entries.length) {
     ctx.fillText("No measurements available yet", 12, 34);
     canvas.setAttribute("aria-label", "No measurements available");
@@ -572,17 +600,17 @@ function chart(id, series, unit = "", options = {}) {
   }
 
   // Grid & frame
-  ctx.strokeStyle = "#e6efef";
+  ctx.strokeStyle = "#323532";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(left, mid);
   ctx.lineTo(right, mid);
   ctx.stroke();
-  ctx.strokeStyle = "#cddce0";
+  ctx.strokeStyle = "#414442";
   ctx.strokeRect(left, top, right - left, bottom - top);
 
   // Y-axis labels (right-aligned so long units never overlap the plot frame)
-  ctx.fillStyle = "#465b67";
+  ctx.fillStyle = "#caccca";
   const digits = high - low < 1 ? 3 : 1;
   const tickUnit = unit.trim().length <= 4 ? unit : "";
   ctx.textAlign = "right";
@@ -599,7 +627,7 @@ function chart(id, series, unit = "", options = {}) {
   }
   if (hasMissing) {
     const gapText = "gaps = missing samples";
-    ctx.fillStyle = "#6c7f8a";
+    ctx.fillStyle = "#a9afa9";
     ctx.fillText(gapText, left + (right - left - ctx.measureText(gapText).width) / 2, bottom + 14);
   }
 
@@ -635,7 +663,7 @@ function chart(id, series, unit = "", options = {}) {
     const lx = left + (index % 4) * 106;
     const ly = bottom + 31 + Math.floor(index / 4) * 14;
     ctx.fillRect(lx, ly - 8, 8, 8);
-    ctx.fillStyle = "#223845";
+    ctx.fillStyle = "#dcdedc";
     ctx.fillText(name, lx + 12, ly);
   });
 }
@@ -645,6 +673,123 @@ function updateRate(point) {
   return point?.work_unit ? point.work_units_per_second : point?.targets_per_second;
 }
 
+let curveMode = "loss";
+const tabs = document.querySelectorAll("[data-curve]");
+const canvas = byId("curve");
+const plotLeft = 40, plotRight = 12;
+new ResizeObserver(() => {
+  if (canvas.clientWidth && showingJob && report?.id === state.run_id) renderMetrics();
+}).observe(canvas);
+
+function drawCurve(points, unit, index) {
+  const accuracy = points.map(p => p.evaluation?.metrics?.accuracy);
+  if (Number.isFinite(report?.held_out_metrics?.accuracy)) accuracy[points.length - 1] = report.held_out_metrics.accuracy;
+  const classification = accuracy.some(Number.isFinite);
+  if (!classification && curveMode === "accuracy") curveMode = "loss";
+  for (const tab of tabs) {
+    tab.hidden = tab.dataset.curve === "accuracy" && !classification;
+    tab.setAttribute("aria-pressed", tab.dataset.curve === curveMode);
+  }
+  const [label, values, format] = {
+    loss: ["Training loss", points.map(p => p.training_loss), v => fmt(v, 3)],
+    accuracy: ["Held-out accuracy", accuracy.map(v => Number.isFinite(v) ? v * 100 : null), v => fmt(v, 1) + "%"],
+    speed: [unit + "/s", points.map(updateRate), formatRate]
+  }[curveMode];
+  if (curveMode === "accuracy" && pinnedStep == null) index = values.findLastIndex(Number.isFinite);
+  const selected = Number.isFinite(values[index]) ? format(values[index]) : "—";
+  text("curve-value", selected);
+  text("curve-name", label + (pinnedStep == null && index === points.length - 1 ? "" : ` · Update ${index + 1}`));
+  canvas.setAttribute("aria-valuemax", points.length);
+  canvas.setAttribute("aria-valuenow", index + 1);
+  canvas.setAttribute("aria-valuetext", `Update ${index + 1}, ${label} ${selected}`);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const c = canvas.getContext("2d");
+  c.scale(scale, scale);
+  c.font = "11px Segoe UI, sans-serif";
+  c.fillStyle = "#c5c7c5";
+  const numbers = values.filter(Number.isFinite);
+  if (!numbers.length) {
+    c.fillText("No measurements yet", plotLeft, h / 2);
+    return;
+  }
+  const right = w - plotRight, bottom = h - 23, top = 10;
+  const low = Math.min(0, ...numbers);
+  const high = curveMode === "accuracy" ? 100 : Math.max(0, ...numbers);
+  const range = high - low || 1;
+  const x = i => plotLeft + i * (right - plotLeft) / Math.max(1, values.length - 1);
+  const y = v => bottom - (v - low) * (bottom - top) / range;
+  c.strokeStyle = "#303230";
+  c.textAlign = "right";
+  for (let n = 0; n <= 4; n++) {
+    const tick = low + n * range / 4;
+    const line = Math.round(y(tick)) + .5;
+    c.fillText(Number(tick.toPrecision(3)).toLocaleString(undefined, {notation:"compact", maximumSignificantDigits:3}), plotLeft - 8, line + 4);
+    c.beginPath(); c.moveTo(plotLeft, line); c.lineTo(right, line); c.stroke();
+  }
+  const ticks = Math.min(values.length - 1, w < 370 ? 2 : 4);
+  for (let n = 0; n <= ticks; n++) {
+    const i = Math.round(n * (values.length - 1) / (ticks || 1));
+    c.textAlign = !n ? "left" : n === ticks ? "right" : "center";
+    c.fillText(points[i].update ?? i + 1, x(i), h - 3);
+  }
+  const fill = c.createLinearGradient(0, top, 0, bottom);
+  fill.addColorStop(0, "#8ed98236");
+  fill.addColorStop(1, "#8ed98200");
+  c.strokeStyle = "#8ed982";
+  c.lineWidth = 2;
+  c.lineJoin = "round";
+  let start = null;
+  values.forEach((v, i) => {
+    if (!Number.isFinite(v)) return;
+    if (start === null) {
+      start = i;
+      c.beginPath(); c.moveTo(x(i), y(v));
+    } else c.lineTo(x(i), y(v));
+    if (!Number.isFinite(values[i + 1])) {
+      c.stroke();
+      c.lineTo(x(i), bottom); c.lineTo(x(start), bottom); c.closePath();
+      c.fillStyle = fill; c.fill();
+      if (start === i) {
+        c.fillStyle = "#8ed982"; c.beginPath(); c.arc(x(i), y(v), 3, 0, Math.PI * 2); c.fill();
+      }
+      start = null;
+    }
+  });
+  if (pinnedStep != null) {
+    c.fillStyle = "#b9c0bd";
+    c.fillRect(x(index), top, 1, bottom - top);
+  }
+}
+
+for (const tab of tabs) tab.onclick = () => {
+  curveMode = tab.dataset.curve;
+  renderMetrics();
+};
+canvas.onclick = event => {
+  const picker = byId("step-picker");
+  const fraction = (event.offsetX - plotLeft) / Math.max(1, canvas.clientWidth - plotLeft - plotRight);
+  picker.value = Math.round(fraction * (picker.max - 1)) + 1;
+  picker.oninput();
+};
+canvas.onkeydown = event => {
+  const picker = byId("step-picker");
+  if (event.key === "End") byId("step-latest").click();
+  else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home"].includes(event.key)) {
+    picker.value = event.key === "Home" ? 1 : picker.valueAsNumber + (["ArrowRight","ArrowUp"].includes(event.key) ? 1 : -1);
+    picker.oninput();
+  } else return;
+  event.preventDefault();
+};
+byId("show-details").onclick = () => {
+  const details = byId("training-metrics");
+  details.open = true;
+  details.scrollIntoView({block: "start"});
+  byId("metrics-heading").focus({preventScroll:true});
+};
+
 // Follow new commits until the user pins an earlier update.
 let inspectedRun;
 let pinnedStep;
@@ -652,6 +797,7 @@ function inspectUpdates(points, unit, validation) {
   const picker = byId("step-picker");
   if (inspectedRun !== state.run_id) {
     inspectedRun = state.run_id;
+    curveMode = "loss";
     pinnedStep = null;
   }
   picker.max = points.length;
@@ -659,9 +805,7 @@ function inspectUpdates(points, unit, validation) {
     const point = points[index];
     const rate = updateRate(point);
     picker.value = index + 1;
-    const options = {selected: pinnedStep == null ? null : index};
-    chart("loss-chart", {Training: points.map(p => p.training_loss), "Held-out eval": validation}, "", options);
-    chart("throughput-chart", {[`${unit}/s`]: points.map(updateRate)}, ` ${unit}/s`, options);
+    drawCurve(points, unit, index);
     byId("step-latest").disabled = pinnedStep == null;
     text("step-reading", [
       `#${point.update ?? index + 1}`,
@@ -679,7 +823,6 @@ function inspectUpdates(points, unit, validation) {
 function renderMetrics() {
   const active = state.run_id && report?.id === state.run_id ? report : null;
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
-  const completed = state.stage === "complete";
   visible("training-metrics", Boolean(state.run_id));
   if (state.run_id && sampleRun !== state.run_id) {
     deviceSamples = [];
@@ -707,41 +850,40 @@ function renderMetrics() {
   ]);
   const contributed = contributedRoles.size;
 
-  // Populate top KPI strip
+  // Run progress
   const elapsedSec = active?.elapsed_seconds ?? (active?.started_at ? (active.finished_at || Date.now() / 1000) - active.started_at : state.execution_elapsed);
   text("kpi-elapsed", elapsedSec != null ? formatDuration(elapsedSec) : "—");
-  text("kpi-elapsed-note", active?.started_at ? (active.finished_at ? "Start to finish" : "Since start") : state.execution_elapsed != null ? "Coordinator window" : "Waiting to start");
   const unit = last?.work_unit || state.execution?.plan?.admission?.work_unit || (isFullModel(state, active) ? "examples" : "targets");
   const rate = updateRate(last);
   text("kpi-throughput", Number.isFinite(rate) ? `${formatRate(rate)} ${unit}/s` : "—");
-  if (active?.held_out_metrics?.accuracy != null) {
+  const accuracy = active?.held_out_metrics?.accuracy ??
+    points.findLast(point => Number.isFinite(point.evaluation?.metrics?.accuracy))?.evaluation.metrics.accuracy;
+  if (Number.isFinite(accuracy)) {
     text("kpi-quality-label", "Held-out accuracy");
-    text("kpi-quality", `${fmt(active.held_out_metrics.accuracy * 100)}%`);
-    text("kpi-quality-note", active.held_out_loss != null ? `Held-out loss ${fmt(active.held_out_loss, 4)}` : "Held-out evaluation");
-  } else if (active?.held_out_metrics?.rmse != null) {
+    text("kpi-quality", `${fmt(accuracy * 100, 1)}%`);
+    } else if (active?.held_out_metrics?.rmse != null) {
     text("kpi-quality-label", "Held-out RMSE");
     text("kpi-quality", fmt(active.held_out_metrics.rmse, 4));
-    text("kpi-quality-note", active.held_out_metrics.mae != null ? `MAE ${fmt(active.held_out_metrics.mae, 4)}` : "Held-out evaluation");
-  } else if (active?.held_out_loss != null) {
+    } else if (active?.held_out_loss != null) {
     text("kpi-quality-label", "Held-out loss");
     text("kpi-quality", fmt(active.held_out_loss, 4));
-    text("kpi-quality-note", active.perplexity != null ? `Perplexity ${fmt(active.perplexity, 2)}` : "Held-out evaluation");
-  } else if (last?.training_loss != null) {
+    } else if (last?.training_loss != null) {
     text("kpi-quality-label", "Training loss");
     text("kpi-quality", fmt(last.training_loss, 4));
-    text("kpi-quality-note", `Update ${state.step || points.length}`);
-  } else {
+    } else {
     text("kpi-quality-label", "Quality metric");
     text("kpi-quality", "—");
-    text("kpi-quality-note", "After first commit");
-  }
-  text("kpi-gpus", completed ? `${contributed} used` : `${running} active`);
-  text("kpi-gpus-note", completed ? "Run complete" : `${contributed} contributed`);
+    }
 
   visible("primary-charts", Boolean(last));
+  visible("curve-empty", !last);
+  visible("show-details", Boolean(state.run_id));
+  document.querySelector(".inspect").hidden = !last;
   if (!state.run_id) return;
   text("metrics-run", state.run_id);
   const fields = {
+    "Input delivery": state.delivery ? deliveryLabel(state.delivery) : undefined,
+    "Prefetch": state.prefetch == null ? undefined : state.prefetch ? "One batch" : "Off",
     Model: active?.model || state.model || "Qwen/Qwen2.5-0.5B",
     "Artifact type": isFullModel(state, active) ? "Full model" : "LoRA adapter",
     Dataset: active?.dataset || (state.project_id ? "Notebook submission" : "Built-in Qwen reference dataset"),
@@ -791,7 +933,6 @@ function renderMetrics() {
   if (!validation.some(Number.isFinite) && Number.isFinite(active?.held_out_loss) && points.length) {
     validation[points.length - 1] = active.held_out_loss;
   }
-  text("work-caption", `Throughput (${unit}/s)`);
   text("worker-caption", `Per-device compute rate (${unit}/s, compute-only)`);
   inspectUpdates(points, unit, validation);
   const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
@@ -977,10 +1118,11 @@ function render() {
   renderReports();
   visible("home", !showingJob);
   visible("job-screen", showingJob);
-  visible("top-action", showingJob || (state.stage && !isCheck()));
+  visible("stage", showingJob);
+  visible("top-action", showingJob ? !state.busy : state.stage && !isCheck());
+  if (!showingJob) text("app-version", "Training " + (state.release?.version || ""));
   const active = state.busy && state.stage !== "complete";
-  const activity = state.stage === "planning" ? "Session is open" : state.stage === "standby" ? "On standby" : "Job is running";
-  text("top-action", showingJob ? (active ? activity : "Back to setup") : "Open current job");
+  text("top-action", showingJob ? "Back to setup" : "Open current job");
   byId("top-action").disabled = showingJob && active;
   if (showingJob) { renderJob(); renderMetrics(); } else renderHome();
 }

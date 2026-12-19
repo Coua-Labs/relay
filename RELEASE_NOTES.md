@@ -1,3 +1,7 @@
+# SE-315 0.6.2
+
+The dark training dashboard shows GPU utilization during a run and the final allocation after completion. Choose Loss, Accuracy (when reported) or Speed, then click the plot or use the arrow keys to inspect individual updates. End follows the latest update. Run details opens recorded metrics and device charts. The training protocol is unchanged.
+
 # SE-315 0.6.1
 
 The dashboard labels throughput for the latest committed update separately from elapsed time. Use the Update slider to inspect loss, throughput and duration for an earlier commit. Latest resumes live tracking. Open Run details for device charts and diagnostics. Session setup now uses a mode selector beside the configuration.

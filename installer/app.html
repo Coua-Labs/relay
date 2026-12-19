@@ -9,7 +9,8 @@
 </head>
 <body>
   <header class="top"><div class="top-inner">
-    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>SE-315</span><span class="product" id="app-version">Training</span></div>
+    <div class="brand"><span>SE-315</span><span class="product" id="app-version">Training</span></div>
+    <span id="stage" hidden></span>
     <button class="quiet" id="top-action" type="button" hidden>Open current job</button>
   </div></header>
   <main>
@@ -17,20 +18,6 @@
     <details id="job-queue" hidden>
       <summary id="queue-summary">Notebook queue</summary>
       <ol id="queue-list"></ol>
-    </details>
-    <details id="job-reports" hidden>
-      <summary>Run history &amp; reports</summary>
-      <div class="report-controls">
-        <label for="report-job">Training job</label>
-        <select id="report-job"></select>
-        <button id="report-json" class="quiet" type="button">Download JSON</button>
-        <button id="report-csv" class="quiet" type="button">Download CSV</button>
-        <button id="report-artifact" class="quiet" type="button">Open model folder</button>
-        <label for="compare-job">Compare with</label>
-        <select id="compare-job"></select>
-        <button id="report-compare" class="quiet" type="button">View comparison</button>
-      </div>
-      <div class="comparison-grid" id="report-comparison" aria-live="polite"></div>
     </details>
     <section id="home">
       <details id="setup-checks">
@@ -167,13 +154,40 @@ print(result['adapter_path'])</textarea>
       </div>
     </section>
     <section id="job-screen" hidden>
-      <div class="heading-row"><div><h1 id="job-title"></h1><p class="subline" id="job-subline"></p></div><span class="pill" id="stage"></span></div>
-      <div class="kpi-strip" id="kpi-strip" aria-label="Job summary">
-        <div class="kpi-card"><span class="kpi-label" id="commit-label">Committed updates</span><div class="kpi-value"><strong id="commits">0</strong><span id="maximum"></span></div><progress id="progress" max="1" value="0" aria-label="Committed updates"></progress></div>
-        <div class="kpi-card"><span class="kpi-label">Elapsed</span><div class="kpi-value"><strong id="kpi-elapsed">—</strong></div><span class="kpi-note" id="kpi-elapsed-note">Full run wall time</span></div>
-        <div class="kpi-card"><span class="kpi-label" id="kpi-throughput-label">Throughput</span><div class="kpi-value"><strong id="kpi-throughput">—</strong></div><span class="kpi-note">Latest committed update</span></div>
-        <div class="kpi-card"><span class="kpi-label" id="kpi-quality-label">Quality metric</span><div class="kpi-value"><strong id="kpi-quality">—</strong></div><span class="kpi-note" id="kpi-quality-note">Latest update</span></div>
-        <div class="kpi-card"><span class="kpi-label">GPUs</span><div class="kpi-value"><strong id="kpi-gpus">—</strong></div><span class="kpi-note" id="kpi-gpus-note">Active now · contributed</span></div>
+      <div class="heading-row">
+        <div><h1 id="job-title"></h1><p class="subline" id="job-subline"></p></div>
+        <button type="button" id="show-details" aria-controls="training-metrics">Run details</button>
+      </div>
+      <section class="devices" aria-labelledby="worker-title">
+        <div class="panel-head"><h2 id="worker-title">GPU utilization</h2><span id="topology"></span></div>
+        <div class="workers" id="workers"></div>
+      </section>
+      <div class="monitor">
+        <section class="panel curves">
+          <div class="panel-head"><h2>Training curves</h2>
+            <div class="tabs" role="group" aria-label="Chart metric">
+              <button data-curve="loss" aria-pressed="true">Loss</button>
+              <button data-curve="accuracy" aria-pressed="false" hidden>Accuracy</button>
+              <button data-curve="speed" aria-pressed="false">Speed</button>
+            </div>
+          </div>
+          <div id="primary-charts" hidden>
+            <div class="readout"><strong id="curve-value"></strong><span id="curve-name"></span></div>
+            <canvas id="curve" tabindex="0" role="slider" aria-label="Inspect committed updates" aria-valuemin="1"></canvas>
+          </div>
+          <p id="curve-empty" class="muted">Waiting for the first committed update</p>
+        </section>
+        <section class="panel run-progress">
+          <h2>Run progress</h2>
+          <div class="progress-line"><strong id="percent"></strong><span><span id="commits"></span><span id="maximum"></span> updates</span></div>
+          <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
+          <dl>
+            <div><dt>Time remaining</dt><dd id="eta-label"></dd></div>
+            <div><dt>Elapsed</dt><dd id="kpi-elapsed"></dd></div>
+            <div><dt>Throughput <small>last update</small></dt><dd id="kpi-throughput"></dd></div>
+            <div><dt id="kpi-quality-label"></dt><dd id="kpi-quality"></dd></div>
+          </dl>
+        </section>
       </div>
       <section class="panel completed-banner" id="completed-actions" hidden aria-label="Completed job actions">
         <strong id="completed-heading"></strong>
@@ -184,17 +198,9 @@ print(result['adapter_path'])</textarea>
           <button id="compare-runs-primary" class="quiet" type="button">Compare runs</button>
         </div>
       </section>
-      <section class="panel primary-charts" id="primary-charts" aria-label="Primary training charts" hidden>
-        <div class="panel-head"><h2>Training curves</h2><span class="muted" id="primary-charts-note">Per committed update</span></div>
-        <div class="chart-grid primary-chart-grid">
-          <figure><figcaption id="loss-caption">Loss</figcaption><canvas id="loss-chart" width="520" height="168"></canvas></figure>
-          <figure><figcaption id="work-caption">Throughput</figcaption><canvas id="throughput-chart" width="520" height="168"></canvas></figure>
-        </div>
-        <div class="inspect"><label for="step-picker">Update</label><input type="range" min="1" max="1" value="1" id="step-picker"><output for="step-picker" id="step-reading"></output><button type="button" class="quiet" id="step-latest">Latest</button></div>
-      </section>
       <div class="job-grid">
         <section class="panel" aria-labelledby="progress-title">
-          <div class="panel-head"><h2 id="progress-title">Session</h2><span class="muted" id="eta-label"></span></div>
+          <div class="panel-head"><h2 id="progress-title">Session</h2></div>
           <p class="status-message" id="message" role="status"></p>
           <p class="muted" id="auto-pause-note" hidden></p>
           <p class="muted" id="enrolled-note" hidden>Enrolled on this PC. You can stop and rejoin this job without a new link.</p>
@@ -229,9 +235,8 @@ print(result['adapter_path'])</textarea>
             <div class="checkpoint" id="checkpoint" hidden><p id="checkpoint-path"></p></div>
           </details>
         </section>
-        <section class="panel" aria-labelledby="worker-title">
-          <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>
-          <div class="workers" id="workers"></div>
+        <section class="panel" aria-label="Worker details">
+          <h2>Worker details</h2><div id="worker-details"></div>
           <div class="checkpoint" id="history" hidden><h3>Allocation history</h3><p class="muted" id="decision"></p><ul id="history-list" class="compact-list"></ul></div>
           <div class="checkpoint" id="input-source" hidden><h3>Guest training inputs</h3><p id="input-method"></p>
             <details id="input-details"><summary>Delivery details</summary><p id="input-metrics"></p></details>
@@ -240,6 +245,7 @@ print(result['adapter_path'])</textarea>
       </div>
       <details class="panel training-metrics" id="training-metrics" aria-labelledby="metrics-heading" hidden>
         <summary id="metrics-heading">Run details &amp; device charts</summary><span class="muted" id="metrics-run"></span>
+        <div class="inspect"><label for="step-picker">Update</label><input type="range" min="1" max="1" value="1" id="step-picker"><output for="step-picker" id="step-reading"></output><button type="button" class="quiet" id="step-latest">Latest</button></div>
         <dl class="metric-grid" id="metrics-summary"></dl>
         <p class="muted" id="metrics-empty">Metrics will appear after the first committed update.</p>
         <div class="chart-grid" id="metrics-charts" hidden>
@@ -252,6 +258,20 @@ print(result['adapter_path'])</textarea>
       </details>
       <p class="muted background" id="background">Closing this window leaves training running. Reopen SE-315 to return to this job.</p>
     </section>
+    <details id="job-reports" hidden>
+      <summary>Run history &amp; reports</summary>
+      <div class="report-controls">
+        <label for="report-job">Training job</label>
+        <select id="report-job"></select>
+        <button id="report-json" class="quiet" type="button">Download JSON</button>
+        <button id="report-csv" class="quiet" type="button">Download CSV</button>
+        <button id="report-artifact" class="quiet" type="button">Open model folder</button>
+        <label for="compare-job">Compare with</label>
+        <select id="compare-job"></select>
+        <button id="report-compare" class="quiet" type="button">View comparison</button>
+      </div>
+      <div class="comparison-grid" id="report-comparison" aria-live="polite"></div>
+    </details>
   </main>
 </body>
 </html>

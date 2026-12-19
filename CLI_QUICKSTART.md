@@ -10,7 +10,7 @@ The thin `se315` CLI reuses the authenticated local SE-315 controller (`gui.py -
 - **Ubuntu (installed via `SE315-Ubuntu-x64.run`):**
   - `~/.local/bin/se315 <command>`
   - Open UI directly: `~/.local/bin/se315` or `~/.local/bin/se315 ui`
-- **Python fallback (with `gpu_pool-0.6.1-py3-none-any.whl` installed):**
+- **Python fallback (with `gpu_pool-0.6.2-py3-none-any.whl` installed):**
   - `se315 <command>` or `python -m se315_cli <command>`
 
 ## Core Commands

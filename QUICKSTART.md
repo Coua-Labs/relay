@@ -4,10 +4,10 @@
 
 1. Open `SE315-Setup.exe` on Windows x64. On Ubuntu 26.04 x64, run `sh ./SE315-Ubuntu-x64.run`. Open **SE-315** from the new shortcut.
 2. In **System checks & storage**, select **Check this computer**. Start local Docker if needed. When you start a training or lending role, the app checks CUDA inside Docker.
-3. Install `gpu_pool-0.6.1-py3-none-any.whl` in the Python environment that runs your notebook.
+3. Install `gpu_pool-0.6.2-py3-none-any.whl` in the Python environment that runs your notebook.
 
 ```sh
-python -m pip install ./gpu_pool-0.6.1-py3-none-any.whl
+python -m pip install ./gpu_pool-0.6.2-py3-none-any.whl
 ```
 
 Use a clean Python 3.11 environment with PyTorch and safetensors for supervised examples. Text examples were verified with Transformers 5.2.0, PEFT 0.18.1 and Accelerate 1.12.0. An incompatible optional torchao package can prevent PEFT from initializing, so keep it out of the clean example environment. The packaged worker has its own pinned runtime.

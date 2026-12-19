@@ -9,7 +9,7 @@ SE-315 is a self-hosted distributed training platform for trusted NVIDIA GPU poo
 - [Review the release notes](RELEASE_NOTES.md), [integrated verification](INTEGRATED_VERIFICATION.md) and [demonstration](DEMO_RUNBOOK.md).
 - [Check the performance measurements](PERFORMANCE.md) and [operating procedures](OPERATIONS.md).
 
-The [two-machine trial](FINAL_INDEPENDENT_GPU_VALIDATION.md) used version 0.6.0rc2 on Windows and Ubuntu. Version 0.6.1 updates the dashboard and keeps the training code unchanged. See the [CLI guide](CLI_QUICKSTART.md) for terminal access.
+The [two-machine trial](FINAL_INDEPENDENT_GPU_VALIDATION.md) used version 0.6.0rc2 on Windows and Ubuntu. Version 0.6.2 updates the dashboard and keeps the training code unchanged. See the [CLI guide](CLI_QUICKSTART.md) for terminal access.
 
 ![Training console with recorded CNN metrics](docs/dashboard.png)
 
