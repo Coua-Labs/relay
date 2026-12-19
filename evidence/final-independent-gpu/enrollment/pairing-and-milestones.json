@@ -1,0 +1,79 @@
+{
+  "distinct_physical_gpus": true,
+  "events": [
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "host-ready",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 0
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "local-commit",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 1
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "guest-enrolled",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 6
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "shared-commit",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 10
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "guest-interrupted",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 10
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "recovered-local",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 11
+    },
+    {
+      "authority_start": "2026-12-19T14:52:25.267211898Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "guest-rejoined",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 14
+    },
+    {
+      "authority_start": "2026-12-19T14:56:42.222817338Z",
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "coordinator-restarted",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 15
+    },
+    {
+      "authority_start": null,
+      "captured_at": null,
+      "coordinator_job": null,
+      "event": "complete",
+      "job": "ecd2618b1c7b9850de080a95",
+      "step": 28
+    }
+  ],
+  "matching_app_version": true,
+  "matching_worker_digest": true
+}

@@ -1,0 +1,91 @@
+{
+  "entries": [
+    {
+      "artifact": "environment/host-device.json",
+      "bytes": 286,
+      "description": "Host RTX 5060 Ti hashed device identity and runtime metadata (0.6.0rc2)",
+      "sha256": "585e259a98f7724093806ee777b382acea172d163c93c339f4c5ee1e7aa02d7f",
+      "source_ref": "validation/host-device-rc2.json"
+    },
+    {
+      "artifact": "environment/guest-device.json",
+      "bytes": 289,
+      "description": "Guest RTX 5060 Ti hashed device identity and runtime metadata (0.6.0rc2)",
+      "sha256": "c7ae9285c0fb362137e8d78f0b9fef06c92904f5f7e39fe2c3c6f8aa1997cbd6",
+      "source_ref": "validation/runs/phase3-drill/guest-device.json"
+    },
+    {
+      "artifact": "environment/topology.json",
+      "bytes": 963,
+      "description": "Sanitized two-machine hardware, OS, Docker, and private route summary",
+      "sha256": "3811f00fe4160810855d6673ec610df69818da808e346d154a9f4493dd0a0b0a",
+      "source_ref": "validation/remote-logs/vm-final-env.txt"
+    },
+    {
+      "artifact": "enrollment/pairing-and-milestones.json",
+      "bytes": 2156,
+      "description": "Ordered 9-event enrollment, recovery, and restart milestone trace",
+      "sha256": "08d50792dfcf9330d39085debb0273b3a3286ad4416a0890025c3cfb9e950f5b",
+      "source_ref": "validation/runs/phase3-drill/events.jsonl"
+    },
+    {
+      "artifact": "verification/phase3-audit-independent.json",
+      "bytes": 19015,
+      "description": "verify_physical.py independent audit output (28 commits, 42 receipts)",
+      "sha256": "b319865502db8499f373e1b4dc85ea811af931845332384be137ab3864c84733",
+      "source_ref": "validation/runs/phase3-drill/audit-independent.json"
+    },
+    {
+      "artifact": "verification/phase3-replay.json",
+      "bytes": 4242,
+      "description": "audit_elastic.py CPU optimizer replay from recorded accepted gradient receipts",
+      "sha256": "0987e3def4f4f3a0d3bd36a1d4fcbe71062db938021abbafd6271ecd65a00b39",
+      "source_ref": "validation/runs/phase3-drill/replay.json"
+    },
+    {
+      "artifact": "verification/phase3-reload.json",
+      "bytes": 57,
+      "description": "Independent PEFT adapter reload verification",
+      "sha256": "a15fae15735a7899a1391d788c0b3cadd04076fafba2426232c95755c2db6424",
+      "source_ref": "validation/runs/phase3-drill/reload.json"
+    },
+    {
+      "artifact": "distributed-training/phase3-qwen-summary.json",
+      "bytes": 655,
+      "description": "Phase 3 Qwen distributed training summary",
+      "sha256": "a0b046051df9a63c8489319f49e67929b452c59645a8d7d82a18b4758cabddc2",
+      "source_ref": "validation/runs/phase3-drill/audit-independent.json"
+    },
+    {
+      "artifact": "recovery/phase3-elastic-recovery.json",
+      "bytes": 728,
+      "description": "Elastic departure, host recovery, guest rejoin, and coordinator restart evidence",
+      "sha256": "5668d458c47cb4c79b75170351a2d97987cae11e35a9f769fc6de915351061f9",
+      "source_ref": "validation/runs/phase3-drill/events.jsonl"
+    },
+    {
+      "artifact": "generalized-workloads/phase4-summary.json",
+      "bytes": 3943,
+      "description": "Phase 4 generalized distributed workloads (vision CNN, tiny GPT-2, tabular MLP, custom factory)",
+      "sha256": "6a12abfba0e90be27e1471dc252c6e9c08cfe14b39e60c738c7df6ff5780dd1b",
+      "source_ref": "validation/runs/phase4/phase4-summary.json"
+    },
+    {
+      "artifact": "benchmarks/phase5-results.json",
+      "bytes": 20557,
+      "description": "Matched Phase 5 throughput, fresh-input bundling, adaptive slowdown, and automatic placement results",
+      "sha256": "69474d9bd4865667fb1c13db538ba8960d6e4c4625bbb26d3e9823a80e1325d2",
+      "source_ref": "validation/runs/phase5 + validation/runs/phase5-auto + validation/baselines"
+    },
+    {
+      "artifact": "billing/rental-summary.json",
+      "bytes": 549,
+      "description": "Sanitized rental duration, advertised rate, owner-confirmed destruction, and billing disclosure",
+      "sha256": "086aab6537651976ef26789e6f63112cda9b5a2d3d1d73d1113b944e069740e5",
+      "source_ref": "validation/runs/rental-meta.json"
+    }
+  ],
+  "note": "Large raw SQLite checkpoints, model weights, private keys, pairing secrets, raw UUIDs, and unredacted screenshots are intentionally excluded from this repository evidence bundle and retained privately outside Git.",
+  "schema_version": 1,
+  "validation_build": "0.6.0rc2"
+}

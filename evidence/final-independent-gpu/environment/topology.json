@@ -1,0 +1,25 @@
+{
+  "base_commit": "e462f4b",
+  "guest": {
+    "device_hash": "58ae27d1112eb9417c753db07777dd49a730947f064f1a741de71865643b9d2f",
+    "docker": "28.1.1 (overlayfs / io.containerd.snapshotter.v1)",
+    "driver": "580.95.05",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "location": "Sweden (Vast.ai KVM VM, owner-confirmed destroyed)",
+    "os": "Ubuntu 22.04.5 LTS x86_64 (Linux 6.8.0-59-generic)",
+    "vram_mib": 16311
+  },
+  "host": {
+    "device_hash": "ef331cb370f92518159cb785c2caa1601c739cf965b181e4be4381a92ee82a81",
+    "driver": "616.92",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "os": "Windows 11 x64 (Docker Desktop WSL2)",
+    "vram_mib": 16311
+  },
+  "network": {
+    "no_public_coordinator_port": true,
+    "topology": "Private HTTPS over SSH reverse tunnel with pinned self-signed CA"
+  },
+  "validation_build": "0.6.0rc2",
+  "worker_image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+}

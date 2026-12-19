@@ -1,0 +1,11 @@
+{
+  "actual_billed_charge_usd": "Unknown (no provider billing invoice/export recorded on disk; rental account was not accessed post-destruction)",
+  "advertised_compute_rate_usd_per_hour": 0.277,
+  "cleanup_complete_utc": "2026-12-19T15:59:03Z",
+  "disk_gb": 130,
+  "estimated_rent_start_utc": "2026-12-19T14:04:00.7701979Z",
+  "gpu_offered": "1x NVIDIA GeForce RTX 5060 Ti (16 GB VRAM, Sweden)",
+  "instance_destruction_status": "Owner-confirmed destroyed",
+  "provider": "Vast.ai",
+  "ssh_connect_utc": "2026-12-19T14:05:40.7860170Z"
+}

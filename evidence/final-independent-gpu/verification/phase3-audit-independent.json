@@ -1,0 +1,630 @@
+{
+  "commits": [
+    {
+      "committed_at": 1797692009.648325,
+      "generation": 0,
+      "recovered": false,
+      "update": 1,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.003828234000138764,
+          "compute_seconds": 18.20951055400019,
+          "examples": 64,
+          "gradient_upload_seconds": 0.003615394999542332,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.231999683834147e-06,
+          "targets": 7701
+        }
+      }
+    },
+    {
+      "committed_at": 1797692013.6631432,
+      "generation": 0,
+      "recovered": false,
+      "update": 2,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.0034203209997940576,
+          "compute_seconds": 3.5290323950002858,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0034070020001308876,
+          "input_bytes": 0,
+          "peer_wait_seconds": 8.930000149121042e-06,
+          "targets": 8015
+        }
+      }
+    },
+    {
+      "committed_at": 1797692017.795517,
+      "generation": 0,
+      "recovered": false,
+      "update": 3,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.0034356729993305635,
+          "compute_seconds": 3.4093527179993544,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0032570760004091426,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2211000466777477e-05,
+          "targets": 7946
+        }
+      }
+    },
+    {
+      "committed_at": 1797692022.023825,
+      "generation": 0,
+      "recovered": false,
+      "update": 4,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.013753913999607903,
+          "compute_seconds": 3.5121063050000885,
+          "examples": 64,
+          "gradient_upload_seconds": 0.003257765999478579,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.601000783732161e-06,
+          "targets": 7951
+        }
+      }
+    },
+    {
+      "committed_at": 1797692026.1547256,
+      "generation": 0,
+      "recovered": false,
+      "update": 5,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.012967351999577659,
+          "compute_seconds": 3.421406494000621,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0031748969995533116,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.29100042412756e-06,
+          "targets": 7976
+        }
+      }
+    },
+    {
+      "committed_at": 1797692030.4207802,
+      "generation": 0,
+      "recovered": false,
+      "update": 6,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.04778580999936821,
+          "compute_seconds": 3.5183923770000547,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0036433699997360236,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.80099957814673e-06,
+          "targets": 7962
+        }
+      }
+    },
+    {
+      "committed_at": 1797692034.603974,
+      "generation": 0,
+      "recovered": false,
+      "update": 7,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.06343708300028084,
+          "compute_seconds": 3.413853969000229,
+          "examples": 64,
+          "gradient_upload_seconds": 0.003873459000715229,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.00799998108414e-05,
+          "targets": 7928
+        }
+      }
+    },
+    {
+      "committed_at": 1797692038.88627,
+      "generation": 0,
+      "recovered": false,
+      "update": 8,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.041822823000075005,
+          "compute_seconds": 3.5115916730001118,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0032999350005411543,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.270000191463623e-06,
+          "targets": 7977
+        }
+      }
+    },
+    {
+      "committed_at": 1797692043.113378,
+      "generation": 0,
+      "recovered": false,
+      "update": 9,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.03610179899897048,
+          "compute_seconds": 3.4370884399995703,
+          "examples": 64,
+          "gradient_upload_seconds": 0.003359303999786789,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.391999810759444e-06,
+          "targets": 7921
+        }
+      }
+    },
+    {
+      "committed_at": 1797692081.3107407,
+      "generation": 1,
+      "recovered": false,
+      "update": 10,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4845908200009035,
+          "compute_seconds": 2.554322193000189,
+          "examples": 32,
+          "gradient_upload_seconds": 0.4765605079987836,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.3201000001572538e-05,
+          "targets": 4030
+        },
+        "host": {
+          "adapter_seconds": 0.07286905199998728,
+          "compute_seconds": 1.7145946739992723,
+          "examples": 32,
+          "gradient_upload_seconds": null,
+          "input_bytes": 0,
+          "peer_wait_seconds": null,
+          "targets": 4010
+        }
+      }
+    },
+    {
+      "committed_at": 1797692148.408134,
+      "generation": 2,
+      "recovered": false,
+      "update": 11,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.0030360630007635336,
+          "compute_seconds": 17.933196525000312,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0033634249994065613,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2301001333980821e-05,
+          "targets": 7940
+        }
+      }
+    },
+    {
+      "committed_at": 1797692152.76841,
+      "generation": 2,
+      "recovered": false,
+      "update": 12,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.02760487399973499,
+          "compute_seconds": 3.6068975440011855,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0034597559988469584,
+          "input_bytes": 0,
+          "peer_wait_seconds": 9.150999176199548e-06,
+          "targets": 8078
+        }
+      }
+    },
+    {
+      "committed_at": 1797692156.941151,
+      "generation": 2,
+      "recovered": false,
+      "update": 13,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.04004402600003232,
+          "compute_seconds": 3.4135639349988196,
+          "examples": 64,
+          "gradient_upload_seconds": 0.003373040999576915,
+          "input_bytes": 0,
+          "peer_wait_seconds": 8.860000889399089e-06,
+          "targets": 7925
+        }
+      }
+    },
+    {
+      "committed_at": 1797692161.2317884,
+      "generation": 2,
+      "recovered": false,
+      "update": 14,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.02457638399937423,
+          "compute_seconds": 3.551534188000005,
+          "examples": 64,
+          "gradient_upload_seconds": 0.0036654990017268574,
+          "input_bytes": 0,
+          "peer_wait_seconds": 8.109998816507868e-06,
+          "targets": 8008
+        }
+      }
+    },
+    {
+      "committed_at": 1797692199.2437446,
+      "generation": 3,
+      "recovered": false,
+      "update": 15,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.7247927819998949,
+          "compute_seconds": 2.8643605180000122,
+          "examples": 32,
+          "gradient_upload_seconds": null,
+          "input_bytes": 0,
+          "peer_wait_seconds": null,
+          "targets": 4060
+        },
+        "host": {
+          "adapter_seconds": 0.05438212599983672,
+          "compute_seconds": 1.8082846489996882,
+          "examples": 32,
+          "gradient_upload_seconds": null,
+          "input_bytes": 0,
+          "peer_wait_seconds": null,
+          "targets": 4015
+        }
+      }
+    },
+    {
+      "committed_at": 1797692275.646123,
+      "generation": 4,
+      "recovered": true,
+      "update": 16,
+      "workers": {
+        "host": {
+          "adapter_seconds": 0.0036306620022514835,
+          "compute_seconds": 17.732416313001522,
+          "examples": 64,
+          "gradient_upload_seconds": 0.005070862000138732,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.016999885905534e-05,
+          "targets": 8024
+        }
+      }
+    },
+    {
+      "committed_at": 1797692316.1039402,
+      "generation": 5,
+      "recovered": false,
+      "update": 17,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4780075780008701,
+          "compute_seconds": 2.669133481999779,
+          "examples": 32,
+          "gradient_upload_seconds": 0.47947416300030454,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2819999938074034e-05,
+          "targets": 4013
+        },
+        "host": {
+          "adapter_seconds": 0.026911679000477307,
+          "compute_seconds": 1.7081095710000227,
+          "examples": 32,
+          "gradient_upload_seconds": null,
+          "input_bytes": 0,
+          "peer_wait_seconds": null,
+          "targets": 4047
+        }
+      }
+    },
+    {
+      "committed_at": 1797692333.1389866,
+      "generation": 5,
+      "recovered": false,
+      "update": 18,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.48091498300118474,
+          "compute_seconds": 2.4182623910000984,
+          "examples": 32,
+          "gradient_upload_seconds": 0.48206759399954535,
+          "input_bytes": 0,
+          "peer_wait_seconds": 12.349175953992471,
+          "targets": 3968
+        },
+        "host": {
+          "adapter_seconds": 0.6141610159993434,
+          "compute_seconds": 16.17332506799903,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0032123309993039584,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.10119999590097e-05,
+          "targets": 4016
+        }
+      }
+    },
+    {
+      "committed_at": 1797692337.5029616,
+      "generation": 5,
+      "recovered": false,
+      "update": 19,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.9982796829990548,
+          "compute_seconds": 2.593128998999873,
+          "examples": 32,
+          "gradient_upload_seconds": 0.5355819160004103,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.903099973787903e-05,
+          "targets": 3953
+        },
+        "host": {
+          "adapter_seconds": 0.053306769999835524,
+          "compute_seconds": 1.714481621998857,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0030976830021245405,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.8630530689970328,
+          "targets": 3833
+        }
+      }
+    },
+    {
+      "committed_at": 1797692342.2033353,
+      "generation": 5,
+      "recovered": false,
+      "update": 20,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.47789938799951415,
+          "compute_seconds": 2.561763825000071,
+          "examples": 32,
+          "gradient_upload_seconds": 0.5367782899993472,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2540999705379363e-05,
+          "targets": 3971
+        },
+        "host": {
+          "adapter_seconds": 0.6629451870012417,
+          "compute_seconds": 1.8403456940013712,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0030398289982258575,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.000844362999487,
+          "targets": 3866
+        }
+      }
+    },
+    {
+      "committed_at": 1797692346.7597058,
+      "generation": 5,
+      "recovered": false,
+      "update": 21,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4940061119996244,
+          "compute_seconds": 2.34690818900026,
+          "examples": 32,
+          "gradient_upload_seconds": 0.5469241029995828,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.0010000096372096e-05,
+          "targets": 3915
+        },
+        "host": {
+          "adapter_seconds": 0.7319299810005759,
+          "compute_seconds": 1.7435436780015152,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0032252310011244845,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.996294584003408,
+          "targets": 3968
+        }
+      }
+    },
+    {
+      "committed_at": 1797692351.3930614,
+      "generation": 5,
+      "recovered": false,
+      "update": 22,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.48245902700136867,
+          "compute_seconds": 2.4216875719998825,
+          "examples": 32,
+          "gradient_upload_seconds": 0.538802957000371,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2349999906291487e-05,
+          "targets": 3743
+        },
+        "host": {
+          "adapter_seconds": 0.6657028409990744,
+          "compute_seconds": 1.7683134819999395,
+          "examples": 32,
+          "gradient_upload_seconds": 0.01124659199922462,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.04081839599894,
+          "targets": 3916
+        }
+      }
+    },
+    {
+      "committed_at": 1797692355.8964028,
+      "generation": 5,
+      "recovered": false,
+      "update": 23,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4813854540002467,
+          "compute_seconds": 2.401090966999618,
+          "examples": 32,
+          "gradient_upload_seconds": 0.4794877979988996,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.2858999980380759e-05,
+          "targets": 3977
+        },
+        "host": {
+          "adapter_seconds": 0.6585937959989678,
+          "compute_seconds": 1.7395970990000933,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0034955279988935217,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.995913094993739,
+          "targets": 3970
+        }
+      }
+    },
+    {
+      "committed_at": 1797692360.8510716,
+      "generation": 5,
+      "recovered": false,
+      "update": 24,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4759421330013538,
+          "compute_seconds": 2.8313303949998954,
+          "examples": 32,
+          "gradient_upload_seconds": 0.47692848399901777,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.3529999705497175e-05,
+          "targets": 3977
+        },
+        "host": {
+          "adapter_seconds": 0.6539633670017793,
+          "compute_seconds": 1.754975376999937,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0033974919988395413,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.293504811001185,
+          "targets": 3985
+        }
+      }
+    },
+    {
+      "committed_at": 1797692365.4009006,
+      "generation": 5,
+      "recovered": false,
+      "update": 25,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4768763989986837,
+          "compute_seconds": 2.432182428000033,
+          "examples": 32,
+          "gradient_upload_seconds": 0.48206932500079347,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.6770000001997687e-05,
+          "targets": 4009
+        },
+        "host": {
+          "adapter_seconds": 0.728296840998155,
+          "compute_seconds": 1.7349050659995555,
+          "examples": 32,
+          "gradient_upload_seconds": 0.004078686000866583,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.023320505999436,
+          "targets": 3988
+        }
+      }
+    },
+    {
+      "committed_at": 1797692369.9393098,
+      "generation": 5,
+      "recovered": false,
+      "update": 26,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.4776240020005389,
+          "compute_seconds": 2.3974374329995953,
+          "examples": 32,
+          "gradient_upload_seconds": 0.480258392999076,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.5409999832627364e-05,
+          "targets": 3984
+        },
+        "host": {
+          "adapter_seconds": 0.6631263919989578,
+          "compute_seconds": 1.7695263649984554,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0029628350002894877,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.0054093560065667,
+          "targets": 3887
+        }
+      }
+    },
+    {
+      "committed_at": 1797692374.3733582,
+      "generation": 5,
+      "recovered": false,
+      "update": 27,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.47849687899952187,
+          "compute_seconds": 2.3325306880001335,
+          "examples": 32,
+          "gradient_upload_seconds": 0.47740543100007926,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.433100032954826e-05,
+          "targets": 3960
+        },
+        "host": {
+          "adapter_seconds": 0.63672216499981,
+          "compute_seconds": 1.768836609000573,
+          "examples": 32,
+          "gradient_upload_seconds": 0.0035133500005031237,
+          "input_bytes": 0,
+          "peer_wait_seconds": 1.8658091439992859,
+          "targets": 3985
+        }
+      }
+    },
+    {
+      "committed_at": 1797692378.8344016,
+      "generation": 5,
+      "recovered": false,
+      "update": 28,
+      "workers": {
+        "guest": {
+          "adapter_seconds": 0.47567934200060336,
+          "compute_seconds": 2.322177355000349,
+          "examples": 32,
+          "gradient_upload_seconds": 0.47697485300068365,
+          "input_bytes": 0,
+          "peer_wait_seconds": 0.35855885799901444,
+          "targets": 4064
+        },
+        "host": {
+          "adapter_seconds": 0.6638884120002331,
+          "compute_seconds": 1.7247621970000182,
+          "examples": 32,
+          "gradient_upload_seconds": 0.003360257998792804,
+          "input_bytes": 0,
+          "peer_wait_seconds": 2.4723993980023806,
+          "targets": 4003
+        }
+      }
+    }
+  ],
+  "guest": {
+    "app": "0.6.0rc2",
+    "device_hash": "58ae27d1112eb9417c753db07777dd49a730947f064f1a741de71865643b9d2f",
+    "driver": "580.95.05",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "vram_mib": 16311,
+    "worker": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+  },
+  "held_out_or_reload_loss": 2.8442862033843994,
+  "host": {
+    "app": "0.6.0rc2",
+    "device_hash": "ef331cb370f92518159cb785c2caa1601c739cf965b181e4be4381a92ee82a81",
+    "driver": "616.92",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "vram_mib": 16311,
+    "worker": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+  },
+  "interrupted_to_recovered_seconds": 60.87112474441528,
+  "receipts": {
+    "guest": 14,
+    "host": 28
+  },
+  "scope": "independent",
+  "worker_image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+}

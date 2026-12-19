@@ -1,0 +1,109 @@
+{
+  "build": "0.6.0rc2",
+  "execution_path": "Packaged gui.py --serve controller + gpu_pool wheel SDK (driven by phase4_generalized.py)",
+  "scope_note": "Short multi-step runs establishing two-GPU execution, receipt attribution, export, and fresh-process reload correctness (not convergence).",
+  "workloads": {
+    "custom": {
+      "artifact_path": "<VALIDATION_WORKSPACE>\\runs\\phase4\\custom\\host-state\\project-jobs\\p3-project-5b6a146b308b1445c33aa5c6\\adapter",
+      "checkpoint": "<VALIDATION_WORKSPACE>\\runs\\phase4\\custom\\host-state\\project-jobs\\p3-project-5b6a146b308b1445c33aa5c6\\state.sqlite",
+      "evaluation": {
+        "description": "held-out examples",
+        "examples": 14,
+        "gradient_weight": 14.0,
+        "loss": 0.45597743447537403,
+        "metrics": {
+          "mae": 0.5306528210639954,
+          "rmse": 0.6752610161118225
+        }
+      },
+      "job_id": "project-5b6a146b308b1445c33aa5c6",
+      "receipts": {
+        "guest": 12,
+        "host": 12
+      },
+      "reloaded_metrics": {
+        "mae": 0.5306528210639954,
+        "rmse": 0.6752610206604004
+      },
+      "unique_examples": 159,
+      "updates": 12,
+      "wall_seconds": 90.891,
+      "workload": "custom"
+    },
+    "language": {
+      "artifact_path": "<VALIDATION_WORKSPACE>\\runs\\phase4\\language\\host-state\\project-jobs\\p3-project-7f142800b937acb0d82ddb02\\adapter",
+      "checkpoint": "<VALIDATION_WORKSPACE>\\runs\\phase4\\language\\host-state\\project-jobs\\p3-project-7f142800b937acb0d82ddb02\\state.sqlite",
+      "evaluation": {
+        "description": "held-out rows, FP32 CPU",
+        "examples_count": 2,
+        "loss": 6.927061885595322,
+        "valid_targets": 48
+      },
+      "job_id": "project-7f142800b937acb0d82ddb02",
+      "receipts": {
+        "guest": 3,
+        "host": 3
+      },
+      "reloaded_metrics": {
+        "loss": 6.927061637242635
+      },
+      "unique_examples": 12,
+      "updates": 3,
+      "wall_seconds": 89.437,
+      "workload": "language"
+    },
+    "tabular": {
+      "artifact_path": "<VALIDATION_WORKSPACE>\\runs\\phase4\\tabular\\host-state\\project-jobs\\p3-project-5db9317b0928584704a8be0a\\adapter",
+      "checkpoint": "<VALIDATION_WORKSPACE>\\runs\\phase4\\tabular\\host-state\\project-jobs\\p3-project-5db9317b0928584704a8be0a\\state.sqlite",
+      "evaluation": {
+        "description": "held-out examples",
+        "examples": 88,
+        "gradient_weight": 88.0,
+        "loss": 0.6330802955410697,
+        "metrics": {
+          "mae": 0.6517908573150635,
+          "rmse": 0.7956634759902954
+        }
+      },
+      "job_id": "project-5db9317b0928584704a8be0a",
+      "receipts": {
+        "guest": 12,
+        "host": 12
+      },
+      "reloaded_metrics": {
+        "mae": 0.6517908573150635,
+        "original_label_rmse": 61.696396192810425,
+        "rmse": 0.7956634759902954
+      },
+      "unique_examples": 708,
+      "updates": 12,
+      "wall_seconds": 89.375,
+      "workload": "tabular"
+    },
+    "vision": {
+      "artifact_path": "<VALIDATION_WORKSPACE>\\runs\\phase4\\vision\\host-state\\project-jobs\\p3-project-222943aab8a178c0e573633a\\adapter",
+      "checkpoint": "<VALIDATION_WORKSPACE>\\runs\\phase4\\vision\\host-state\\project-jobs\\p3-project-222943aab8a178c0e573633a\\state.sqlite",
+      "evaluation": {
+        "description": "held-out examples",
+        "examples": 64,
+        "gradient_weight": 64.0,
+        "loss": 1.750310555100441,
+        "metrics": {
+          "accuracy": 0.390625
+        }
+      },
+      "job_id": "project-222943aab8a178c0e573633a",
+      "receipts": {
+        "guest": 8,
+        "host": 8
+      },
+      "reloaded_metrics": {
+        "accuracy": 0.390625
+      },
+      "unique_examples": 384,
+      "updates": 8,
+      "wall_seconds": 88.172,
+      "workload": "vision"
+    }
+  }
+}
