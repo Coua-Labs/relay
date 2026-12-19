@@ -1,42 +1,104 @@
 # Relay
 
-Train a PyTorch model on your own GPU or invite a trusted computer to share the work. Relay measures worker speed and transfer costs, assigns portions of each batch and replays unfinished work when a device leaves. The host owns the optimizer, checkpoints and final model.
+**Self-hosted distributed PyTorch training across trusted NVIDIA GPUs — with adaptive load balancing, elastic fault recovery, and live monitoring.**
 
-[First training run](QUICKSTART.md) · [CLI](docs/CLI_QUICKSTART.md) · [Python examples](docs/WORKLOAD_EXAMPLES.md) · [Compatibility](docs/COMPATIBILITY.md) · [Release notes](RELEASE_NOTES.md)
+[![Release v0.7.0](https://img.shields.io/badge/release-v0.7.0-5ec284)](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](docs/COMPATIBILITY.md)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Ubuntu%2022.04%2F24.04%2F26.04-2b323b)](docs/COMPATIBILITY.md)
 
-![Relay showing the final batch split and loss curve for a recorded two-worker CNN run](docs/dashboard.png)
+[Quickstart](QUICKSTART.md) · [Benchmarks](docs/BENCHMARKS.md) · [CLI](docs/CLI_QUICKSTART.md) · [Python SDK](docs/WORKLOAD_EXAMPLES.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Releases](https://github.com/Coua-Labs/relay/releases)
 
-## Run a job
+![Relay dashboard showing two-GPU batch allocation, training curves, and model export](docs/dashboard.png)
 
-Install the desktop app and matching wheel, then save a notebook configuration as described in the [quickstart](QUICKSTART.md). Run these commands from the extracted release folder in your training environment.
+---
 
+## Why Relay
+
+Teams and researchers often have spare NVIDIA GPUs spread across workstations, lab PCs, or temporary cloud VMs, but manual environment matching, static 50/50 batch splits, and brittle WAN connections make pooling them painful.
+
+Relay provides a **Desktop App**, **CLI (`relay`)**, and **Python SDK (`import relay`)** backed by one authenticated local coordinator:
+- **Adaptive scheduling:** Measures per-device compute and WAN transfer time, keeps small jobs local automatically, and shifts batch shares away from slower or throttled GPUs.
+- **Elastic participation & recovery:** Workers can join mid-run, drop out, or rejoin without losing committed progress; durable SQLite checkpoints survive coordinator restarts.
+- **General-purpose PyTorch & Hugging Face:** Supports pinned causal LoRA (`Qwen2.5-0.5B`, `SmolLM2-135M`), generic Hugging Face causal LoRA, full-model supervised PyTorch (vision CNNs, tabular MLPs), and owner-approved custom PyTorch factories.
+- **Verified artifacts & private networking:** Pinned OCI worker runtime, SHA-256 asset verification, content-addressed model caches, and private HTTPS pairing.
+
+---
+
+## Measured Results (Two Independent GPUs over WAN)
+
+Validated across two physically independent **RTX 5060 Ti 16 GB** GPUs (Windows 11 host in Pakistan + Ubuntu 22.04 cloud guest in Sweden, validation build `0.6.0rc2` — identical training engine and pinned worker image to `0.7.0`). See **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** for full methodology, charts, and scope disclosures.
+
+| Benchmark / Test | Measured Result | Scope |
+| --- | --- | --- |
+| **Warm Batch 1,024 (`Qwen2.5-0.5B` FP32)** | **`136.2s`** vs **`209.8s`** local (**`1.54×`** ratio of medians, `-35.1%` runtime) | 3 trials/mode, calibrated `592/432` split (`1.48×` equal `512/512`) |
+| **Fresh-Input Batch 2,048 (Bundled + Prefetch)** | **`179.5s`** vs **`295.1s`** local (**`1.64×`**, `-39.2%` runtime) | 1 trial; step-2 guest data wait `0.002 s` |
+| **Adaptive Slowdown Rebalancing (8 updates)** | Split shifted `256/256 → 389/123`; step time **`47.1s → 21.3s`** | Guest throttled steps 1–6; recovered `356/156` on step 8 |
+| **Elastic Recovery & Coordinator Restart** | **`60.87 s`** recovery, `42` dual-GPU receipts, bitwise recorded replay | 28 updates, 9 ordered lifecycle events, independent reload verified |
+| **Generalized Workloads (Dual-GPU)** | **4 / 4 passed** (CNN, GPT-2 LoRA, Tabular MLP, Custom factory) | Short execution & fresh-process reload verification |
+
+---
+
+## Quick Start
+
+### 1. Install Relay
+Download the installers and wheel from the **[v0.7.0 Release](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0)** (or build locally via [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)):
+
+- **Windows x64:** Run `Relay-Setup.exe` (installs desktop app + `relay` CLI shim)
+- **Ubuntu 22.04 / 24.04 / 26.04 x86-64:** Run `sh ./Relay-Ubuntu-x64.run`
+- **Python SDK & CLI (in a Python 3.11+ venv):**
+  ```sh
+  python -m pip install torch safetensors
+  python -m pip install ./relay_training-0.7.0-py3-none-any.whl
+  ```
+
+### 2. Run a Job from the CLI
 ```sh
 relay doctor
 relay jobs submit --config installer/examples/tabular_example.json
-relay jobs list
+relay jobs watch JOB_ID
+relay jobs export JOB_ID --format json --out report.json
 ```
 
-To use an existing project, [submit a supervised PyTorch model](docs/PYTORCH_WORKLOAD.md) or [fine-tune a causal language model](docs/GENERIC_CAUSAL.md). The dashboard, terminal and notebook share one controller and one job history.
+### 3. Submit Directly from Python or Jupyter
+```python
+import relay
 
-## When to share
+job = relay.train(
+    model=model,
+    train_dataset=train_dataset,
+    validation_dataset=val_dataset,
+    loss_fn="cross_entropy",
+    batch_size=32,
+    epochs=3,
+)
 
-Each GPU holds a complete model replica. Adding a worker increases potential throughput without increasing the memory available to a single replica. Short runs and large gradient transfers can favor local execution. Use Automatic to let Relay decide or Shared session to admit workers manually.
+result = job.wait()
+trained_model = relay.load_torch_model(result["adapter_path"])
+```
 
-Only pair machines you trust. A guest can read assigned examples and training tensors. Keep controller keys, invitations, checkpoints and project approval files private. See [operations](docs/OPERATIONS.md) for backup and recovery.
+See [QUICKSTART.md](QUICKSTART.md) for full setup (including pairing a second GPU), [docs/PYTORCH_WORKLOAD.md](docs/PYTORCH_WORKLOAD.md) for supervised models, and [docs/GENERIC_CAUSAL.md](docs/GENERIC_CAUSAL.md) for Hugging Face LoRA fine-tuning.
 
-## What was measured
+---
 
-In the [Windows–Ubuntu trial](docs/history/FINAL_INDEPENDENT_GPU_VALIDATION.md), two independent RTX 5060 Ti GPUs ran the 0.6.0rc2 validation build. Warm batch 1,024 took 209.792 seconds locally and 136.211 seconds with a calibrated fixed split, a **1.54× ratio of medians** across three trials per mode. A separate recovery drill recorded 42 accepted receipts across 28 updates. The first host-only commit after interruption took 60.87 seconds. These figures apply to that workload and build.
+## Scope & Limitations
 
-## Repository guide
+- **Data-parallel replicas only:** Each participating GPU holds a complete model replica. Relay increases throughput across devices but **does not pool VRAM** across GPUs or perform tensor/pipeline model sharding.
+- **Trusted peers only:** Only pair machines you trust. A guest receives assigned training examples and model tensors.
+- **NVIDIA CUDA only:** Requires NVIDIA GPUs on Windows x64 (Docker Desktop WSL2) or Ubuntu x86-64 (Linux Docker with `containerd-snapshotter` enabled).
+- **No guaranteed WAN speedup on tiny jobs:** Small batches or slow links can favor local execution; use **Automatic** mode to let Relay decide.
 
-| Location | Contents |
+---
+
+## Repository Layout
+
+| Path | Contents |
 | --- | --- |
-| [docs](docs/README.md) | User guides, architecture, validation and development |
-| [installer](installer/README.md) | Desktop, CLI, Python SDK, launchers and packaging |
-| [installer/examples](installer/examples) | Runnable notebooks, scripts and job configuration |
-| [Engine map](docs/ARCHITECTURE.md) | Coordinator, workers, scheduling and training modules at repository root |
-| [verification](verification) and [evidence](evidence) | Recorded checks and benchmark data |
-| [Historical reports](docs/history) and [submission](submission) | Previous versions and original coursework |
+| [docs/](docs/README.md) | Guides, [benchmarks](docs/BENCHMARKS.md), architecture, compatibility, and operations |
+| [installer/](installer/README.md) | Desktop UI, `relay` CLI, Python SDK, installers, and runnable examples |
+| [docker/](docker/) | Dockerfiles for building the pinned CUDA worker image |
+| [tests/](tests/) | Unit, protocol, elastic recovery, and workload verification harnesses |
+| [evidence/](evidence/final-independent-gpu/manifest.json) & [verification/](verification/) | Sanitized two-GPU physical validation data and local check records |
+| [scripts/experiments/](scripts/experiments/) | Archived WAN benchmark and pilot automation harnesses |
+| Core engine (`*.py` at root) | Coordinator (`session.py`), scheduler (`scheduling.py`), elasticity (`elastic.py`), workers (`worker.py`), and packaging (`assemble_candidate.py`) |
 
-The source checkout excludes the multi-gigabyte runtime, model weights and private state. See [build and test](docs/DEVELOPMENT.md) for release inputs and checks.
+The multi-gigabyte worker runtime archive (`adaptive-worker-final.tar.gz`) and model weights are kept outside Git. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for local release assembly.
