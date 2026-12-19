@@ -1,16 +1,15 @@
 # SE-315 GPU Pool
 
-SE-315 is a self-hosted training utility for a student lab or small team with NVIDIA GPUs. It submits supported LoRA workloads from Python, pairs trusted lenders over a private network, and chooses whether a shared job is expected to finish sooner. Each GPU needs enough VRAM for its own model replica.
+SE-315 is a self-hosted distributed training platform for trusted NVIDIA GPU pools. Submit compatible Hugging Face causal models with configurable LoRA or full-model supervised PyTorch jobs for vision, tabular data and approved custom work. The application chooses among available devices, adjusts work at committed boundaries and resumes when workers leave. Each participating GPU holds its own replica.
 
-**Track A, Solutions for Cloud.** The project demonstrates pooling, provisioning, scheduling heterogeneous devices, elastic membership, checkpoint recovery, and measurement of resource usage. It provides an installable app, notebook client, and worker runtime.
+**Track A, Solutions for Cloud.** The pilot covers resource pooling, private enrollment, adaptive scheduling, queueing, durable recovery and resource metering.
 
-- [Install and train](QUICKSTART.md) with the example script, notebook and dataset.
-- [Run the workload examples](WORKLOAD_EXAMPLES.md) for language, vision, tabular regression and custom PyTorch training.
-- [Understand the architecture](ARCHITECTURE.md) and [supported model and dataset settings](COMPATIBILITY.md).
-- [Read release notes](RELEASE_NOTES.md), [final verification](FINAL_VERIFICATION.md) and the [five-minute demo runbook](DEMO_RUNBOOK.md).
-- [Follow the engineering and benchmark record](PRODUCT_COMPLETION.md).
+- [Install and train](QUICKSTART.md) or [run the workload examples](WORKLOAD_EXAMPLES.md).
+- [Read the architecture](ARCHITECTURE.md) and [supported workload contracts](COMPATIBILITY.md).
+- [Review the local release candidate](RELEASE_NOTES.md), [integrated verification](INTEGRATED_VERIFICATION.md) and [demonstration](DEMO_RUNBOOK.md).
+- [Check the performance measurements](PERFORMANCE.md) and [operating procedures](OPERATIONS.md).
 
-The Windows package and Ubuntu launcher were exercised in their documented environments. The final Windows candidate trained Qwen and SmolLM2 and recovered one Qwen job after a hard stop. The final independent-GPU and WAN runs remain pending. The historical RTX 5060 Ti and Colab T4 result was 1.134× median on the nominated fixed-split warm batch-1024 workload. See the [course submission](submission/SE315-Report.md) for conditions and other profiles.
+The packaged Windows application was exercised on one RTX 5060 Ti. Earlier RTX and Colab T4 tests used independent GPUs on the original Qwen pilot. The candidate still needs its own independent-machine validation.
 
 ## Historical pilot commands
 

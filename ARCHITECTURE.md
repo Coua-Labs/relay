@@ -2,22 +2,23 @@
 
 ```mermaid
 flowchart LR
-    Notebook["Notebook or Python project"] --> Desktop["Authenticated local controller"]
-    Browser["Desktop browser"] --> Desktop
-    Desktop --> Queue["Local FIFO and job history"]
-    Desktop --> Authority["Host coordinator"]
-    Authority --> SQLite["SQLite checkpoints and receipts"]
-    Host["Host GPU worker"] <--> Authority
-    Guest["Guest GPU worker"] <-->|Private HTTPS| Authority
-    Authority --> Adapter["PEFT adapter and reports"]
+    Client["Notebook or Python project"] --> Desktop["Authenticated desktop controller"]
+    Browser["Dashboard"] --> Desktop
+    Desktop --> Queue["Durable FIFO and job reports"]
+    Desktop --> Authority["CPU coordinator"]
+    Authority --> SQLite["Versioned weights, optimizer and receipts"]
+    Authority --> Artifact["PEFT adapter or full model"]
+    Worker["Host GPU replica"] <--> Authority
+    Guest["Guest GPU replica"] <-->|Private HTTPS| Authority
+    SQLite --> Backup["Encrypted recovery snapshot"]
 ```
 
-The local controller persists the notebook FIFO and job history. It admits one operation at a time and holds up to eight waiting notebook submissions. The coordinator stores optimizer state, accepted training receipts and committed updates in SQLite.
+The desktop admits one active operation and up to eight waiting notebook submissions. Each submission has a workload contract, a recipe, pinned model identity, validated input records and initial trainable weights. The coordinator restores the versioned checkpoint, allocates disjoint examples and verifies one receipt per role and assignment. A matching retry is idempotent. Stale or conflicting receipts are rejected.
 
-Workers pull plans that identify a weight version and specific examples. Each worker has its own replica of the frozen model and computes LoRA gradient sums and the count of valid next-token targets. The coordinator divides the combined gradient sums by the combined target count and commits one AdamW update. A matching retry is idempotent. Stale versions and conflicting receipts are rejected.
+Workload adapters define model reconstruction, input size, useful work, loss weighting and export. Legacy Qwen and SmolLM2 keep the frozen causal contract. Generic causal LoRA weights gradients by valid next-token targets. Supervised PyTorch uses additive per-example gradients and the specified loss reduction across the global batch. The CPU coordinator updates model, optimizer and schedule state in one SQLite transaction. Workers compute gradients on full model replicas. The architecture does not combine worker VRAM.
 
-The scheduler estimates the remaining job time using available devices, measured throughput, setup, transfers, and cache state. It may choose one GPU. Workers with compatible cached assets reuse them. The elastic coordinator tracks readiness, leases and enrollment changes. If a lender disappears before a step commits, it can replace the plan and replay the same global batch from the last committed weights. The coordinator stays on the host.
+Admission estimates remaining time from compatible measurements, available memory, input reuse and expected transfer. Automatic can choose only the host when the measured benefit is uncertain. Elastic leases exclude unavailable workers and update allocation at safe boundaries. A membership change may discard an uncommitted attempt and replay the same global examples from the last committed weights.
 
-Pairing uses private HTTPS and per-job credentials. Lenders receive the frozen model and their authorized tokenized examples. This is a trusted-worker deployment. Each participating GPU must fit a replica in its own VRAM.
+Guest enrollment uses private HTTPS. Each worker needs authorization for the job and receives its assigned inputs and verified model files. Approved custom factories require informed owner approval tied to reviewed code and the pinned runtime. Encrypted backups preserve recovery state without exporting short-lived credentials.
 
-The desktop reads committed SQLite records for loss, progress and receipt-backed resource metrics. JSON reports include the recorded decision and recovery data where available. During export, the app evaluates the optional held-out rows and writes a standard PEFT adapter. The notebook can load it in a separate Python process with the pinned base.
+The dashboard reports useful work, loss, worker timings, communication and held-out metrics from recorded receipts and results. Metering distinguishes measured events, estimates and missing values. The export step writes a standard PEFT adapter or safetensors model state and its reconstruction specification. A separate Python process can load either artifact with the specified model or approved factory.

@@ -7,13 +7,13 @@ Install the wheel in the environment that constructs your Trainer. The verified 
 In a Jupyter kernel:
 
 ~~~python
-%pip install "/path/to/gpu_pool-0.5.0-py3-none-any.whl"
+%pip install "/path/to/gpu_pool-0.6.0rc1-py3-none-any.whl"
 ~~~
 
 In a Python environment:
 
 ~~~shell
-python -m pip install "/path/to/gpu_pool-0.5.0-py3-none-any.whl"
+python -m pip install "/path/to/gpu_pool-0.6.0rc1-py3-none-any.whl"
 ~~~
 
 Replace the candidate training call with:

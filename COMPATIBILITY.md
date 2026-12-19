@@ -1,59 +1,35 @@
 # SE-315 compatibility
 
-| Component | Supported in the candidate |
-| --- | --- |
-| Models | [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) at `060db6499f32faf8b98477b0a26969ef7d8b9987` and [SmolLM2-135M](https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2) at `93efa2f097d58c2a74874c7e644dbc9b0cee75a2`. SmolLM2 uses the Llama model architecture and is Apache 2.0 licensed. |
-| Submission | Stock Hugging Face Trainer or `gpu_pool.fit_text()`. The latter accepts local TXT, CSV, JSON, and JSONL or a loaded map-style dataset. |
-| Text input | One nonempty line per TXT example. CSV needs a header. JSON is an array of objects or strings. JSONL holds one object or string per line. `column` defaults to `text`. |
-| Tokens | 2–128 tokens after removing right padding. Padding labels must be `-100`. Nonpadding labels can also be masked. Each training row needs at least one valid shifted target. |
-| Training | Explicit updates with a supported batch of 8, 32, 64, 128, 256, 512, 1024, 2048, or 8192. Constant learning rate in (0, 0.01], seed, eager attention, and AdamW with FP32 master parameters. The default is FP32 with microbatch 1. |
-| Optional optimization | Per-GPU microbatches of 1, 2, or 4. CUDA BF16 and FP16 autocast are opt-in, with hardware checks and FP32 fallback. CUDA kernel checks used SmolLM2 on an RTX 5060 Ti. See [the notebook guide](installer/NOTEBOOK.md). |
-| LoRA | The pinned worker uses rank 4, alpha 8, dropout 0, and `q_proj` and `v_proj`. Adapter identity, shapes, dtypes and frozen base weights are checked before worker execution. |
-| Checkpoints | The coordinator commits every update. Evaluation runs once at export on up to 32 optional held-out rows. Without held-out data the export uses a first-training-row reload check. |
+| Workload | Interface | Supported scope and artifact |
+| --- | --- | --- |
+| Pinned Qwen2.5-0.5B and SmolLM2-135M | `gpu_pool.fit_text()` and the supported Hugging Face Trainer flow | Frozen compatibility recipe with rank 4, alpha 8, dropout 0 and `q_proj`/`v_proj`. Standard PEFT adapter. |
+| Generic Hugging Face causal LM | `gpu_pool.fit_causal()` | Transformers built-in unquantized causal decoders with safetensors and a pinned Hub revision or local model identity. Configurable LoRA, optimizer settings and validation. Standard PEFT adapter. |
+| Supervised PyTorch | `gpu_pool.train()` | Supported declarative layers or approved factory, map-style dataset, cross-entropy, MSE or BCE with logits. Full model safetensors and reconstruction spec. |
+| Approved custom PyTorch workload | `gpu_pool.train(project_file=...)` | Reviewed factory plus optional collation, forward, loss and evaluation hooks. Each executing device must trust the exact source and runtime pair. |
 
-The product supports adapter fine-tuning. Every participating GPU loads its own model replica. Arbitrary PyTorch loops, custom Transformer code, full-model training, and quantization are outside the supported interface.
+The worker package targets NVIDIA CUDA on Windows x64 with Docker Desktop's WSL2 engine and Ubuntu 26.04 x86-64 with Linux Docker. Native physical Ubuntu is pending verification. CUDA supports FP32 and hardware-validated FP16/BF16 with per-worker tuning and fallback. The CPU owns the optimizer. Each selected GPU needs enough VRAM for its own replica, plus the measured working set. The current engine does not support arbitrary distributed Python, model or optimizer sharding, quantized training, non-CUDA accelerators or pooling VRAM. The scheduler may keep training local based on startup, model and transfer costs.
 
-## Prepare SmolLM2 host assets
+The frozen text path accepts local TXT, CSV, JSON or JSONL and compatible loaded datasets. Rows contain 2–128 nonpadding tokens and a valid shifted target. It uses AdamW, committed update counts, and the documented reference batch sizes. Generic causal inputs, LoRA settings and limits are documented in [Generic causal training](GENERIC_CAUSAL.md). See [Supervised PyTorch](PYTORCH_WORKLOAD.md) for supported layers, finite tensors and custom-workload approval.
 
-Keep the pinned worker archive in the host asset folder. In the notebook environment run the following once, using that folder as `assets`. The host verifies the selected files against the pinned hashes.
+## Prepare pinned Qwen or SmolLM2 assets
+
+Keep the verified worker runtime archive in the host asset directory. Set `model` to either `Qwen/Qwen2.5-0.5B` or `HuggingFaceTB/SmolLM2-135M`. Run the following once in the notebook environment. The legacy path verifies the pinned file digests.
 
 ```python
 from pathlib import Path
 from huggingface_hub import snapshot_download
 from gpu_pool import MODELS
 
-model = "HuggingFaceTB/SmolLM2-135M"
+assets = Path("host-assets")
+model = "Qwen/Qwen2.5-0.5B"
 profile = MODELS[model]
-assets = Path("/path/to/host-assets")
 model_path = assets / profile["folder"] / "model"
 snapshot_download(
-    model,
-    revision=profile["revision"],
-    local_dir=model_path,
+    model, revision=profile["revision"], local_dir=model_path,
     allow_patterns=[*profile["files"], *profile["tokenizer_files"]],
 )
 ```
 
-## Preview and train
+The app needs the folder containing `qwen` or `smollm2` as the host asset folder. Supply `model_path` to the appropriate [example](WORKLOAD_EXAMPLES.md). For the reference GUI preset, use the separately prepared Qwen reference data and source record described in the historical pilot documentation.
 
-Configure the notebook mode and host assets in the desktop app. Supply at least ten rows for this example. It uses eight rows for training and the next two for evaluation.
-
-```python
-import gpu_pool
-
-print(gpu_pool.text_rows("examples.jsonl", column="content", limit=3))
-job = gpu_pool.fit_text(
-    "examples.jsonl",
-    column="content",
-    model="HuggingFaceTB/SmolLM2-135M",
-    model_path=model_path,
-    steps=1,
-    batch=8,
-    sequence_length=64,
-    validation_rows=2,
-)
-result = job.wait()
-print(result["adapter_path"], result["evaluation"]["loss"])
-```
-
-The job result includes token IDs used for its evaluation so the reload script can reproduce the loss. Review the result before sharing it if the dataset is private.
+Job result files can retain evaluation examples or associated metadata. Review the data permitted for export before sharing a result. See the [verification matrix](INTEGRATED_VERIFICATION.md) for measured platform and workload coverage.

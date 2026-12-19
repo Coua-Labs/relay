@@ -1,0 +1,178 @@
+{
+  "version": "0.6.0rc1",
+  "package_equivalence": {
+    "ubuntu_payload_members": 37,
+    "windows_payload_files": 71,
+    "wheel_source_modules": 5,
+    "only_launcher_payload_difference": "release.json application and notebook version",
+    "version": "0.6.0rc1",
+    "immutable_worker_image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+  },
+  "windows_lifecycle": {
+    "clean_seconds": 0.28024570000002313,
+    "installed_release_bytes": 32968425,
+    "upgrade_seconds": 0.21063019999996868,
+    "repeat_install_seconds": 0.04193420000001424,
+    "controller_startup_seconds": 0.21927670000002308,
+    "uninstall_seconds": 0.06143699999995533,
+    "seeded_0_5_0_release_preserved": true,
+    "state_and_unrelated_files_preserved": true
+  },
+  "reference_workloads": [
+    {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "version": "0.6.0rc1",
+      "steps": 2,
+      "held_out_loss": 6.328150749206543,
+      "independent_reload_loss": 6.328152656555176,
+      "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58"
+    },
+    {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "version": "0.6.0rc1",
+      "steps": 1,
+      "held_out_loss": 5.196270025693453,
+      "independent_reload_loss": 5.1962690353393555,
+      "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58"
+    }
+  ],
+  "operations": {
+    "queue": {
+      "jobs": [
+        {
+          "id": "project-2dbb78f563e6d830b8cd2291",
+          "status": "completed",
+          "submitted_at": 1797675350.8636947,
+          "started_at": 1797675350.8696065,
+          "finished_at": 1797675514.0951703,
+          "queue_wait_seconds": 0.005911827087402344,
+          "queue_depth_at_submission": 0
+        },
+        {
+          "id": "project-368f4bce8ec152d73c7366f5",
+          "status": "completed",
+          "submitted_at": 1797675350.8769045,
+          "started_at": 1797675514.0999396,
+          "finished_at": 1797675547.8048575,
+          "queue_wait_seconds": 163.2230350971222,
+          "queue_depth_at_submission": 0
+        },
+        {
+          "id": "project-f983e963dbb7d792c9215367",
+          "status": "completed",
+          "submitted_at": 1797675350.8832073,
+          "started_at": 1797675547.815943,
+          "finished_at": 1797675580.2727656,
+          "queue_wait_seconds": 196.9327356815338,
+          "queue_depth_at_submission": 1
+        },
+        {
+          "id": "project-56508cf00be2236e8b5cb070",
+          "status": "cancelled",
+          "submitted_at": 1797675350.889545,
+          "started_at": null,
+          "finished_at": 1797675350.9048753,
+          "queue_wait_seconds": null,
+          "queue_depth_at_submission": 2
+        },
+        {
+          "id": "project-39f5d99ef91626aa644b9374",
+          "status": "failed",
+          "submitted_at": 1797675350.9504778,
+          "started_at": 1797675580.2840593,
+          "finished_at": 1797675581.1757433,
+          "queue_wait_seconds": 229.33358144760132,
+          "queue_depth_at_submission": 2
+        }
+      ],
+      "counts": {
+        "completed": 3,
+        "cancelled": 1,
+        "failed": 1
+      },
+      "current_depth": 0,
+      "peak_queue_depth": 3,
+      "started_jobs": 4,
+      "median_wait_seconds": 180.077885389328,
+      "p95_wait_seconds": 229.33358144760132,
+      "max_wait_seconds": 229.33358144760132,
+      "observation_seconds": 230.31204867362976,
+      "completed_jobs_per_hour": 46.89290057640209,
+      "launcher_slot_utilization": 0.9998564542651524
+    },
+    "recovery": {
+      "local_only": true,
+      "coordinator_killed": true,
+      "snapshot_taken_live": true,
+      "snapshot": {
+        "committed_updates": 1,
+        "encrypted_bytes": 44908,
+        "seconds": 0.031000000000062755
+      },
+      "restore": {
+        "committed_updates": 1,
+        "job": "project-2dbb78f563e6d830b8cd2291",
+        "seconds": 0.01599999999996271
+      },
+      "tampered_backup_rejected": true,
+      "archive_restored_before_queue_resumed": true,
+      "worker_tokens_rotated": true,
+      "failure_to_first_restored_commit_seconds": 23.702999999999975,
+      "matches_original_weights_byte_for_byte": true
+    },
+    "resource_accounting": {
+      "measured": {
+        "committed_worker_compute_seconds": 15.174570565999943,
+        "calibration_seconds": null,
+        "peer_wait_seconds": 0.013995845000010831,
+        "input_bytes_reported": 10025,
+        "gradient_bytes_committed": 3264,
+        "gradient_upload_seconds": 0.0328407740001353,
+        "adapter_download_seconds": 0.019787254000050325,
+        "model_socket_write_bytes": null,
+        "model_transfer_seconds": null,
+        "runtime_socket_write_bytes": null,
+        "abandoned_receipts": null,
+        "abandoned_compute_seconds": null,
+        "abandoned_input_bytes": null,
+        "recovery_event_to_commit_seconds": [],
+        "observed_attempts": [
+          {
+            "role": "host",
+            "outcome": "completed",
+            "wall_seconds": 61.67
+          }
+        ],
+        "finished_local_attempt_wall_seconds": 61.67
+      },
+      "estimated": {
+        "price_or_cost": null
+      },
+      "unavailable": [
+        "physical GPU busy time or energy",
+        "work lost before an unreported receipt",
+        "wall duration of open attempts or unreported remote attempts",
+        "total accelerator idle time and billed provider charges"
+      ]
+    }
+  },
+  "independent_generic_adapter_inference": {
+    "verified": true,
+    "loss": 6.927061557769775
+  },
+  "bundled_vision_artifact_fresh_process": {
+    "test_examples": 64,
+    "accuracy": 0.390625,
+    "finite_output": true
+  },
+  "runtime_archive_verified": true,
+  "installer_and_client_sha256": {
+    "gpu_pool-0.6.0rc1-py3-none-any.whl": "059ae9db7bab6b482c05aca48d72145702ebb289c2b08d49999e98d3fd3efed3",
+    "SE315-Setup.exe": "4be6918144a51efa01b064c899b6420569487aee951d3c0a640aea1be2fcb5f2",
+    "SE315-Ubuntu-x64.run": "f76fb2e3443e40e6ec3adc44d8e379a49e92d6825e9d9e00811960fdff69ab57"
+  },
+  "independent_hardware_test": {
+    "state": "implemented but unverified",
+    "available_physical_gpus": 1
+  }
+}

@@ -1,13 +1,16 @@
-# SE-315 0.5.0 release candidate
+# SE-315 0.6.0rc1
 
-The candidate includes a persistent notebook queue, training charts and reports, pinned Qwen and SmolLM2 notebook support, custom text datasets, setup and storage checks, and optional GPU tuning. It keeps the installed training, pairing, lending and elastic recovery paths.
+This local release candidate adds workload-independent worker execution, configurable LoRA for compatible Hugging Face causal models, and supervised PyTorch training with full-model export. It includes vision, regression and approved custom workloads, notebook and project assessment, device-aware admission, workload metrics, saved-run comparison, encrypted backups and an authenticated availability probe. The Qwen and SmolLM2 reference jobs, private pairing, GPU lending, elastic recovery and existing client entry points remain available.
 
-The actual Windows package and Ubuntu 26.04 WSL launcher were exercised. On Windows the Qwen job resumed after the controller and its Docker coordinator were stopped after the first commit. Both models trained locally and produced independently reloadable adapters. The independent physical-GPU and final WAN trials remain open. The 20 GiB cold Docker import requirement is a budget. See [Final verification](FINAL_VERIFICATION.md).
+Windows setup, upgrade, local CUDA training and independent inference passed. The Ubuntu package installed and upgraded in Ubuntu WSL2. A cold import failed in that test distribution's containerd store. The candidate still needs a second physical NVIDIA host for a complete independent-machine trial. See the [verification matrix](INTEGRATED_VERIFICATION.md) and [performance report](PERFORMANCE.md).
 
-The Windows and Ubuntu installers and notebook wheel are 0.5.0. The shared worker image remains pinned at `sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa` with the package's notebook worker code pinned separately per job. Use matching application versions for shared notebook jobs.
+Use matching app and notebook-client versions on the machines participating in a job. The OCI runtime pin is unchanged. Modern jobs verify training code separately, and every job retains its own workload contract and checkpoint references.
 
-## Rollback
+## Upgrade and rollback
 
-Stop or finish the current job. Keep an untouched copy of the app state directory and any custom checkpoint folder. Reopen your verified previous installer to restore its shortcut, and reinstall its matching notebook wheel. Use the candidate again for checkpoints that identify its notebook worker program. Keep each checkpoint with its original companion files, model revision and worker release.
+1. Finish or stop the active operation and keep the old installer, matching wheel and an untouched copy of the old state and assets. Use the [backup utility](OPERATIONS.md) for retained coordinator jobs.
+2. Verify the new files against `SHA256SUMS.txt`. Open `SE315-Setup.exe` on Windows or run `sh ./SE315-Ubuntu-x64.run` on Ubuntu. Reinstall the wheel in your notebook environment.
+3. Open the new app and verify a short local submission before enabling a shared route.
+4. To roll back, close the app, run the retained 0.5.0 installer, reinstall its matching wheel, and reopen the pre-upgrade state. Keep jobs created under the new workload contracts with their matching candidate and files.
 
-See [Quickstart](QUICKSTART.md) for installation and [Compatibility](COMPATIBILITY.md) for supported training settings.
+Use the [quickstart](QUICKSTART.md) for setup and the [demo runbook](DEMO_RUNBOOK.md) for the stage sequence.

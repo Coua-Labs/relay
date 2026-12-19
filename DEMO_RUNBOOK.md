@@ -1,23 +1,38 @@
 # Five-minute SE-315 demonstration
 
-## Before the demo
+## Live path
 
-Install the same 0.5.0 package on both machines, preload the model and worker assets, and verify the private route. Record distinct physical GPU UUIDs locally. Keep UUIDs and invites out of the slides. Run one spare job through adapter reload. Use a workload long enough to observe one local update, admission, departure and re-entry. Start the demonstration workload early if setup or training would exceed the stage window.
+Install 0.6.0rc1 on both machines. Preload the runtime and pinned Qwen model, test the authorized private HTTPS route, and verify distinct NVIDIA GPU UUIDs. Keep credentials off the presentation. Have one Qwen and one vision export ready before going live. The five minutes start after setup.
 
-Use **Shared session** for the live handoff when a new device has no compatible timing history. Use a separate prepared Automatic session or recorded decision to show that the planner can keep a job local. Automatic admission needs measurements and may leave a cold guest in standby.
+Set **Shared session** under **Open notebook or project**. Submit this job from a terminal with the candidate wheel installed.
 
-| Time | Show |
+```powershell
+python installer/examples/train_text.py --model qwen --model-dir host-assets/qwen/model --steps 3
+```
+
+Open the shared job and send its pairing link privately to the second operator. Start with the host selected. On the other computer open **Lend my GPU**, preview the link, select **Lend when free**, and allow the ready guest in the host execution controls. Rehearse this sequence. If three updates finish before the guest can join and re-enter, use a longer demonstration dataset and enough updates for the rehearsal.
+
+| Time | Demonstrate |
 | --- | --- |
-| 0:00–0:50 | Submit from the notebook or show the submission cell from the prepared run. Open the live job and show one host GPU with its current update and batch. |
-| 0:50–1:35 | Pair the second machine over the private route. Explain the recorded selection decision. Once the guest contributes, point out its allocated examples and measured throughput. |
-| 1:35–3:30 | Disconnect or pause the guest during an unfinished update. Show the recovery event and the durable checkpoint. Rejoin and show a later accepted guest contribution when it arrives. |
-| 3:30–4:40 | Use the precompleted run if needed. Open the adapter, show the fresh-process reload result, and download the JSON or CSV job report. |
-| 4:40–5:00 | State the lab limits. Each GPU runs its own model replica. The evidence demonstrates pooling and recovery. Quote historical speedups only with their profile and hardware. |
+| 0:00–0:45 | Submit Qwen. Show the job ID, selected host, update counter and loss. |
+| 0:45–1:45 | Enroll the guest. Show a commit with a nonzero example allocation for both roles. Point out work rate and communication time. |
+| 1:45–3:10 | Pause lending during an unfinished update. Show the departure or lease event and the later commit. Resume lending if time allows. |
+| 3:10–4:00 | Open the resulting adapter or the rehearsed equivalent and run the independent reload. |
+| 4:00–5:00 | Submit the CNN. Show progress and run fresh-process inference on the included CNN export. Compare image accuracy with causal loss. |
+
+```powershell
+$env:SE315_BASE_MODEL = (Resolve-Path host-assets/qwen/model).Path
+python installer/examples/load_adapter.py "QWEN_ADAPTER_DIRECTORY"
+python installer/examples/train_workloads.py vision --dataset example-data/fashion
+python installer/examples/load_torch.py demo-evidence/vision-artifact
+```
+
+If vision training is still active, run inference in a second terminal. Use the [physical verifier](verify_physical.py) to capture device and receipt evidence. A second visible worker counts only after its authenticated receipt contributes to a committed update.
 
 ## Recorded fallback
 
-Use the included `demo-evidence` directory when a second physical GPU or the private route is unavailable. The current Qwen screenshots show live metrics and completion on one RTX 5060 Ti. The recorded controller and coordinator restart occurred after commit 1. The final checkpoint contains two eight-example updates.
+1. Start the local notebook or Qwen example on **This PC only**. For a time-limited rehearsal, open the included local dashboard screenshots and the [integrated workload records](verification/integrated.json).
+2. Open `demo-evidence/historical-shared-gpu-vm-elastic-active.png`, then `historical-shared-gpu-vm-membership-history.png`. Say that the two VMs share one physical GPU. Show the allocation and recovery event. The candidate's separate same-GPU loopback drill recorded a 13.68-second stop-to-commit interval.
+3. Run `python installer/examples/load_torch.py demo-evidence/vision-artifact` to reload the included CNN. The recorded CNN reached 39.06% accuracy on 64 test images. Compare the image count and accuracy with the causal token count and loss.
 
-The shared-session screenshots are historical Feature 8 evidence from two virtual machines on the same physical RTX 5060 Ti. Show shared allocation first, then membership history, then the completed export. The VM drill recorded a 119.91-second pause-to-next-commit interval. Use the recording if the live guest recovery will run beyond the stage window. The fallback does not establish independent GPU scaling.
-
-Use [Final verification](FINAL_VERIFICATION.md) for the assignment status and [Product completion](PRODUCT_COMPLETION.md) for the performance trial details.
+Use the fallback if the second machine or private route is unavailable or the live stage exceeds its time. The independent-machine gate remains open until two physical GPUs contribute.

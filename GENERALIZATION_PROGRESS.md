@@ -155,3 +155,11 @@ The [verification matrix](INTEGRATED_VERIFICATION.md) and [machine-readable resu
 The packaged Ubuntu WSL2 app completed installation and upgrade, and the GPU was visible inside its test container. Its separate Docker engine failed the cold archive import with a content-store I/O error. Native Ubuntu and a current second physical GPU remain unavailable. The matrix identifies independently verified historical WAN and shared-GPU VM evidence by its original scope.
 
 Phase 11 is recorded in the commit titled `Verify packaged workloads, replica parity and recovery`.
+
+## Phase 12 — Local release and demonstration
+
+The `0.6.0rc1` candidate contains Windows and Ubuntu installers, the notebook wheel, the exact pinned runtime archive and worker layer, product documentation, example data and scripts, a model export, benchmark and verification evidence, and SHA-256 checksums. The [demonstration runbook](DEMO_RUNBOOK.md) includes the five-minute independent-machine path and a recorded fallback with separate conclusions.
+
+The [versioned package proof](verification/release-candidate.json) verifies installer and client hashes, package payload parity with the integrated build, clean Windows setup and upgrade, the reference Qwen and SmolLM2 runs, a generic adapter export, an included full-model CNN export, and a fresh recovery and queue drill. The candidate restored its first new CUDA commit in 23.70 s and had a p95 start wait of 229.33 s in the five-job burst. The local release remains a candidate pending independent physical-machine enrollment and native Ubuntu testing.
+
+Phase 12 is recorded in the commit titled `Package SE-315 0.6.0rc1 with reproducible demonstrations`.
