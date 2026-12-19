@@ -16,6 +16,7 @@ The Windows test unpacked the candidate into an isolated profile and ran the ins
 | Protocol, exact coverage, selection and rejected duplicate physical devices | Verified with CPU fixtures | The selection and elasticity tests exercised useful-contribution predictions, fault cases and stale plans. |
 | Ubuntu WSL2 install, upgrade, entry point and removal | Verified in shared-GPU virtual machines | Ubuntu app lifecycle and GPU preflight under WSL2 using the Windows machine's RTX 5060 Ti. |
 | Cold worker image import in the test Ubuntu WSL2 daemon | Failed | The verified archive passed hashing, then the Linux containerd content store returned an I/O error. A separate attempt to start the test distribution returned WSL error 6. |
+| Fresh Ubuntu 26.04 WSL2 cold import and supervised training | Verified on local GPU | A fresh distribution with its own Docker engine imported the verified worker in 83.89 s after checksum verification. The installed 0.6.0rc1 app committed two updates on the host RTX 5060 Ti and exported a model that reloaded for inference. See the [recheck record](verification/ubuntu-cold-recheck.json). |
 | Native Ubuntu GPU installation and training | Implemented but unverified | Native driver and Docker behavior still need physical Ubuntu validation. |
 | Automatic acceleration for arbitrary Python, combined VRAM, distributed model sharding, AMD or macOS workers | Unsupported | The runtime uses synchronous data parallel workers, the supported workload contracts and NVIDIA CUDA. |
 

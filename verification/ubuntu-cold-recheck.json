@@ -1,0 +1,32 @@
+{
+  "package_sha256": "f76fb2e3443e40e6ec3adc44d8e379a49e92d6825e9d9e00811960fdff69ab57",
+  "ubuntu_version": "26.04.1 LTS",
+  "docker_version": "29.1.3",
+  "storage_driver": "overlayfs",
+  "fresh_linux_container_store": true,
+  "earlier_wsl_distribution_failure_retained": true,
+  "cold_import": {
+    "scope": "Ubuntu 26.04 WSL2, separate Linux engine, host GPU exposed through GPU-PV",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "pinned_runtime": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+    "archive_bytes": 4011648851,
+    "hash_seconds": 14.73115640900005,
+    "cold_import_seconds": 83.88698218700006,
+    "sample_interval_seconds": 0.5,
+    "engine_peak_space_used_bytes": 11167301632,
+    "engine_final_space_delta_bytes": 11167301632,
+    "sample_count": 169
+  },
+  "cold_import_capture_note": "The shell fixture had a trailing CRLF heredoc delimiter. Python completed import, CUDA probing, and JSON recording before evaluating the stray delimiter.",
+  "installed_cuda_training_and_export": {
+    "updates": 2,
+    "receipts": {
+      "host": 2
+    },
+    "version": "0.6.0rc1",
+    "finite_independent_inference": true,
+    "scope": "Installed Ubuntu 26.04 WSL2 application, separate Linux Docker engine, one host GPU"
+  },
+  "clean_training_repeat_exit_code": 0,
+  "physical_gpu_count": 1
+}

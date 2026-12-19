@@ -2,7 +2,7 @@
 
 This local release candidate adds workload-independent worker execution, configurable LoRA for compatible Hugging Face causal models, and supervised PyTorch training with full-model export. It includes vision, regression and approved custom workloads, notebook and project assessment, device-aware admission, workload metrics, saved-run comparison, encrypted backups and an authenticated availability probe. The Qwen and SmolLM2 reference jobs, private pairing, GPU lending, elastic recovery and existing client entry points remain available.
 
-Windows setup, upgrade, local CUDA training and independent inference passed. The Ubuntu package installed and upgraded in Ubuntu WSL2. A cold import failed in that test distribution's containerd store. The candidate still needs a second physical NVIDIA host for a complete independent-machine trial. See the [verification matrix](INTEGRATED_VERIFICATION.md) and [performance report](PERFORMANCE.md).
+Windows setup, upgrade, local CUDA training and independent inference passed. Ubuntu WSL2 setup and upgrade passed. A fresh Ubuntu 26.04 WSL2 distribution also imported the pinned runtime, trained on CUDA, and exported a model for independent inference. The older test distribution returned a storage I/O error. Native Ubuntu GPU training and the trial with a second physical NVIDIA host remain open. See the [verification matrix](INTEGRATED_VERIFICATION.md) and [performance report](PERFORMANCE.md).
 
 Use matching app and notebook-client versions on the machines participating in a job. The OCI runtime pin is unchanged. Modern jobs verify training code separately, and every job retains its own workload contract and checkpoint references.
 

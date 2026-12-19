@@ -163,3 +163,9 @@ The `0.6.0rc1` candidate contains Windows and Ubuntu installers, the notebook wh
 The [versioned package proof](verification/release-candidate.json) verifies installer and client hashes, package payload parity with the integrated build, clean Windows setup and upgrade, the reference Qwen and SmolLM2 runs, a generic adapter export, an included full-model CNN export, and a fresh recovery and queue drill. The candidate restored its first new CUDA commit in 23.70 s and had a p95 start wait of 229.33 s in the five-job burst. The local release remains a candidate pending independent physical-machine enrollment and native Ubuntu testing.
 
 Phase 12 is recorded in the commit titled `Package SE-315 0.6.0rc1 with reproducible demonstrations`.
+
+### Post-package Ubuntu recheck
+
+The older Ubuntu WSL2 test instance still returned filesystem I/O errors. A fresh Ubuntu 26.04 WSL2 instance with a separate Docker engine installed the exact 0.6.0rc1 package, imported the verified worker from a cold image store, and ran a supervised CUDA job through export and fresh-process inference. Import took 83.89 s after archive hashing. See the [recheck measurements](verification/ubuntu-cold-recheck.json). The fresh instance uses the same physical RTX 5060 Ti as the Windows host.
+
+The physical validation drill now ships with both the release checksum verifier and checkpoint replay. The documented replay command rebuilt the packaged candidate's Qwen adapter and optimizer bit for bit from its two accepted local receipts. The independent-machine gate remains open.
