@@ -1,3 +1,9 @@
+# SE-315 0.6.1
+
+The dashboard labels throughput for the latest committed update separately from elapsed time. Use the Update slider to inspect loss, throughput and duration for an earlier commit. Latest resumes live tracking. Open Run details for device charts and diagnostics. Session setup now uses a mode selector beside the configuration.
+
+The worker, scheduler and training protocol are unchanged from 0.6.0. The two-GPU trial used 0.6.0rc2.
+
 # SE-315 0.6.0
 
 SE-315 `0.6.0` promotes the general-purpose distributed PyTorch training platform validated across two physically independent NVIDIA RTX 5060 Ti GPUs (Windows host + Ubuntu 22.04 remote guest in Sweden on validation build `0.6.0rc2`), together with release-integrity fixes, dashboard UX improvements, and a thin `se315` CLI.

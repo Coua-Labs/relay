@@ -263,10 +263,10 @@ function renderJob() {
   const activeRep = state.run_id && report?.id === state.run_id ? report : null;
   const fullModel = isFullModel(state, activeRep);
   const modelName = activeRep?.model || state.model || "Qwen/Qwen2.5-0.5B";
-  text("job-title", `${modelName} — ${titles[jobRole] || "Training"}`);
+  text("job-title", modelName);
   const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Automatic split", fixed: "Fixed allocation"}[state.policy];
   const trainingKind = fullModel ? "Full model" : "LoRA adapter";
-  text("job-subline", [trainingKind, state.batch && `Batch ${state.batch}`, policy,
+  text("job-subline", [titles[jobRole], trainingKind, state.batch && `Batch ${state.batch}`, policy,
     deliveryLabel(state.delivery), jobRole !== "solo" && state.delivery && (state.prefetch ? "Prefetch one batch" : "Prefetch off")]
     .filter(Boolean).join("  ·  "));
   byId("stage").dataset.kind = state.stage || "";
@@ -287,14 +287,6 @@ function renderJob() {
   visible("completed-actions", completed);
   if (completed) {
     text("completed-heading", `${artifactTitleNoun(state, activeRep)} export complete`);
-    const elapsedSec = activeRep?.elapsed_seconds ?? (activeRep?.started_at ? (activeRep.finished_at || Date.now() / 1000) - activeRep.started_at : state.execution_elapsed);
-    text("completed-summary", [
-      `${state.step || 0} committed updates`,
-      elapsedSec != null && `Final elapsed ${formatDuration(elapsedSec)}`,
-      activeRep?.held_out_metrics?.accuracy != null && `Held-out accuracy ${fmt(activeRep.held_out_metrics.accuracy * 100)}%`,
-      activeRep?.held_out_metrics?.rmse != null && `Held-out RMSE ${fmt(activeRep.held_out_metrics.rmse, 4)}`,
-      activeRep?.held_out_loss != null && `Held-out loss ${fmt(activeRep.held_out_loss, 4)}`
-    ].filter(Boolean).join(" · "));
     text("open-artifact-primary", `Open ${artifactNoun(state, activeRep)}`);
     visible("open-artifact-primary", Boolean(state.adapter_path || state.checkpoint));
     visible("export-json-primary", Boolean(state.run_id));
@@ -386,17 +378,19 @@ function renderJob() {
     const free = client?.free_vram_mib ?? dev?.free_mib;
     const total = client?.total_vram_mib ?? dev?.total_mib;
     const computeRate = perf?.work_units_per_compute_second ?? perf?.targets_per_compute_second;
+    const hardware = document.createElement("span");
+    hardware.className = "worker-gpu";
+    hardware.textContent = gpuName || "GPU pending";
     const meta = document.createElement("div");
     meta.className = "worker-meta";
     meta.textContent = [
-      gpuName,
       countDone != null && `${countDone} committed update${countDone === 1 ? "" : "s"}`,
       computeRate != null && `${fmt(computeRate)} ${unit}/s compute-only`,
       free != null && total != null && `${free}/${total} MiB VRAM free`,
       dev?.rtt != null && `${Math.round(dev.rtt * 1000)} ms RTT`
     ].filter(Boolean).join(" · ");
 
-    row.append(head, allocEl, meta);
+    row.append(head, hardware, allocEl, meta);
 
     if (canManage && workerRole !== "host" && dev && !["revoked", "stopped"].includes(dev.lifecycle)) {
       const controls = document.createElement("div");
@@ -549,10 +543,10 @@ const fmt = (number, digits = 0) => Number.isFinite(number) ? number.toFixed(dig
 function chart(id, series, unit = "", options = {}) {
   const canvas = byId(id);
   const ctx = canvas.getContext("2d");
-  const colors = ["#146653", "#285d9c", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
+  const colors = ["#175ecc", "#b45a12", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
   const entries = Object.entries(series).filter(([, values]) => values.some(Number.isFinite));
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = "11px system-ui, Segoe UI, sans-serif";
+  ctx.font = "12px system-ui, Segoe UI, sans-serif";
   ctx.fillStyle = "#536774";
   if (!entries.length) {
     ctx.fillText("No measurements available yet", 12, 34);
@@ -571,6 +565,11 @@ function chart(id, series, unit = "", options = {}) {
   canvas.setAttribute("aria-label", last.join(", "));
   const left = 64, right = canvas.width - 16, top = 16, bottom = canvas.height - 46;
   const mid = (top + bottom) / 2;
+  if (options.selected != null && maxLen > 1) {
+    const x = left + options.selected * (right - left) / (maxLen - 1);
+    ctx.fillStyle = "#dae9ff";
+    ctx.fillRect(x - 4, top, 8, bottom - top);
+  }
 
   // Grid & frame
   ctx.strokeStyle = "#e6efef";
@@ -641,6 +640,42 @@ function chart(id, series, unit = "", options = {}) {
   });
 }
 
+const formatRate = rate => fmt(rate, rate < 10 ? 2 : 0);
+function updateRate(point) {
+  return point?.work_unit ? point.work_units_per_second : point?.targets_per_second;
+}
+
+// Follow new commits until the user pins an earlier update.
+let inspectedRun;
+let pinnedStep;
+function inspectUpdates(points, unit, validation) {
+  const picker = byId("step-picker");
+  if (inspectedRun !== state.run_id) {
+    inspectedRun = state.run_id;
+    pinnedStep = null;
+  }
+  picker.max = points.length;
+  function show(index) {
+    const point = points[index];
+    const rate = updateRate(point);
+    picker.value = index + 1;
+    const options = {selected: pinnedStep == null ? null : index};
+    chart("loss-chart", {Training: points.map(p => p.training_loss), "Held-out eval": validation}, "", options);
+    chart("throughput-chart", {[`${unit}/s`]: points.map(updateRate)}, ` ${unit}/s`, options);
+    byId("step-latest").disabled = pinnedStep == null;
+    text("step-reading", [
+      `#${point.update ?? index + 1}`,
+      `Loss ${Number.isFinite(point.training_loss) ? fmt(point.training_loss, 4) : "—"}`,
+      Number.isFinite(validation[index]) && `Eval ${fmt(validation[index], 4)}`,
+      Number.isFinite(rate) ? `${formatRate(rate)} ${unit}/s` : "Rate unavailable",
+      Number.isFinite(point.seconds) && `${fmt(point.seconds, 2)} s`
+    ].filter(Boolean).join("   ·   "));
+  }
+  picker.oninput = () => { pinnedStep = picker.valueAsNumber - 1; show(pinnedStep); };
+  byId("step-latest").onclick = () => { pinnedStep = null; show(points.length - 1); };
+  show(Math.min(pinnedStep ?? points.length - 1, points.length - 1));
+}
+
 function renderMetrics() {
   const active = state.run_id && report?.id === state.run_id ? report : null;
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
@@ -675,11 +710,10 @@ function renderMetrics() {
   // Populate top KPI strip
   const elapsedSec = active?.elapsed_seconds ?? (active?.started_at ? (active.finished_at || Date.now() / 1000) - active.started_at : state.execution_elapsed);
   text("kpi-elapsed", elapsedSec != null ? formatDuration(elapsedSec) : "—");
-  text("kpi-elapsed-note", active?.started_at ? "Start to export" : state.execution_elapsed != null ? "Coordinator window" : "Waiting to start");
+  text("kpi-elapsed-note", active?.started_at ? (active.finished_at ? "Start to finish" : "Since start") : state.execution_elapsed != null ? "Coordinator window" : "Waiting to start");
   const unit = last?.work_unit || state.execution?.plan?.admission?.work_unit || (isFullModel(state, active) ? "examples" : "targets");
-  const rate = last?.work_units_per_second ?? last?.targets_per_second ?? state.execution?.throughput;
-  text("kpi-throughput-label", `Useful ${unit}/s`);
-  text("kpi-throughput", rate != null ? `${fmt(rate)} ${unit}/s` : "—");
+  const rate = updateRate(last);
+  text("kpi-throughput", Number.isFinite(rate) ? `${formatRate(rate)} ${unit}/s` : "—");
   if (active?.held_out_metrics?.accuracy != null) {
     text("kpi-quality-label", "Held-out accuracy");
     text("kpi-quality", `${fmt(active.held_out_metrics.accuracy * 100)}%`);
@@ -701,8 +735,8 @@ function renderMetrics() {
     text("kpi-quality", "—");
     text("kpi-quality-note", "After first commit");
   }
-  text("kpi-gpus", `${running} active · ${contributed} used`);
-  text("kpi-gpus-note", completed ? `${contributed} GPU${contributed === 1 ? "" : "s"} contributed` : "Active now · contributed");
+  text("kpi-gpus", completed ? `${contributed} used` : `${running} active`);
+  text("kpi-gpus-note", completed ? "Run complete" : `${contributed} contributed`);
 
   visible("primary-charts", Boolean(last));
   if (!state.run_id) return;
@@ -739,9 +773,7 @@ function renderMetrics() {
     ...(active?.perplexity == null ? {} : {"Held-out perplexity": fmt(active.perplexity, 3)}),
     ...(last?.communication_seconds == null ? {} : {"Communication per update": fmt(last.communication_seconds, 3) + " s"}),
     ...(last?.gradient_sync_seconds == null ? {} : {"Gradient exchange": fmt(last.gradient_sync_seconds, 3) + " s"}),
-    ...(last?.work_unit
-      ? {"End-to-end work rate": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
-      : last?.valid_targets != null ? {"End-to-end targets/s": fmt(last.targets_per_second)} : {}),
+    ...(Number.isFinite(rate) ? {"Last update rate": `${formatRate(rate)} ${unit}/s`} : {}),
     ...Object.fromEntries(Object.entries(active?.held_out_metrics || {})
       .filter(([name, value]) => !["accuracy", "mae", "rmse"].includes(name) && Number.isFinite(value))
       .map(([name, value]) => ["Held-out " + name.replaceAll("_", " "), fmt(value, 4)])),
@@ -759,11 +791,9 @@ function renderMetrics() {
   if (!validation.some(Number.isFinite) && Number.isFinite(active?.held_out_loss) && points.length) {
     validation[points.length - 1] = active.held_out_loss;
   }
-  chart("loss-chart", {Training: points.map(point => point.training_loss),
-    ...(validation.some(Number.isFinite) ? {"Held-out eval": validation} : {})}, "");
-  text("work-caption", `End-to-end ${unit} per second (${unit}/s, includes sync)`);
+  text("work-caption", `Throughput (${unit}/s)`);
   text("worker-caption", `Per-device compute rate (${unit}/s, compute-only)`);
-  chart("throughput-chart", {[`${unit}/s`]: points.map(point => point.work_units_per_second ?? point.targets_per_second)}, ` ${unit}/s`);
+  inspectUpdates(points, unit, validation);
   const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
   const roles = [...new Set(points.flatMap(point => Object.keys(point.workers)))].sort();
   const series = field => Object.fromEntries(roles.map(role =>

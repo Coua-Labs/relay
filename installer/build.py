@@ -17,7 +17,7 @@ import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {

@@ -70,7 +70,7 @@ def app_version():
         from importlib.metadata import version
         return version("gpu-pool")
     except Exception:
-        return "0.6.0-dev"
+        return "0.6.1-dev"
 
 
 def controller_discovery(state_dir):

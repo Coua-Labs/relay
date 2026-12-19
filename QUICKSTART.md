@@ -3,11 +3,11 @@
 ## Install
 
 1. Open `SE315-Setup.exe` on Windows x64. On Ubuntu 26.04 x64, run `sh ./SE315-Ubuntu-x64.run`. Open **SE-315** from the new shortcut.
-2. In **First-run checks and storage**, select **Check this computer**. Start local Docker if needed. When you start a training or lending role, the app checks CUDA inside Docker.
-3. Install `gpu_pool-0.6.0rc1-py3-none-any.whl` in the Python environment that runs your notebook.
+2. In **System checks & storage**, select **Check this computer**. Start local Docker if needed. When you start a training or lending role, the app checks CUDA inside Docker.
+3. Install `gpu_pool-0.6.1-py3-none-any.whl` in the Python environment that runs your notebook.
 
 ```sh
-python -m pip install ./gpu_pool-0.6.0rc1-py3-none-any.whl
+python -m pip install ./gpu_pool-0.6.1-py3-none-any.whl
 ```
 
 Use a clean Python 3.11 environment with PyTorch and safetensors for supervised examples. Text examples were verified with Transformers 5.2.0, PEFT 0.18.1 and Accelerate 1.12.0. An incompatible optional torchao package can prevent PEFT from initializing, so keep it out of the clean example environment. The packaged worker has its own pinned runtime.
@@ -46,7 +46,7 @@ print(assessment["review"])
 
 Use the same app release on both computers. The host opens a shared session over an existing private HTTPS route and copies a pairing link. On the other computer, open **Lend my GPU**, paste the link, verify the invite, and select **Lend when free**. Keep the link private. The guest can pause or stop lending. In Automatic mode a guest can remain on standby if compatible timing data is missing or its estimated contribution is too small.
 
-Open **Training history and reports** to compare two saved runs, download JSON or CSV, or open an exported model folder. Each comparison shows the selected run's wall time, update count, measured work rate and evaluation. The current job also shows validation loss when recorded, held-out metrics, and the synchronization and input traffic reported by its workers. Use **Notebook queue** to see the model and position of waiting jobs or cancel one.
+Open **Run history & reports** to compare two saved runs, download JSON or CSV, or open an exported model folder. Each comparison shows the selected run's wall time, update count, measured work rate and evaluation. The current job also shows validation loss when recorded, held-out metrics, and the synchronization and input traffic reported by its workers. Use **Notebook queue** to see the model and position of waiting jobs or cancel one.
 
 The integration panel can draft a causal, supervised or approved custom submission from the selected workload, batch, duration and checkpoint settings. Run that draft in the Python environment that owns the model or dataset. Use the launcher’s role and worker optimization controls for device and precision preferences. [Compatibility](COMPATIBILITY.md)
 
@@ -56,7 +56,7 @@ Close SE-315 and run the new installer. Windows keeps an extracted application f
 
 Use the matching downloaded installer with `--uninstall` after closing SE-315. For example, run `./SE315-Setup.exe --uninstall` in PowerShell or `sh ./SE315-Ubuntu-x64.run --uninstall` on Ubuntu. This removes that release's installed application and its active shortcut. Job state, downloaded models and Docker images stay on disk.
 
-Check **First-run checks and storage** before importing the worker. The pinned worker archive is roughly 4 GB and is reused when the exact image is already loaded. Budget 20 GiB of free space on the host volume and 14 GiB in the Docker engine filesystem for a cold import. Model files, submitted examples and checkpoints use additional space that varies by workload.
+Check **System checks & storage** before importing the worker. The pinned worker archive is roughly 4 GB and is reused when the exact image is already loaded. Budget 20 GiB of free space on the host volume and 14 GiB in the Docker engine filesystem for a cold import. Model files, submitted examples and checkpoints use additional space that varies by workload.
 
 The [workload examples](WORKLOAD_EXAMPLES.md) cover the remaining examples, including independent inference for supervised models.
 
