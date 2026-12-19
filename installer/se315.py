@@ -18,9 +18,11 @@ from uuid import uuid4
 
 import execution
 import p3_host as host
-from assets import Authority, GIB, RouteError, SetupError, manifest_files, obtain, origin, parse_invite, verified
+from assets import (Authority, GIB, RouteError, SetupError, manifest_files, model_cache_key, obtain, origin,
+                    parse_invite, verified)
 from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit, graphical
-from runtime import GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space, free_volume, output, run, tailscale_connect
+from runtime import (GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space,
+                     classic_image_store_error, free_volume, output, run, tailscale_connect)
 from worker_release import stream_image
 import pair_client
 import project_job
@@ -36,6 +38,8 @@ def ensure_worker(runtime, image, archive=None):
     if runtime.loaded(image):
         runtime.verify_image(image)
         return
+    if not runtime.containerd_store:
+        raise classic_image_store_error(runtime.docker_driver, image)
     if not runtime.loaded(IMAGE):
         if archive is None:
             raise SetupError("The verified base worker archive is missing. Select the prepared host assets or retry the authorized download.")
@@ -96,7 +100,7 @@ def select_role(state, explicit):
             return role
 
 
-def choose_storage(runtime, cache, preload, archive, files, image=IMAGE):
+def choose_storage(runtime, cache, preload, archive, files, image=IMAGE, *, model_cache=None):
     same = free_volume(cache)[0] == free_volume(runtime.storage)[0]
     cold = not runtime.loaded(IMAGE) and not runtime.loaded(image)
     if preload and not preload.is_dir():
@@ -105,8 +109,10 @@ def choose_storage(runtime, cache, preload, archive, files, image=IMAGE):
         preload / archive["path"], archive["bytes"], archive["sha256"])
     residual = 0
     allocated = 0
+    model_root = model_cache or cache
     for item in [*files, *([archive] if cold and not archive_on_preload else [])]:
-        target = cache / item["path"]
+        base_dir = cache if item is archive else model_root
+        target = base_dir / item["path"]
         if verified(target, item["bytes"], item["sha256"]):
             allocated += item["bytes"]
             continue
@@ -784,8 +790,10 @@ def guest(runtime, args, state, save, state_dir):
     image_reused = runtime.loaded(image)
     cold = not image_reused and not runtime.loaded(IMAGE)
     size = sum(item["bytes"] for item in files) + (archive["bytes"] if cold else 0)
+    model_dir = cache / "models" / model_cache_key(manifest, files)
     if previewing:
-        remaining = sum(item["bytes"] for item in files if not (cache / item["path"]).is_file())
+        remaining = sum(item["bytes"] for item in files
+                        if not (model_dir / item["path"]).is_file() and not (cache / item["path"]).is_file())
         if cold and not (cache / archive["path"]).is_file():
             remaining += archive["bytes"]
         emit("Review the workload and click Lend when free.", stage="invite_ready", maximum=max_steps,
@@ -805,8 +813,10 @@ def guest(runtime, args, state, save, state_dir):
             link = None
         emit(enrolled=True, lending_role=invite["role"])
         missing = sum(item["bytes"] for item in ([archive] if cold else []) + files
-                      if not (cache / item["path"]).is_file()
-                      or (cache / item["path"]).stat().st_size != item["bytes"])
+                      if not (((cache if item is archive else model_dir) / item["path"]).is_file()
+                              and ((cache if item is archive else model_dir) / item["path"]).stat().st_size == item["bytes"])
+                      and not (item is not archive and (cache / item["path"]).is_file()
+                               and (cache / item["path"]).stat().st_size == item["bytes"]))
         if elastic:
             check_cancel()
             save(lending_armed=True, lending_paused=bool(lending and lending.pause.is_set()))
@@ -828,15 +838,20 @@ def guest(runtime, args, state, save, state_dir):
             cache = path_prompt("Cache directory", cache)
             preload = path_prompt("Verified USB/LAN preload folder, if supplied", preload)
         cache.mkdir(parents=True, exist_ok=True)
+        model_dir = cache / "models" / model_cache_key(manifest, files)
+        model_dir.mkdir(parents=True, exist_ok=True)
         save(guest_cache=str(cache), preload=str(preload) if preload else None)
         with app_lock(cache / ".se315.lock"):
             check_cancel()
-            choose_storage(runtime, cache, preload, archive, files, image)
+            choose_storage(runtime, cache, preload, archive, files, image, model_cache=model_dir)
             records = []
             base_path = None
             for item in ([archive] if cold else []) + files:
                 transfer_start = time.monotonic()
-                path, source, moved = obtain(authority, item, cache, preload)
+                if item is archive:
+                    path, source, moved = obtain(authority, item, cache, preload)
+                else:
+                    path, source, moved = obtain(authority, item, model_dir, preload, extra_preloads=(cache,))
                 records.append({"file": item["path"], "source": source, "downloaded_bytes": moved,
                                 "elapsed_seconds": time.monotonic() - transfer_start})
                 if item is archive:
@@ -866,7 +881,7 @@ def guest(runtime, args, state, save, state_dir):
                 raise SetupError("The memory reserve exceeds the selected GPU’s capacity. Reduce it in Advanced settings.")
             if lease:
                 lease.phase = "profiling"
-                run_elastic_worker(runtime, invite, authority, cache, state_dir, ca=ca,
+                run_elastic_worker(runtime, invite, authority, cache, state_dir, ca=ca, model_source=model_dir,
                                    max_steps=max_steps, lease=lease, lending=lending, training=manifest["training"],
                                    telemetry={"assets": records, "image_reused": image_reused})
                 save(lending_armed=False, lending_paused=False)
@@ -874,8 +889,9 @@ def guest(runtime, args, state, save, state_dir):
             backoff = 2
             while True:
                 try:
-                    worker(runtime, invite, authority, cache, state_dir, ca=ca, prepare_only=args.prepare_only,
-                           max_steps=max_steps, lending=lending, training=manifest["training"],
+                    worker(runtime, invite, authority, cache, state_dir, ca=ca, model_source=model_dir,
+                           prepare_only=args.prepare_only, max_steps=max_steps, lending=lending,
+                           training=manifest["training"],
                            telemetry={"assets": records, "image_reused": image_reused,
                                       "asset_and_auth_seconds": round(time.monotonic() - began, 2)})
                     break

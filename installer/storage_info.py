@@ -10,7 +10,8 @@ import shutil
 import time
 
 from assets import GIB, SetupError, verified
-from runtime import GPU_MIN_MIB, PROGRAM_FILES, WINDOWS, free_volume, gpu_samples, output, run, storage_path
+from runtime import (GPU_MIN_MIB, PROGRAM_FILES, WINDOWS, free_volume, gpu_samples, output, run,
+                     storage_path, uses_containerd_image_store)
 
 
 def docker_command():
@@ -71,7 +72,7 @@ def inventory(directory, app_root, assets, jobs, image, base):
     gpu = gpu_samples()
     linux = platform.freedesktop_os_release() if not WINDOWS else {}
     supported = platform.machine().lower() in ("amd64", "x86_64") and (
-        WINDOWS or (linux.get("ID"), linux.get("VERSION_ID")) == ("ubuntu", "26.04"))
+        WINDOWS or (linux.get("ID") == "ubuntu" and linux.get("VERSION_ID") in ("22.04", "24.04", "26.04")))
     docker_free = None
     if info:
         try:
@@ -85,13 +86,16 @@ def inventory(directory, app_root, assets, jobs, image, base):
     owned_archive = helper_archive if helper_archive.resolve().is_relative_to(directory.resolve()) else None
     reclaim = (base["archive_bytes"] if loaded and owned_archive and owned_archive.is_file()
                and not owned_archive.is_symlink() and owned_archive.stat().st_size == base["archive_bytes"] else 0)
+    containerd_ok = uses_containerd_image_store(info) if info else True
     widgets = {
-        "Operating system": ("Supported" if supported else "Use Windows x64 or Ubuntu 26.04 x86-64."),
+        "Operating system": ("Supported" if supported else "Use Windows x64 or Ubuntu 22.04/24.04/26.04 x86-64."),
         "NVIDIA GPU": ", ".join(f"{d['name']} ({d['total_mib']} MiB, driver {d['driver']})" for d in gpu)
         if gpu else "No NVIDIA GPU reported. Install or update the NVIDIA driver.",
         "GPU capacity": "GPU capacity detected" if any((d["total_mib"] or 0) >= GPU_MIN_MIB for d in gpu)
         else f"The current runtime expects an NVIDIA GPU with at least {GPU_MIN_MIB / 1024:g} GiB VRAM.",
-        "Docker": ("Docker " + info["ServerVersion"] if info and info.get("OSType") == "linux"
+        "Docker": (("Docker " + info["ServerVersion"]
+                    + ("" if containerd_ok else " (classic image store — enable containerd-snapshotter for pinned OCI images)"))
+                   if info and info.get("OSType") == "linux"
                    else "Start local Docker with Linux containers." if cli
                    else "Open a training role to set up Docker."),
         "CUDA in Docker": "Checked when a training or lending role starts.",
@@ -108,7 +112,8 @@ def inventory(directory, app_root, assets, jobs, image, base):
         "Runtime bytes to download for this computer": 0 if loaded else base["archive_bytes"],
         "Pinned Docker image size": image_size,
         "App payload": directory_bytes(app_root),
-        "Guest model cache": directory_bytes(default_guest_cache / "model"),
+        "Guest model cache": (directory_bytes(default_guest_cache / "model")
+                              + directory_bytes(default_guest_cache / "models")),
         "Guest downloaded worker archive": helper_archive.stat().st_size if owned_archive and owned_archive.is_file() else 0,
         "Temporary worker downloads": sum(path.stat().st_size for path in partials),
         "Host models": sum(directory_bytes(assets / folder / "model") for folder in ("qwen", "smollm2")) if assets else 0,

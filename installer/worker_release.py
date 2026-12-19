@@ -74,6 +74,7 @@ def build(archive, output):
             add(content, "app/" + name, code)
     raw = layer.getvalue()
     packed = gzip.compress(raw, compresslevel=9, mtime=0)
+    base_config_digest = manifest["config"]["digest"]
     config["rootfs"]["diff_ids"].append("sha256:" + sha(raw))
     config["history"].append({"created_by": "Install pinned SE-315 shared runtime 3.1"})
     config["config"].setdefault("Labels", {})["org.opencontainers.image.version"] = "se315-3.1"
@@ -97,7 +98,8 @@ def build(archive, output):
         add(bundle, blob_path(target["digest"]), manifest_bytes)
         add(bundle, blob_path(config_desc["digest"]), config_bytes)
         add(bundle, blob_path(layer_desc["digest"]), packed)
-    record = {"image_id": target["digest"], "platform": "linux/amd64", "tag": TAG,
+    record = {"image_id": target["digest"], "config_id": config_desc["digest"],
+              "base_config_id": base_config_digest, "platform": "linux/amd64", "tag": TAG,
               "base_id": pin["image_id"], "delta_sha256": sha(delta.read_bytes()),
               "delta_bytes": delta.stat().st_size, "modules": hashes,
               "base_layers": [item["digest"] for item in manifest["layers"][:-1]]}

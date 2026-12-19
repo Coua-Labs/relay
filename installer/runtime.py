@@ -161,6 +161,27 @@ def docker_info(command):
     return json.loads(output(result)) if result.returncode == 0 else None
 
 
+def uses_containerd_image_store(info):
+    if not isinstance(info, dict):
+        return False
+    status = info.get("DriverStatus") or []
+    for item in status:
+        if (isinstance(item, (list, tuple)) and len(item) >= 2
+                and str(item[0]).strip().lower() == "driver-type"
+                and "containerd.snapshotter" in str(item[1]).lower()):
+            return True
+    return str(info.get("Driver") or "").strip().lower() == "overlayfs"
+
+
+def classic_image_store_error(driver, image):
+    return SetupError(
+        f"Docker is using the classic image store (driver {driver or 'unknown'}) instead of the containerd image store, "
+        f"so it indexes OCI images by config digest rather than the pinned manifest digest ({image}). "
+        'Enable the containerd image store in /etc/docker/daemon.json ({"features": {"containerd-snapshotter": true}}), '
+        "restart Docker, and retry. SE-315 does not modify Docker daemon settings automatically."
+    )
+
+
 def start_windows_engine(save):
     cli = PROGRAM_FILES / "Docker/Docker/resources/bin/docker.exe"
     desktop = PROGRAM_FILES / "Docker/Docker/Docker Desktop.exe"
@@ -245,12 +266,14 @@ def linux_toolkit():
     command = r"""
 set -eu
 if ! command -v nvidia-ctk >/dev/null; then
-  apt-get install -y curl gpg
-  key=$(mktemp)
-  trap 'rm -f "$key"' EXIT
-  curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey -o "$key"
-  gpg --batch --yes --dearmor -o /usr/share/keyrings/se315-nvidia-container.gpg "$key"
-  printf '%s\n' 'deb [signed-by=/usr/share/keyrings/se315-nvidia-container.gpg] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /' > /etc/apt/sources.list.d/se315-nvidia-container.list
+  if ! grep -rq 'nvidia\.github\.io/libnvidia-container' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
+    apt-get install -y curl gpg
+    key=$(mktemp)
+    trap 'rm -f "$key"' EXIT
+    curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey -o "$key"
+    gpg --batch --yes --dearmor -o /usr/share/keyrings/se315-nvidia-container.gpg "$key"
+    printf '%s\n' 'deb [signed-by=/usr/share/keyrings/se315-nvidia-container.gpg] https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /' > /etc/apt/sources.list.d/se315-nvidia-container.list
+  fi
   apt-get update
   apt-get install -y nvidia-container-toolkit
 fi
@@ -324,8 +347,8 @@ class Runtime:
         arch = platform.machine().lower()
         distro = platform.freedesktop_os_release() if not WINDOWS else {}
         if arch not in ("amd64", "x86_64") or (not WINDOWS and
-                (distro.get("ID"), distro.get("VERSION_ID")) != ("ubuntu", "26.04")):
-            raise SetupError("This release supports Windows x64 and Ubuntu 26.04 x86-64.")
+                (distro.get("ID") != "ubuntu" or distro.get("VERSION_ID") not in ("22.04", "24.04", "26.04"))):
+            raise SetupError("This release supports Windows x64 and Ubuntu 22.04/24.04/26.04 x86-64.")
         emit(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
         self.gpu = gpu_info(save, uuid, lender)
         emit(gpu=self.gpu)
@@ -337,6 +360,8 @@ class Runtime:
             self.command, info = start_linux_engine(save)
         if info["OSType"] != "linux" or info["Architecture"] not in ("x86_64", "amd64"):
             raise SetupError("A Linux x86-64 Docker Engine is required. Switch to Linux containers and retry.")
+        self.docker_driver = info.get("Driver", "")
+        self.containerd_store = uses_containerd_image_store(info)
         self.storage = storage_path(info)
         emit(docker={"version": info["ServerVersion"], "free": free_volume(self.storage)[1]})
         emit(f"Docker {info['ServerVersion']} | storage {self.storage}")
@@ -355,7 +380,7 @@ class Runtime:
         self.probe = probe
         if lender and not self.dxg:
             self.gpu_args = ["--gpus", "device=" + self.gpu["uuid"]]
-        probe_image = image if self.loaded(image) else "ubuntu:26.04"
+        probe_image = image if self.loaded(image) else f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
         if not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
             emit("Downloading the standard Ubuntu GPU-check image.")
@@ -403,7 +428,7 @@ class Runtime:
                 message="Image import failed. Check the Docker storage volume and retry with the verified archive.")
         self.verify_image(image)
 
-    def verify_image(self, image):
+    def verify_image(self, image, *, config_id=None):
         for attempt in range(5):
             check_cancel()
             inspection = self.call("image", "inspect", "--format", "{{.Id}} {{.Os}}/{{.Architecture}}", image)
@@ -412,10 +437,14 @@ class Runtime:
             if attempt < 4:
                 time.sleep(1)
         if inspection.returncode:
+            if not self.containerd_store:
+                raise classic_image_store_error(self.docker_driver, image)
             raise SetupError("Docker could not inspect the pinned worker image. Wait for the local Linux engine "
                              "to start, then retry.")
         value = output(inspection)
         if value != image + " linux/amd64":
+            if not self.containerd_store:
+                raise classic_image_store_error(self.docker_driver, image)
             raise SetupError("Docker image identity differs from the invite. Ask the host to check the release archive.")
         emit("Verified exact Docker image ID and platform.")
 

@@ -155,30 +155,71 @@ def manifest_files(manifest, invite):
     return archive, files
 
 
-def obtain(client, item, cache, preload=None):
+def model_cache_key(manifest, files):
+    """Return a deterministic, safe content-addressed folder name for immutable model assets."""
+    training = manifest.get("training") or {}
+    source = manifest.get("source") or {}
+    raw_name = (training.get("model") or source.get("model")
+                or training.get("workload") or "model")
+    slug = re.sub(r"[^a-z0-9]+", "-", str(raw_name).lower()).strip("-")[:32] or "model"
+    fingerprint_items = sorted(
+        (item["path"], int(item["bytes"]), item["sha256"])
+        for item in files
+        if item["path"] == "source.json" or item["path"].startswith("model/")
+    )
+    payload = json.dumps({
+        "model": raw_name,
+        "revision": training.get("model_revision") or source.get("model_revision"),
+        "content_sha256": training.get("model_content_sha256") or source.get("model_content_sha256"),
+        "files": fingerprint_items,
+    }, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return f"{slug}-{hashlib.sha256(payload).hexdigest()[:16]}"
+
+
+def _unlink_if_shared_hardlink(path):
+    """Never mutate a shared hardlink target during writable staging."""
+    try:
+        st = path.lstat()
+    except FileNotFoundError:
+        return
+    if path.is_symlink() or st.st_nlink > 1:
+        path.unlink()
+
+
+def obtain(client, item, cache, preload=None, *, extra_preloads=()):
     check_cancel()
     relative, size, digest = item["path"], item["bytes"], item["sha256"]
     path = cache / relative
     partial = path.with_name(f"{path.name}.{digest}.part")
-    source = preload / relative if preload else None
+    preload_roots = [p for p in (preload, *extra_preloads) if p is not None]
+    source = next((p / relative for p in preload_roots if verified(p / relative, size, digest)), None)
     root = cache.resolve()
-    if (not path.resolve().is_relative_to(root) or partial.is_symlink()
+    if (path.is_symlink() or not path.resolve().is_relative_to(root) or partial.is_symlink()
             or not partial.resolve().is_relative_to(root)):
         raise SetupError("Choose a cache where the asset and its partial download stay within the cache folder.")
     if verified(path, size, digest):
         emit(f"Reused {relative} ({size:,} bytes) at {path}", asset_done=relative, asset_size=size, asset_source="reused")
         return path, "reused", 0
-    if relative == "worker.tar.gz" and source and verified(source, size, digest):
+    if relative == "worker.tar.gz" and source is not None:
         emit(f"Reused verified preload {relative} ({size:,} bytes) directly from {source}",
              asset_done=relative, asset_size=size, asset_source="preload")
         return source, "preload", 0
     path.parent.mkdir(parents=True, exist_ok=True)
+    _unlink_if_shared_hardlink(partial)
     downloaded = 0
     if verified(partial, size, digest):
         action = "reused interrupted transfer"
-    elif source and verified(source, size, digest):
+    elif source is not None:
         import shutil
-        shutil.copyfile(source, partial)
+        staging = path.with_name(f"{path.name}.{digest}.{os.getpid()}.tmp")
+        try:
+            shutil.copyfile(source, staging)
+            if not verified(staging, size, digest):
+                raise SetupError(f"SHA-256 check failed for preloaded {relative}.")
+            os.replace(staging, partial)
+        except Exception:
+            staging.unlink(missing_ok=True)
+            raise
         action = "copied verified preload"
     else:
         offset = partial.stat().st_size if partial.is_file() else 0
@@ -214,8 +255,14 @@ def obtain(client, item, cache, preload=None):
             if received != size:
                 raise SetupError("Download interrupted. Retry the same invite to resume verified release assets.")
     if not verified(partial, size, digest):
-        partial.unlink()
+        partial.unlink(missing_ok=True)
         raise SetupError(f"SHA-256 check failed for {relative}. Retry or ask the host to verify its copy.")
-    os.replace(partial, path)
+    try:
+        os.replace(partial, path)
+    except OSError:
+        if verified(path, size, digest):
+            partial.unlink(missing_ok=True)
+        else:
+            raise
     emit(f"{action.capitalize()} and verified {relative}.", asset_done=relative, asset_size=size, asset_source=action)
     return path, action, downloaded

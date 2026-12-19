@@ -31,15 +31,24 @@ FILES = {
 }
 
 
+TEXT_SUFFIXES = {".py", ".json", ".html", ".css", ".js", ".sh", ".md", ".txt", ".cfg", ".toml"}
+
+
+def canonical_bytes(path):
+    if path.suffix.lower() in TEXT_SUFFIXES:
+        return path.read_text(encoding="utf-8").encode("utf-8")
+    return path.read_bytes()
+
+
 def build_client(folder):
     info = f"gpu_pool-{VERSION}.dist-info"
     output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
     files = {
-        "gpu_pool.py": (HERE / "gpu_pool.py").read_bytes(),
-        "project_scan.py": (HERE / "project_scan.py").read_bytes(),
-        "pytorch_client.py": (ROOT / "pytorch_client.py").read_bytes(),
-        "torch_recipe.py": (ROOT / "torch_recipe.py").read_bytes(),
-        "model_profiles.py": (ROOT / "model_profiles.py").read_bytes(),
+        "gpu_pool.py": canonical_bytes(HERE / "gpu_pool.py"),
+        "project_scan.py": canonical_bytes(HERE / "project_scan.py"),
+        "pytorch_client.py": canonical_bytes(ROOT / "pytorch_client.py"),
+        "torch_recipe.py": canonical_bytes(ROOT / "torch_recipe.py"),
+        "model_profiles.py": canonical_bytes(ROOT / "model_profiles.py"),
         info + "/METADATA": f"Metadata-Version: 2.1\nName: gpu-pool\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
@@ -58,7 +67,7 @@ def build_linux(output, files):
         file.write((HERE / "ubuntu.run.sh").read_text(encoding="utf-8").encode())
         with gzip.GzipFile(fileobj=file, mode="wb", mtime=0) as compressed, tarfile.open(fileobj=compressed, mode="w") as archive:
             for name, path in files.items():
-                data = path.read_bytes() if path.suffix == ".tar" else path.read_text(encoding="utf-8").encode()
+                data = canonical_bytes(path)
                 item = tarfile.TarInfo(name)
                 item.size, item.mode = len(data), 0o600
                 archive.addfile(item, BytesIO(data))
@@ -78,7 +87,7 @@ def build_windows(output, python_zip, files):
         payload = Path(temporary) / "payload.zip"
         with ZipFile(payload, "w", ZIP_DEFLATED) as archive, ZipFile(BytesIO(embedded)) as python:
             for name, path in files.items():
-                archive.write(path, name)
+                archive.writestr(name, canonical_bytes(path))
             for name in python.namelist():
                 data = python.read(name)
                 if name.endswith("._pth"):

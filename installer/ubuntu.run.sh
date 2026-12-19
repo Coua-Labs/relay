@@ -3,7 +3,8 @@ set -eu
 umask 077
 case "$(uname -m)" in x86_64) ;; *) echo 'SE-315 requires Ubuntu x86-64.'; exit 1;; esac
 . /etc/os-release
-if [ "$ID" != ubuntu ] || [ "$VERSION_ID" != 26.04 ]; then echo 'SE-315 requires Ubuntu 26.04.'; exit 1; fi
+case "$VERSION_ID" in 22.04|24.04|26.04) ;; *) echo 'SE-315 requires Ubuntu 22.04, 24.04, or 26.04.'; exit 1;; esac
+if [ "$ID" != ubuntu ]; then echo 'SE-315 requires Ubuntu 22.04, 24.04, or 26.04.'; exit 1; fi
 base="${XDG_DATA_HOME:-$HOME/.local/share}/se315"
 bin="$HOME/.local/bin"
 desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -27,13 +28,25 @@ if [ "$#" -eq 1 ] && [ "$1" = --uninstall ]; then
     fi
     exit 0
 fi
-if ! command -v python3 >/dev/null; then
+find_python() {
+    for cand in python3.13 python3.12 python3.11 python3; do
+        if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+            command -v "$cand"
+            return 0
+        fi
+    done
+    return 1
+}
+se315_py="$(find_python || true)"
+if [ -z "$se315_py" ]; then
     echo 'Installing the Ubuntu Python runtime. Enter the sudo password if requested.'
     sudo apt-get update
     sudo apt-get install -y python3
+    se315_py="$(find_python || true)"
 fi
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
-    echo 'SE-315 requires Python 3.11 or newer.'; exit 1
+if [ -z "$se315_py" ]; then
+    echo 'SE-315 requires Python 3.11 or newer. Install python3.11 or newer without changing system python3, then retry.' >&2
+    exit 1
 fi
 mkdir -p "$base/releases" "$bin" "$desktop"
 if [ ! -f "$target/se315.py" ]; then
@@ -55,10 +68,21 @@ set -eu
 base="${XDG_DATA_HOME:-$HOME/.local/share}/se315"
 if [ -n "${SE315_INSTALL_ROOT:-}" ]; then base="$SE315_INSTALL_ROOT/se315"; fi
 IFS= read -r release < "$base/current"
-if [ "$#" -eq 0 ] || [ "${1:-}" = --gui ]; then
-    exec python3 -E -s -u "$base/releases/$release/gui.py" "$@"
+py=""
+for cand in python3.13 python3.12 python3.11 python3; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+        py="$(command -v "$cand")"
+        break
+    fi
+done
+if [ -z "$py" ]; then
+    echo 'SE-315 requires Python 3.11 or newer. Install python3.11 or newer without changing system python3, then retry.' >&2
+    exit 1
 fi
-exec python3 -E -s -u "$base/releases/$release/se315.py" "$@"
+if [ "$#" -eq 0 ] || [ "${1:-}" = --gui ]; then
+    exec "$py" -E -s -u "$base/releases/$release/gui.py" "$@"
+fi
+exec "$py" -E -s -u "$base/releases/$release/se315.py" "$@"
 EOF
 chmod 700 "$shortcut"
 active="$(mktemp "$base/.current.XXXXXXXX")"
