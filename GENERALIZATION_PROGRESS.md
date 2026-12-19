@@ -147,3 +147,11 @@ A five-job burst completed three jobs, retained one cancellation and reported on
 Archive verification found two damaged bytes in a historical runtime copy. The [runtime recovery record](verification/runtime-archive-recovery.json) verifies a separate repaired copy against all 55 original release checksums. Historical files stayed in place.
 
 Phase 10 is recorded in the commit titled `Verify encrypted recovery and pilot operations`.
+
+## Phase 11 — Integrated package validation
+
+The [verification matrix](INTEGRATED_VERIFICATION.md) and [machine-readable results](verification/integrated.json) cover fresh package and upgrade checks, Windows guest preflight, the protected Qwen and SmolLM2 paths, four generalized workloads, browser reports and wheel-based notebook execution. The four generalized jobs exported artifacts after a worker and coordinator restart. The notebook committed eight updates and Automatic selected the local host. The two-CUDA-replica controls on the same physical GPU matched a single CPU reference with maximum gradient and parameter differences of 2.39e-7 and 1.09e-7. The package-matched Qwen loopback run restarted the killed guest on the same assignment. Both roles contributed to two updates.
+
+The packaged Ubuntu WSL2 app completed installation and upgrade, and the GPU was visible inside its test container. Its separate Docker engine failed the cold archive import with a content-store I/O error. Native Ubuntu and a current second physical GPU remain unavailable. The matrix identifies independently verified historical WAN and shared-GPU VM evidence by its original scope.
+
+Phase 11 is recorded in the commit titled `Verify packaged workloads, replica parity and recovery`.

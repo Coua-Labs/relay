@@ -1,0 +1,762 @@
+{
+  "scope": "Integrated pre-version-bump build. One Windows RTX 5060 Ti; separate same-host Ubuntu 26.04 WSL2 engine.",
+  "package_checksums": {
+    "SE315-Ubuntu-x64.run": "40e7d73b44fe663cac5760c30cfc21d5ff9f51e12660d20c26b4dd7f118953e3",
+    "gpu_pool-0.5.0-py3-none-any.whl": "3ed495a7bcdda440035f489dcf8571d0d37dc088b5a2b1ea716cddba81a4e1a0",
+    "SE315-Setup.exe": "ea0f5b77ec0befe8399c9bbf380990bb96e2324ba5911321720b4625f1e003f0"
+  },
+  "tested_device": {
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "device_hash": "ef331cb370f92518159cb785c2caa1601c739cf965b181e4be4381a92ee82a81",
+    "driver": "616.92",
+    "vram_mib": 16311,
+    "app": "0.5.0",
+    "worker": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+  },
+  "install_lifecycle": {
+    "packages": {
+      "SE315-Ubuntu-x64.run": 172467,
+      "gpu_pool-0.5.0-py3-none-any.whl": 24904,
+      "SE315-Setup.exe": 11143168
+    },
+    "windows": {
+      "clean_seconds": 0.18523640000012165,
+      "installed_release_bytes": 32968419,
+      "upgrade_seconds": 0.18217060000006313,
+      "repeat_install_seconds": 0.045629100000041944,
+      "controller_startup_seconds": 0.21645749999970576,
+      "uninstall_seconds": 0.06312789999992674,
+      "seeded_0_5_0_release_preserved": true,
+      "state_and_unrelated_files_preserved": true
+    },
+    "ubuntu": {
+      "scope": "Ubuntu 26.04 WSL2",
+      "installed_release_bytes": 597058,
+      "clean_seconds": 0.044562016,
+      "upgrade_seconds": 0.027556638,
+      "entrypoint_seconds": 0.082863663,
+      "uninstall_seconds": 0.012112594,
+      "state_and_seeded_0_5_0_release_preserved": true
+    }
+  },
+  "ubuntu_cold_import": {
+    "result": "failed",
+    "manifest_archive_digest_passed": true,
+    "gpu_detected_inside_container_before_import": true,
+    "result_detail": "Containerd content-store write returned input/output error while ingesting a pinned OCI blob.",
+    "same_distribution_retry": "WSL CreateInstance E_FAIL, code 6, step 2."
+  },
+  "legacy": [
+    {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "version": "0.5.0",
+      "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+      "steps": 2,
+      "examples_per_update": 8,
+      "controller_and_authority_restarted": false,
+      "cancelled_job_survived_restart": false,
+      "submission_to_completed_report_seconds": 78.797,
+      "held_out_loss": 6.328150749206543,
+      "independent_reload_loss": 6.328152656555176,
+      "checkpoint_bytes": 5615616,
+      "checkpoint_sha256": "4ae55bf848592c056826582dfd4fa4b2cf244896fe5fcda54b23237f4f7c0b90",
+      "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58",
+      "initial_adapter_sha256": "4c676bcfcea276fb12051c0a8a63f4c6f5adeee595524c1d6040c1c1691f0057",
+      "manifest_sha256": "1e5f6700195fba97226a0c19daec07db8419795f73392568afca0852bbbb6d1e",
+      "recipe": {
+        "workload": "qwen",
+        "precision": "fp32",
+        "seed": 315,
+        "global_batch": 8,
+        "microbatch": 1,
+        "optimizer": "adamw",
+        "lr": 0.0002,
+        "weight_decay": 0,
+        "max_steps": 2,
+        "window": 128,
+        "lora_rank": 4,
+        "lora_alpha": 8,
+        "lora_dropout": 0,
+        "batch_policy": "submitted sequential full batches",
+        "tf32": false,
+        "stochastic_operations": false,
+        "policy": "equal",
+        "workers": [
+          "host"
+        ],
+        "prefetch": true,
+        "data_latency_seconds": 0,
+        "input_bundle": true,
+        "allow_input_bundle": true,
+        "bundle_subset": true,
+        "robust_scheduler": false,
+        "release_smoke": true,
+        "worker_program": "7185078817ab3a10793b6a5b9e327be0d0edf51baefd9329b2225a8bbd5843f5",
+        "workload_contract": "causal-lora-v1"
+      },
+      "updates": [
+        {
+          "update": 1,
+          "examples": 8,
+          "communication_seconds": 0.2354872970008728,
+          "gradient_sync_seconds": 0.007912163000128203,
+          "valid_targets": 93,
+          "seconds": 48.64601808999987,
+          "training_loss": 6.036493568010227,
+          "work_units": 93,
+          "work_unit": "tokens",
+          "work_units_per_second": 1.9117700410327716,
+          "targets_per_second": 1.9117700410327716,
+          "gradient_bytes": 1094464,
+          "aggregation_seconds": 0.00395952999997462,
+          "optimizer_seconds": 0.008022167000035552,
+          "commit_time": 1797622500.4768097,
+          "recovered": false,
+          "workers": {
+            "host": {
+              "work_units": 93,
+              "work_units_per_compute_second": 6.342960401563901,
+              "gradient_upload_seconds": 0.004006442999980209,
+              "examples": 8,
+              "targets": 93,
+              "compute_seconds": 14.661923473000115,
+              "targets_per_compute_second": 6.342960401563901,
+              "transfer_seconds": 0.2354872970008728,
+              "adapter_download_seconds": 0.003905720000147994,
+              "data_transfer_seconds": 0.2301101600005495,
+              "input_bytes": 2604,
+              "microbatch": 1,
+              "precision": "fp32",
+              "precision_fallback": null,
+              "calibration_seconds": null,
+              "peak_reserved_vram_bytes": 2235564032,
+              "coordinator_wait_seconds": 7.700000423938036e-07,
+              "peer_wait_seconds": 1.0879999990720535e-05,
+              "prefetch_overlap_seconds": 0.11763557800031776
+            }
+          }
+        },
+        {
+          "update": 2,
+          "examples": 8,
+          "communication_seconds": 0.004453958000340208,
+          "gradient_sync_seconds": 0.00697532600042905,
+          "valid_targets": 86,
+          "seconds": 0.6754769170001964,
+          "training_loss": 6.271808491196743,
+          "work_units": 86,
+          "work_unit": "tokens",
+          "work_units_per_second": 127.31745206324348,
+          "targets_per_second": 127.31745206324348,
+          "gradient_bytes": 1094464,
+          "aggregation_seconds": 0.0035577670000748185,
+          "optimizer_seconds": 0.0038380440000764793,
+          "commit_time": 1797622501.4468343,
+          "recovered": false,
+          "workers": {
+            "host": {
+              "work_units": 86,
+              "work_units_per_compute_second": 203.9201413539431,
+              "gradient_upload_seconds": 0.0039149190001808165,
+              "examples": 8,
+              "targets": 86,
+              "compute_seconds": 0.42173372099978224,
+              "targets_per_compute_second": 203.9201413539431,
+              "transfer_seconds": 0.004453958000340208,
+              "adapter_download_seconds": 0.003060407000248233,
+              "data_transfer_seconds": 0.0,
+              "input_bytes": 0,
+              "microbatch": 1,
+              "precision": "fp32",
+              "precision_fallback": null,
+              "calibration_seconds": null,
+              "peak_reserved_vram_bytes": 2235564032,
+              "coordinator_wait_seconds": 1.1199999789823778e-06,
+              "peer_wait_seconds": 0.01341841099974772,
+              "prefetch_overlap_seconds": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "version": "0.5.0",
+      "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+      "steps": 1,
+      "examples_per_update": 8,
+      "controller_and_authority_restarted": false,
+      "cancelled_job_survived_restart": false,
+      "submission_to_completed_report_seconds": 56.125,
+      "held_out_loss": 5.196270025693453,
+      "independent_reload_loss": 5.1962690353393555,
+      "checkpoint_bytes": 4853760,
+      "checkpoint_sha256": "c9241a06e36d17deda7942528be63fbc2ef0de38d0f322a170dda6de58ea5a63",
+      "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58",
+      "initial_adapter_sha256": "12b522682aa90093007a45790ce690c6d1c19727a5f00efd531d92fac817cce1",
+      "manifest_sha256": "16526949c7a4c5a34168084caa743dc4677c0e57dda79d6a4b3342e5b065ba9c",
+      "recipe": {
+        "workload": "qwen",
+        "precision": "fp32",
+        "seed": 315,
+        "global_batch": 8,
+        "microbatch": 1,
+        "optimizer": "adamw",
+        "lr": 0.0002,
+        "weight_decay": 0,
+        "max_steps": 1,
+        "window": 128,
+        "lora_rank": 4,
+        "lora_alpha": 8,
+        "lora_dropout": 0,
+        "batch_policy": "submitted sequential full batches",
+        "tf32": false,
+        "stochastic_operations": false,
+        "policy": "equal",
+        "workers": [
+          "host"
+        ],
+        "prefetch": true,
+        "data_latency_seconds": 0,
+        "input_bundle": true,
+        "allow_input_bundle": true,
+        "bundle_subset": true,
+        "robust_scheduler": false,
+        "release_smoke": true,
+        "worker_program": "7185078817ab3a10793b6a5b9e327be0d0edf51baefd9329b2225a8bbd5843f5",
+        "workload_contract": "causal-lora-v1"
+      },
+      "updates": [
+        {
+          "update": 1,
+          "examples": 8,
+          "communication_seconds": 0.1139066360005927,
+          "gradient_sync_seconds": 0.006801292000091053,
+          "valid_targets": 93,
+          "seconds": 39.66829958500011,
+          "training_loss": 5.921983206143943,
+          "work_units": 93,
+          "work_unit": "tokens",
+          "work_units_per_second": 2.344441303835629,
+          "targets_per_second": 2.344441303835629,
+          "gradient_bytes": 937984,
+          "aggregation_seconds": 0.004539851000117778,
+          "optimizer_seconds": 0.006686525000077381,
+          "commit_time": 1797622564.862612,
+          "recovered": false,
+          "workers": {
+            "host": {
+              "work_units": 93,
+              "work_units_per_compute_second": 6.23580482395661,
+              "gradient_upload_seconds": 0.0036543209998853854,
+              "examples": 8,
+              "targets": 93,
+              "compute_seconds": 14.913872807999724,
+              "targets_per_compute_second": 6.23580482395661,
+              "transfer_seconds": 0.1139066360005927,
+              "adapter_download_seconds": 0.0031469710002056672,
+              "data_transfer_seconds": 0.10924010300004738,
+              "input_bytes": 1306,
+              "microbatch": 1,
+              "precision": "fp32",
+              "precision_fallback": null,
+              "calibration_seconds": null,
+              "peak_reserved_vram_bytes": 643825664,
+              "coordinator_wait_seconds": 0.00422555699969962,
+              "peer_wait_seconds": 0.013626215000385855,
+              "prefetch_overlap_seconds": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "generalized_workloads": {
+    "language": {
+      "updates": 3,
+      "examples": 12,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "loss": 6.927061885595322
+      }
+    },
+    "vision": {
+      "updates": 8,
+      "examples": 384,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "accuracy": 0.390625
+      }
+    },
+    "tabular": {
+      "updates": 12,
+      "examples": 708,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "mae": 0.6517908573150635,
+        "rmse": 0.7956634163856506,
+        "original_label_rmse": 61.69639157101756
+      }
+    },
+    "custom": {
+      "updates": 12,
+      "examples": 159,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "mae": 0.5306528210639954,
+        "rmse": 0.6752610206604004
+      }
+    }
+  },
+  "reference_control": {
+    "custom": {
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "physical_gpus": 1,
+      "workers": "two CUDA replicas on one visible physical GPU",
+      "reference": "single CPU",
+      "reopened_with_pending_receipt": true,
+      "simulated_worker_loss_before_receipt": true,
+      "max_gradient_difference": 2.384185791015625e-07,
+      "max_parameter_difference": 2.9802322387695312e-08,
+      "updates": [
+        {
+          "update": 1,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 2,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 3,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 4,
+          "examples": 2,
+          "gradient_weight": 2.0,
+          "split": {
+            "guest": 1,
+            "host": 1
+          }
+        },
+        {
+          "update": 5,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 6,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 7,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 8,
+          "examples": 2,
+          "gradient_weight": 2.0,
+          "split": {
+            "guest": 1,
+            "host": 1
+          }
+        },
+        {
+          "update": 9,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 10,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 11,
+          "examples": 17,
+          "gradient_weight": 17.0,
+          "split": {
+            "guest": 8,
+            "host": 9
+          }
+        },
+        {
+          "update": 12,
+          "examples": 2,
+          "gradient_weight": 2.0,
+          "split": {
+            "guest": 1,
+            "host": 1
+          }
+        }
+      ]
+    },
+    "language": {
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "physical_gpus": 1,
+      "workers": "two CUDA replicas on one visible physical GPU",
+      "reference": "single CPU",
+      "reopened_with_pending_receipt": true,
+      "simulated_worker_loss_before_receipt": true,
+      "max_gradient_difference": 1.1641532182693481e-08,
+      "max_parameter_difference": 1.4901161193847656e-08,
+      "updates": [
+        {
+          "update": 1,
+          "examples": 4,
+          "gradient_weight": 110,
+          "split": {
+            "guest": 2,
+            "host": 2
+          }
+        },
+        {
+          "update": 2,
+          "examples": 4,
+          "gradient_weight": 101,
+          "split": {
+            "guest": 2,
+            "host": 2
+          }
+        },
+        {
+          "update": 3,
+          "examples": 4,
+          "gradient_weight": 106,
+          "split": {
+            "guest": 2,
+            "host": 2
+          }
+        }
+      ]
+    },
+    "tabular": {
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "physical_gpus": 1,
+      "workers": "two CUDA replicas on one visible physical GPU",
+      "reference": "single CPU",
+      "reopened_with_pending_receipt": true,
+      "simulated_worker_loss_before_receipt": true,
+      "max_gradient_difference": 1.1920928955078125e-07,
+      "max_parameter_difference": 4.470348358154297e-08,
+      "updates": [
+        {
+          "update": 1,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 2,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 3,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 4,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 5,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 6,
+          "examples": 34,
+          "gradient_weight": 34.0,
+          "split": {
+            "guest": 17,
+            "host": 17
+          }
+        },
+        {
+          "update": 7,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 8,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 9,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 10,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 11,
+          "examples": 64,
+          "gradient_weight": 64.0,
+          "split": {
+            "guest": 32,
+            "host": 32
+          }
+        },
+        {
+          "update": 12,
+          "examples": 34,
+          "gradient_weight": 34.0,
+          "split": {
+            "guest": 17,
+            "host": 17
+          }
+        }
+      ]
+    },
+    "vision": {
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "physical_gpus": 1,
+      "workers": "two CUDA replicas on one visible physical GPU",
+      "reference": "single CPU",
+      "reopened_with_pending_receipt": true,
+      "simulated_worker_loss_before_receipt": true,
+      "max_gradient_difference": 5.960464477539063e-08,
+      "max_parameter_difference": 1.0896474123001099e-07,
+      "updates": [
+        {
+          "update": 1,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 2,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 3,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 4,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 5,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 6,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 7,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        },
+        {
+          "update": 8,
+          "examples": 48,
+          "gradient_weight": 48.0,
+          "split": {
+            "guest": 24,
+            "host": 24
+          }
+        }
+      ]
+    }
+  },
+  "dashboard": {
+    "chrome": [
+      "installed integration controls",
+      "two saved actual runs"
+    ],
+    "records": {
+      "vision": {
+        "updates": 8,
+        "held_out_loss": 1.7503105700016022,
+        "held_out_metrics": {
+          "accuracy": 0.390625
+        }
+      },
+      "language": {
+        "updates": 3,
+        "held_out_loss": 6.927061637242635,
+        "held_out_metrics": {}
+      }
+    }
+  },
+  "windows_guest_reached_pairing_ready": true,
+  "independent_physical_devices_available": 1,
+  "installed_notebook_auto": {
+    "frameworks": [
+      "Hugging Face Transformers"
+    ],
+    "workflow": "Causal LoRA",
+    "notebook_original_intact": true,
+    "notebook_cells_executed": 4,
+    "completed_updates": 8,
+    "evaluation": {
+      "description": "held-out examples",
+      "examples": 2,
+      "gradient_weight": 2.0,
+      "loss": 0.5274189710617065,
+      "metrics": {
+        "accuracy": 1.0
+      }
+    },
+    "automatic_selection": [
+      "host"
+    ],
+    "inside_packaged_launcher": true
+  },
+  "current_package_two_cuda_process_http_recovery": {
+    "case": "recovery",
+    "physical_gpus": 1,
+    "workers": "two CUDA processes, loopback HTTP, same GPU",
+    "batch": 8,
+    "updates": 2,
+    "warm": false,
+    "bundled": true,
+    "seconds": 39.661050270000004,
+    "held_out_loss": 2.66116567296306,
+    "useful_targets": 2032,
+    "throughput": 51.23414499028091,
+    "splits": [
+      {
+        "guest": 4,
+        "host": 4
+      },
+      {
+        "guest": 4,
+        "host": 4
+      }
+    ],
+    "slowdown": false,
+    "interruption": {
+      "committed_steps_when_killed": [],
+      "assignment_reused": true,
+      "same_examples": true,
+      "kill_to_first_commit_seconds": 13.681538820266724
+    },
+    "worker_compute_seconds": 19.000263489999952,
+    "actual_worker_compute_seconds": 19.000263489999952,
+    "peak_single_worker_vram_bytes": 4490002432,
+    "wire_bytes": 14193253,
+    "input_bytes": 10382,
+    "bundled_downloads": 0,
+    "adapter_bytes": 4377856,
+    "gradient_bytes": 4377856
+  }
+}

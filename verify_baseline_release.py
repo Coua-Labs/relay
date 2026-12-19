@@ -49,11 +49,17 @@ def await_state(predicate, seconds=240):
 
 
 def run(args):
-    if digest(args.bundle / "SE315-Setup.exe") != digest(args.payload / "SE315-Setup.exe"):
-        raise ValueError("The installed payload does not match the frozen Windows installer.")
+    package = args.candidate or args.bundle
+    if args.candidate:
+        verify_bundle(package)
+    if digest(package / "SE315-Setup.exe") != digest(args.payload / "SE315-Setup.exe"):
+        raise ValueError("The installed payload differs from the supplied Windows installer.")
     release = json.loads((args.payload / "release.json").read_bytes())
-    assert release["version"] == "0.5.0" and release["worker_image"] == WORKER
-    sys.path.insert(0, str(args.bundle / "gpu_pool-0.5.0-py3-none-any.whl"))
+    assert release["worker_image"] == WORKER
+    if not args.candidate:
+        assert release["version"] == "0.5.0"
+    wheel = package / f"gpu_pool-{release['notebook_version']}-py3-none-any.whl"
+    sys.path.insert(0, str(wheel))
     import gpu_pool
 
     dataset = args.bundle / "installer/examples/sample.jsonl"
@@ -203,7 +209,9 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=lambda path: Path(path).resolve())
-    parser.add_argument("--payload", type=Path, help="Installed Windows 0.5.0 release directory")
+    parser.add_argument("--payload", type=Path, help="Installed Windows release directory")
+    parser.add_argument("--candidate", type=lambda path: Path(path).resolve(),
+                        help="Retest the frozen workloads with this candidate's installer and wheel.")
     parser.add_argument("--qwen-assets", type=lambda path: Path(path).resolve())
     parser.add_argument("--smollm-assets", type=lambda path: Path(path).resolve())
     parser.add_argument("--output", type=lambda path: Path(path).resolve())
