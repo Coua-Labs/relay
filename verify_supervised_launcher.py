@@ -11,7 +11,7 @@ import torch
 from torch import nn
 from torch.utils.data import TensorDataset
 
-from installer import gpu_pool
+from installer import relay
 from verify_baseline_release import await_state
 from verify_generic_causal import service
 
@@ -55,7 +55,7 @@ def run(args):
         trial = args.output / name
         state = trial / "state"
         state.mkdir(parents=True)
-        os.environ["SE315_STATE_DIR"] = str(state)
+        os.environ["RELAY_STATE_DIR"] = str(state)
         if name == "custom":
             assert "SE315_APPROVED_WORKLOADS" not in os.environ
             # The test owner explicitly approves this exact code fixture and exact installed image.
@@ -66,11 +66,11 @@ def run(args):
             with socket.socket() as listener:
                 listener.bind(("127.0.0.1", 0))
                 port = listener.getsockname()[1]
-            gpu_pool.request("project-profile", {"mode": "solo", "settings": {
+            relay.request("project-profile", {"mode": "solo", "settings": {
                 "host_assets": str(args.assets), "cache": str(trial / "cache"), "port": port,
                 "worker_optimization": "auto",
             }})
-            handle = gpu_pool.train(model, dataset, batch_size=3, microbatch=2, shuffle=False,
+            handle = relay.train(model, dataset, batch_size=3, microbatch=2, shuffle=False,
                                     epochs=1, learning_rate=.01, checkpoint_interval=1,
                                     validation_dataset=dataset, evaluation_interval=1, **options)
             result = handle.wait(240)
@@ -82,7 +82,7 @@ def run(args):
                 assert database.execute("SELECT step FROM checkpoint_history ORDER BY step").fetchall() == [(1,), (2,), (3,)]
                 assert all("evaluation" in commit for commit in commits)
             factory = (lambda arguments: nn.Linear(arguments["width"], 1)) if name == "custom" else None
-            reloaded = gpu_pool.load_torch_model(result["adapter_path"], factory=factory)
+            reloaded = relay.load_torch_model(result["adapter_path"], factory=factory)
             with torch.no_grad():
                 output = reloaded(samples * 2 if name == "custom" else samples)
             if name == "custom":
@@ -91,7 +91,7 @@ def run(args):
             else:
                 expected = nn.functional.cross_entropy(output, labels, ignore_index=-100).item()
             assert abs(expected - result["evaluation"]["loss"]) < 1e-4
-            report = gpu_pool.request("report/" + handle.id)
+            report = relay.request("report/" + handle.id)
             assert len(report["updates"]) == 3 and report["updates"][-1]["work_units"] == 1
             record = dict(workload=name, model_state_reloaded=True, evaluation=expected, updates=coverage,
                           gradient_weights=[commit["gradient_weight"] for commit in commits],

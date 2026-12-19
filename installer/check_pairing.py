@@ -49,7 +49,10 @@ class PairingTests(unittest.TestCase):
     def test_pairing_code_has_no_worker_token_and_rejects_bad_share(self):
         value = {"url": "https://example.ts.net", "job": "0" * 24, "image_id": "sha256:" + "1" * 64,
                  "secret": secrets.token_urlsafe(32), "share": "https://login.tailscale.com/admin/machines/share?invite=example"}
-        decoded = decode(encode(value))
+        link = encode(value)
+        self.assertTrue(link.startswith("relay-pair:"))
+        decoded = decode(link)
+        self.assertEqual(decode(link.replace("relay-pair:", "se315-pair:", 1)), value)
         self.assertEqual(decoded, value)
         self.assertNotIn("token", decoded)
         for bad in ("https://unrelated.example/share?x=y", "https://login.tailscale.com/anything?x=y"):

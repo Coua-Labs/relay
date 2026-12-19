@@ -18,7 +18,8 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 import webbrowser
 
-import se315
+import relay_host
+from relay_paths import result_path
 import project_job
 import project_scan
 import reporting
@@ -107,7 +108,7 @@ class Controller:
             elif previous.get("stage") not in ("complete", "stopped", "error"):
                 previous.update(stage="stopped", message="The app service restarted. Resume from the retained checkpoint.")
         if previous.get("role") == "guest" and previous.get("busy"):
-            previous.update(stage="stopped", message="SE-315 restarted. Choose Rejoin saved job to lend again.",
+            previous.update(stage="stopped", message="Relay restarted. Choose Rejoin saved job to lend again.",
                             manual_gpu_start=False)
         if previous.get("project_id") and not previous.get("adapter_path") and previous.get("stage") == "complete":
             previous.update(stage="stopped", message="Resume the retained job to finish adapter export.")
@@ -117,7 +118,7 @@ class Controller:
         for name, report in self.reports.items():
             if report["status"] == "running":
                 checkpoint = report.get("checkpoint")
-                result = Path(checkpoint).parent / "adapter" / "se315_result.json" if checkpoint else None
+                result = result_path(Path(checkpoint).parent / "adapter") if checkpoint else None
                 if result and result.is_file():
                     finished = result.stat().st_mtime
                     self.save_report(name, status="completed", finished_at=finished,
@@ -132,7 +133,7 @@ class Controller:
             project = directory / "submissions" / name
             saved = read(project / "status.json", {})
             checkpoint = Path(record["checkpoint"])
-            if (checkpoint.parent / "adapter" / "se315_result.json").is_file():
+            if result_path(checkpoint.parent / "adapter").is_file():
                 self.update_project(name, status="completed", finished_at=time.time())
             elif (saved.get("finished_at") and saved["finished_at"] > record.get("attempt_started_at", 0)
                     and saved.get("stage") in ("error", "stopped")):
@@ -152,8 +153,8 @@ class Controller:
                 state["cache_free"] = disk["free"]
             state["settings"] = dict(self.preferences)
             state["host_default"] = self.setup.get("host_assets", "")
-            state["host_cache"] = self.setup.get("host_cache", str(se315.HOME / "host-cache"))
-            state["guest_cache"] = self.setup.get("guest_cache", str(se315.HOME / "cache"))
+            state["host_cache"] = self.setup.get("host_cache", str(relay_host.HOME / "host-cache"))
+            state["guest_cache"] = self.setup.get("guest_cache", str(relay_host.HOME / "cache"))
             state["windows"] = WINDOWS
             state["release"] = read(HERE / "release.json", {})
             state["can_resume"] = bool(not state.get("busy") and (
@@ -180,7 +181,7 @@ class Controller:
 
     def save_report(self, name, **fields):
         reports = dict(self.reports, **{name: dict(self.reports.get(name, {}), **fields)})
-        se315.save_json(self.reports_path, reports)
+        relay_host.save_json(self.reports_path, reports)
         self.reports = reports
 
     def inactive_report(self, name):
@@ -234,7 +235,7 @@ class Controller:
                 self.save_report(run, checkpoint=checkpoint)
             if checkpoint or (self.view.get("role") == "guest" and
                     self.setup.get("guest_job") and self.view.get("stage") != prior_stage):
-                se315.save_json(self.directory / "last-screen.json", self.view)
+                relay_host.save_json(self.directory / "last-screen.json", self.view)
 
     def preferences_for(self, role, options):
         with self.guard:
@@ -248,7 +249,7 @@ class Controller:
                         raise SetupError("A setting is too long.")
                     selected[key] = value
             self.preferences.update(role=role, **{role: selected})
-            se315.save_json(self.directory / "preferences.json", self.preferences)
+            relay_host.save_json(self.directory / "preferences.json", self.preferences)
             return selected
 
     def waiting(self):
@@ -257,7 +258,7 @@ class Controller:
     def update_project(self, name, **fields):
         # The controller lock serializes the single writer and atomic replacement.
         projects = dict(self.projects, **{name: dict(self.projects.get(name, {}), **fields)})
-        se315.save_json(self.queue_path, projects)
+        relay_host.save_json(self.queue_path, projects)
         self.projects = projects
 
     def cancel_project(self, name):
@@ -307,10 +308,10 @@ class Controller:
             raise SetupError("This installed app has no submission with that ID.")
         checkpoint = Path(registered["checkpoint"])
         adapter = checkpoint.parent / "adapter"
-        exported = read(adapter / "se315_result.json")
+        exported = read(result_path(adapter))
         if exported:
             if timing["finished_at"] is None:
-                timing["finished_at"] = (adapter / "se315_result.json").stat().st_mtime
+                timing["finished_at"] = (result_path(adapter)).stat().st_mtime
             return dict(exported, **timing, id=name, status="completed", stage="complete",
                         checkpoint=str(checkpoint), adapter_path=str(adapter),
                         execution_plan=saved_plan(checkpoint), participation=saved_participation(checkpoint))
@@ -337,7 +338,7 @@ class Controller:
         with self.guard:
             mode = self.setup.get("project_mode")
             if mode not in ("auto", "solo", "shared"):
-                raise SetupError("Choose a notebook training mode under Open notebook or project in SE-315.")
+                raise SetupError("Choose a notebook training mode under Open notebook or project in Relay.")
             submissions = self.directory / "submissions"
             try:
                 name = project_job.stage(submissions, data, allow_new=len(self.waiting()) < QUEUE_LIMIT)
@@ -359,7 +360,7 @@ class Controller:
     def begin(self, data, project=None, queued=None):
         with self.guard:
             if self.view["busy"]:
-                raise SetupError("SE-315 already has an active operation. Open its job screen.")
+                raise SetupError("Relay already has an active operation. Open its job screen.")
             action = data.get("action")
             role = data.get("role")
             if action not in ("check", "preview", "start", "resume") or role not in ROLES or (action in ("check", "preview") and role != "guest"):
@@ -388,7 +389,7 @@ class Controller:
                                 jobs=settings.get("jobs") or str(self.directory / "project-jobs"))
             invite = data.get("invite")
             if role == "guest" and action in ("start", "preview") and (not isinstance(invite, str) or not 1 <= len(invite) <= 13000):
-                raise SetupError("Paste the private SE-315 pairing link.")
+                raise SetupError("Paste the private Relay pairing link.")
             share = data.get("share", "")
             if not isinstance(share, str) or len(share) > 1024:
                 raise SetupError("Paste the Tailscale device-share link from the Machines page.")
@@ -436,7 +437,7 @@ class Controller:
                 checkpoint = self.path(settings["jobs"]) / ("p3-" + name) / "state.sqlite"
                 was_recovering = queued and queued["status"] == "recovering"
                 if action != "resume":
-                    se315.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
+                    relay_host.save_json(project / "registered.json", {"checkpoint": str(checkpoint),
                                     "dataset_fingerprint": spec["dataset_fingerprint"]})
             restored_coordinator = action == "resume" and self.resume.get("restored_coordinator", False)
             if role != "guest":
@@ -445,7 +446,7 @@ class Controller:
                     resume["restored_coordinator"] = True
                 if project:
                     resume["project"] = str(project)
-                se315.save_json(self.directory / "retained-job.json", resume)
+                relay_host.save_json(self.directory / "retained-job.json", resume)
                 self.resume = resume
             if role != "guest":
                 started = self.reports.get(name, {}).get("started_at") or time.time()
@@ -505,12 +506,15 @@ class Controller:
             return None
         return Path(value.strip()).expanduser().resolve()
 
-    def stop_job(self):
+    def stop_job(self, expected_id=None):
         with self.guard:
+            if expected_id is not None and (not self.view.get("busy") or
+                    expected_id not in (self.view.get("project_id"), self.view.get("run_id"))):
+                raise SetupError("The active job changed. Refresh the job list before cancelling.")
             if self.view.get("busy"):
                 if self.view.get("role") == "guest":
                     self.setup.update(lending_armed=False, lending_paused=False)
-                    se315.save_json(self.directory / "setup.json", self.setup)
+                    relay_host.save_json(self.directory / "setup.json", self.setup)
                 self.stop.set()
                 self.view.update(stage="stopping", message="Stopping this operation. Verified files and commits are retained.")
 
@@ -520,30 +524,30 @@ class Controller:
                 if self.stop.is_set() and updates.get("lending_armed"):
                     updates.update(lending_armed=False, lending_paused=False)
                 self.setup.update(updates)
-                se315.save_json(self.directory / "setup.json", self.setup)
+                relay_host.save_json(self.directory / "setup.json", self.setup)
 
         with capture(self.report, self.stop):
             try:
-                with se315.app_lock(self.directory / "setup.lock"):
+                with relay_host.app_lock(self.directory / "setup.lock"):
                     if role == "guest":
-                        runtime = Runtime(se315.IMAGE, save, lender=True, uuid=args.gpu_uuid)
+                        runtime = Runtime(relay_host.IMAGE, save, lender=True, uuid=args.gpu_uuid)
                         if args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
                             raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
                     else:
-                        runtime = Runtime(se315.IMAGE, save)
+                        runtime = Runtime(relay_host.IMAGE, save)
                     check_cancel()
-                    default = se315.HOME / ("cache" if role == "guest" else "host-cache")
+                    default = relay_host.HOME / ("cache" if role == "guest" else "host-cache")
                     key = "guest_cache" if role == "guest" else "host_cache"
                     cache = args.cache or Path(self.setup.get(key, default))
                     emit(cache_free=free_volume(cache)[1])
                     if args.project or args.restored_coordinator:
-                        se315.host_setup(runtime, args, self.setup, save, self.directory)
+                        relay_host.host_setup(runtime, args, self.setup, save, self.directory)
                     elif role == "solo":
                         self.solo(runtime, args, save)
                     elif role in ("auto", "shared"):
-                        se315.host_setup(runtime, args, self.setup, save, self.directory)
+                        relay_host.host_setup(runtime, args, self.setup, save, self.directory)
                     else:
-                        se315.guest(runtime, args, self.setup, save, self.directory)
+                        relay_host.guest(runtime, args, self.setup, save, self.directory)
             except Cancelled:
                 with self.guard:
                     if self.view.get("maximum") and self.view.get("step") == self.view["maximum"]:
@@ -572,7 +576,7 @@ class Controller:
                         devices.update({d["role"]: d.get("name") for d in self.view.get("execution", {}).get("devices", [])})
                         finished = time.time()
                         adapter = self.view.get("adapter_path")
-                        result = read(Path(adapter) / "se315_result.json", {}) if adapter else {}
+                        result = read(result_path(Path(adapter)), {}) if adapter else {}
                         evaluation = result.get("evaluation", {})
                         self.save_report(run, status=status, finished_at=finished,
                                          elapsed_seconds=finished - self.reports[run]["started_at"],
@@ -580,28 +584,28 @@ class Controller:
                                          effective_policy=self.view.get("policy"),
                                          held_out_loss=evaluation.get("loss") if evaluation.get("description", "").startswith("held-out") else None,
                                          held_out_metrics=evaluation.get("metrics", {}) if evaluation.get("description", "").startswith("held-out") else {})
-                    se315.save_json(self.directory / "last-screen.json", self.view)
+                    relay_host.save_json(self.directory / "last-screen.json", self.view)
                     if args.project:
                         project = args.project
                         finished = time.time()
-                        se315.save_json(project / "status.json", dict(self.view, finished_at=finished))
+                        relay_host.save_json(project / "status.json", dict(self.view, finished_at=finished))
                         if project.name in self.projects:
                             stage = self.view.get("stage")
                             checkpoint = Path(self.projects[project.name]["checkpoint"])
-                            exported = (checkpoint.parent / "adapter" / "se315_result.json").is_file()
+                            exported = result_path(checkpoint.parent / "adapter").is_file()
                             status = "completed" if exported else "stopped" if stage in ("stopped", "complete") else "failed"
                             self.update_project(project.name, status=status, finished_at=finished)
                     self.start_next()
 
     def solo(self, runtime, args, save):
-        assets, archive = se315.host_source(args, self.setup, save)
-        if not runtime.loaded(se315.IMAGE):
+        assets, archive = relay_host.host_source(args, self.setup, save)
+        if not runtime.loaded(relay_host.IMAGE):
             runtime.import_space(20 * GIB)
-            image = se315.host.IMAGE
+            image = relay_host.host.IMAGE
             if not verified(archive, image["archive_bytes"], image["archive_sha256"]):
                 raise SetupError("Restore the exact pinned worker archive supplied with the host assets.")
-            runtime.load(archive, se315.IMAGE)
-        runtime.verify_image(se315.IMAGE)
+            runtime.load(archive, relay_host.IMAGE)
+        runtime.verify_image(relay_host.IMAGE)
         args.name, args.artifacts, args.asset_set, args.prefetch = args.job_name, assets, "qwen", "on"
         args.example_cache = args.cache or assets / "p3-cache" / "pc-qwen"
         check_space(args.example_cache, GIB // 2, "solo example cache volume")
@@ -698,11 +702,11 @@ def handler(controller, key):
                     return self.respond(200, controller.project_status(self.path.rsplit("/", 1)[-1]))
                 except SetupError as error:
                     return self.respond(404, {"error": str(error)})
-            self.respond(404, {"error": "Open SE-315 from its installed shortcut."})
+            self.respond(404, {"error": "Open Relay from its installed shortcut."})
 
         def do_POST(self):
             if not self.allowed() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
-                return self.respond(403, {"error": "Open SE-315 from its installed shortcut."})
+                return self.respond(403, {"error": "Open Relay from its installed shortcut."})
             try:
                 count = int(self.headers.get("Content-Length", "0"))
                 if not 0 < count <= (32 * 1024**2 if self.path == "/api/project-submit" else 16384):
@@ -718,7 +722,7 @@ def handler(controller, key):
                         assets /= "artifacts"
                     jobs = controller.path(data.get("jobs") or preferences.get("jobs"))
                     return self.respond(200, storage_info.inventory(controller.directory, HERE, assets,
-                                            jobs or controller.directory / "project-jobs", se315.SHARED_IMAGE, se315.host.IMAGE))
+                                            jobs or controller.directory / "project-jobs", relay_host.SHARED_IMAGE, relay_host.host.IMAGE))
                 elif self.path == "/api/storage-clean":
                     with controller.guard:
                         if controller.view.get("busy"):
@@ -726,8 +730,8 @@ def handler(controller, key):
                         cache = controller.directory / "cache"
                         if not cache.is_dir():
                             raise SetupError("The default guest cache has no downloaded worker archive.")
-                        with se315.app_lock(cache / ".se315.lock"):
-                            reclaimed = storage_info.cleanup_archive(controller.directory, se315.SHARED_IMAGE, se315.host.IMAGE)
+                        with relay_host.app_lock(cache / ".se315.lock"):
+                            reclaimed = storage_info.cleanup_archive(controller.directory, relay_host.SHARED_IMAGE, relay_host.host.IMAGE)
                     return self.respond(200, {"reclaimed": reclaimed})
                 elif self.path == "/api/project-scan":
                     path = data.get("path")
@@ -745,13 +749,17 @@ def handler(controller, key):
                     with controller.guard:
                         controller.preferences_for(data["mode"], data.get("settings", {}))
                         controller.setup["project_mode"] = data["mode"]
-                        se315.save_json(controller.directory / "setup.json", controller.setup)
+                        relay_host.save_json(controller.directory / "setup.json", controller.setup)
                 elif self.path == "/api/project-submit":
                     return self.respond(200, controller.submit_project(data))
                 elif self.path == "/api/project-cancel":
                     controller.cancel_project(data.get("id"))
                 elif self.path == "/api/start":
-                    controller.begin(data)
+                    with controller.guard:
+                        if data.get("expected_id") is not None and data["expected_id"] not in (
+                                controller.view.get("job"), controller.view.get("run_id")):
+                            raise SetupError("The retained job changed. Refresh before resuming.")
+                        controller.begin(data)
                 elif self.path == "/api/execution-start":
                     with controller.guard:
                         manager = controller.execution_manager
@@ -773,7 +781,7 @@ def handler(controller, key):
                         pause = not controller.pause_gpu.is_set()
                         controller.pause_gpu.set() if pause else controller.pause_gpu.clear()
                         controller.setup["lending_paused"] = pause
-                        se315.save_json(controller.directory / "setup.json", controller.setup)
+                        relay_host.save_json(controller.directory / "setup.json", controller.setup)
                 elif self.path == "/api/gpu-now":
                     with controller.guard:
                         if (controller.view.get("stage") != "gpu_wait" or
@@ -781,7 +789,7 @@ def handler(controller, key):
                             raise SetupError("A manual GPU start is unavailable right now.")
                         controller.manual_gpu.set()
                 elif self.path == "/api/stop":
-                    controller.stop_job()
+                    controller.stop_job(data.get("id"))
                 elif self.path == "/api/role":
                     controller.preferences_for(data.get("role"), {})
                 elif self.path == "/api/invite":
@@ -803,7 +811,7 @@ def handler(controller, key):
                     if not raw and controller.setup.get("guest_job"):
                         saved = controller.directory / "private" / ("guest-" + controller.setup["guest_job"] + ".json")
                         raw = read(saved, {}).get("code")
-                    link = se315.pair_client.decode(raw or "")
+                    link = relay_host.pair_client.decode(raw or "")
                     if not link.get("share"):
                         raise SetupError("Ask the host to share their Tailscale device with your account.")
                     webbrowser.open(link["share"])
@@ -834,7 +842,7 @@ def handler(controller, key):
                                    "$d=New-Object Windows.Forms.FolderBrowserDialog; "
                                    "if($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"]
                     else:
-                        command = ["zenity", "--file-selection", "--directory", "--title=Select SE-315 host assets"]
+                        command = ["zenity", "--file-selection", "--directory", "--title=Select Relay host assets"]
                     try:
                         result = subprocess.run(command, capture_output=True, timeout=180, text=True)
                     except FileNotFoundError:
@@ -868,7 +876,7 @@ def main():
     parser.add_argument("--gui", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--state-dir", type=Path, default=se315.HOME)
+    parser.add_argument("--state-dir", type=Path, default=relay_host.HOME)
     parser.add_argument("--gui-port", type=int, default=0)
     args = parser.parse_args()
     os.umask(0o077)
@@ -877,15 +885,15 @@ def main():
     discovery = directory / "gui-service.json"
     if args.serve:
         try:
-            with se315.app_lock(directory / "gui-service.lock"):
+            with relay_host.app_lock(directory / "gui-service.lock"):
                 key = secrets.token_urlsafe(32)
                 server = ThreadingHTTPServer(("127.0.0.1", args.gui_port), handler(Controller(directory), key))
-                se315.save_json(discovery, {"port": server.server_port, "key": key, "pid": os.getpid()})
+                relay_host.save_json(discovery, {"port": server.server_port, "key": key, "pid": os.getpid()})
                 server.serve_forever()
         except SetupError:
             pass  # The other launcher owns this service.
         return
-    with se315.app_lock(directory / "gui-launch.lock"):
+    with relay_host.app_lock(directory / "gui-launch.lock"):
         def address():
             info = read(discovery)
             if info:
@@ -908,7 +916,7 @@ def main():
             while not (url := address()) and time.monotonic() < deadline:
                 time.sleep(.1)
         if not url:
-            raise SetupError("The SE-315 interface did not start. Reopen the installed app and check available disk space.")
+            raise SetupError("The Relay interface did not start. Reopen the installed app and check available disk space.")
     if not args.no_browser:
         browser(url)
 

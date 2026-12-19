@@ -1,4 +1,4 @@
-"""Collect an already built local SE-315 candidate and hash its deliverables."""
+"""Collect an already built local Relay candidate and hash its deliverables."""
 import argparse
 import hashlib
 import json
@@ -9,13 +9,10 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 DOCS = (
-    "QUICKSTART.md", "ARCHITECTURE.md", "COMPATIBILITY.md", "GENERIC_CAUSAL.md",
-    "PYTORCH_WORKLOAD.md", "WORKLOAD_EXAMPLES.md", "RELEASE_NOTES.md",
-    "INTEGRATED_VERIFICATION.md", "PERFORMANCE.md", "OPERATIONS.md", "DEMO_RUNBOOK.md",
-    "GENERALIZATION_PROGRESS.md", "TWO_VM_GPU_TEST.md", "FULLSPEED_WAN_RESULTS.md",
-    "installer/NOTEBOOK.md", "verify_physical.py", "verify_baseline_release.py",
-    "audit_elastic.py", "PHYSICAL_VALIDATION.md", "WORKLOAD_CONTRACT.md",
-    "FINAL_INDEPENDENT_GPU_VALIDATION.md", "CLI_QUICKSTART.md",
+    "QUICKSTART.md", "RELEASE_NOTES.md", "verify_physical.py", "verify_baseline_release.py",
+    "audit_elastic.py", "docs/history/FINAL_INDEPENDENT_GPU_VALIDATION.md",
+    "docs/history/INTEGRATED_VERIFICATION.md", "docs/history/PERFORMANCE.md",
+    "docs/history/TWO_VM_GPU_TEST.md", "docs/history/FULLSPEED_WAN_RESULTS.md",
     "submission/SE315-Report.md", "vm_test/compare-jobs.py", "vm_test/guest-preload.py",
     "vm_test/guest-worker.sh", "vm_test/guest-cuda-probe.py",
 )
@@ -44,10 +41,10 @@ def assemble(args):
     release = json.loads((args.payload / "release.json").read_bytes())
     version = release["version"]
     output = args.output
-    for file in ("SE315-Setup.exe", "SE315-Ubuntu-x64.run", f"gpu_pool-{version}-py3-none-any.whl"):
+    for file in ("Relay-Setup.exe", "Relay-Ubuntu-x64.run", f"relay_training-{version}-py3-none-any.whl"):
         if not (output / file).is_file():
             raise ValueError(f"Missing built candidate artifact {file}.")
-    if digest(output / "SE315-Setup.exe") != digest(args.payload / "SE315-Setup.exe"):
+    if digest(output / "Relay-Setup.exe") != digest(args.payload / "Relay-Setup.exe"):
         raise ValueError("The installed Windows payload belongs to another build.")
 
     def copy(source, relative):
@@ -72,6 +69,8 @@ def assemble(args):
 
     for name in DOCS:
         copy(ROOT / name, name)
+    for source in sorted((ROOT / "docs").glob("*.md")):
+        copy(source, source.relative_to(ROOT))
     for name in EXAMPLES:
         relative = "installer/examples/" + name
         copy(ROOT / relative, relative)
@@ -93,12 +92,11 @@ def assemble(args):
         copy(args.frozen / "demo-evidence" / file, "demo-evidence/" + file)
     for file in ("model.safetensors", "spec.json", "se315_result.json"):
         copy(args.vision_artifact / file, "demo-evidence/vision-artifact/" + file)
-    shutil.copy2(output / "INTEGRATED_VERIFICATION.md", output / "FINAL_VERIFICATION.md")
     (output / "README.md").write_text(
-        f"# SE-315 {version}\n\n"
+        f"# Relay {version}\n\n"
         "Start with the [quickstart](QUICKSTART.md), [release notes](RELEASE_NOTES.md) "
-        "or [demonstration](DEMO_RUNBOOK.md). See the [verification matrix](FINAL_VERIFICATION.md), "
-        "[performance report](PERFORMANCE.md) and [operator guide](OPERATIONS.md).\n",
+        "or [CLI guide](docs/CLI_QUICKSTART.md). Read the [operator guide](docs/OPERATIONS.md) "
+        "and the [two-machine report](docs/history/FINAL_INDEPENDENT_GPU_VALIDATION.md).\n",
         encoding="utf-8",
     )
     ref = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

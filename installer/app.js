@@ -27,10 +27,10 @@ let alertTimer;
 
 const fragment = window.location.hash.slice(1);
 if (fragment) {
-  sessionStorage.setItem("se315-window-key", fragment);
+  sessionStorage.setItem("relay-window-key", fragment);
   history.replaceState(null, "", "/");
 }
-const key = sessionStorage.getItem("se315-window-key") || "";
+const key = sessionStorage.getItem("relay-window-key") || "";
 
 function visible(id, show) { byId(id).hidden = !show; }
 function text(id, value) { byId(id).textContent = value; }
@@ -1198,7 +1198,7 @@ byId("invite").addEventListener("input", () => {
   render();
   clearTimeout(pasteTimer);
   const value = byId("invite").value.trim();
-  if (!value.startsWith("se315-pair:") || value.length < 80 || value === previewed) return;
+  if (!(/^(relay|se315)-pair:/.test(value)) || value.length < 80 || value === previewed) return;
   const previewWhenReady = () => {
     if (role !== "guest" || byId("invite").value.trim() !== value || value === previewed) return;
     if (state.busy || submitting) pasteTimer = setTimeout(previewWhenReady, 350);
@@ -1226,7 +1226,7 @@ for (const id of ["device-share", "device-share-job"]) byId(id).addEventListener
 });
 byId("tailscale").addEventListener("click", () => { byId("endpoint").value = "T"; });
 byId("stop").addEventListener("click", async () => {
-  try { state = await api("stop", {}); render(); }
+  try { state = await api("stop", {id: state.project_id || state.run_id}); render(); }
   catch (error) { alertUser(error.message); }
 });
 byId("browse").addEventListener("click", async () => {
@@ -1323,28 +1323,28 @@ recipeKind.addEventListener("change", renderRecipeFields);
 byId("recipe-draft").addEventListener("click", () => {
   const kind = recipeKind.value;
   const read = id => byId("recipe-" + id).value.trim();
-  let call = "gpu_pool.fit(trainer)";
+  let call = "relay.fit(trainer)";
   if (kind !== "trainer") {
     const numbers = ["batch", "duration", "checkpoint"].map(id => byId("recipe-" + id));
     if (numbers.some(input => !input.value || !input.checkValidity())) return alertUser("Enter valid batch, duration and checkpoint values.");
     const [batch, duration, checkpoint] = numbers.map(input => Number(input.value));
     if (!read("model") || !read("data")) return alertUser("Enter the model and dataset.");
     if (kind === "causal") {
-      call = `gpu_pool.fit_causal(${JSON.stringify(read("data"))}, model=${JSON.stringify(read("model"))},
+      call = `relay.fit_causal(${JSON.stringify(read("data"))}, model=${JSON.stringify(read("model"))},
 `
         + `                         batch=${batch}, steps=${duration}, checkpoint_interval=${checkpoint})`;
     } else {
       if (![read("model"), read("data")].every(value => /^[A-Za-z_][A-Za-z_0-9]*$/.test(value)))
         return alertUser("Enter Python variable names for the model and dataset.");
       const factory = kind === "custom" ? `, project_file=${JSON.stringify(read("factory"))}` : "";
-      call = `gpu_pool.train(${read("model")}, ${read("data")}, loss_fn=${JSON.stringify(read("loss"))},
+      call = `relay.train(${read("model")}, ${read("data")}, loss_fn=${JSON.stringify(read("loss"))},
 `
         + `                     optimizer=${JSON.stringify(read("optimizer"))}, batch_size=${batch}, epochs=${duration},
 `
         + `                     checkpoint_interval=${checkpoint}${factory})`;
     }
   }
-  draft.value = `import gpu_pool
+  draft.value = `import relay
 
 job = ${call}
 result = job.wait()

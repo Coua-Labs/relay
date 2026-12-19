@@ -12,7 +12,7 @@ import torch
 from torch import nn
 from torch.utils.data import TensorDataset
 
-from installer import gpu_pool
+from installer import relay
 from verify_baseline_release import await_state
 
 
@@ -23,7 +23,7 @@ def free_port():
 
 
 def start_controller(payload, state, log):
-    os.environ["SE315_STATE_DIR"] = str(state)
+    os.environ["RELAY_STATE_DIR"] = str(state)
     python = payload / "python/python.exe" if os.name == "nt" else Path(sys.executable)
     with log.open("ab") as stream:
         child = subprocess.Popen([str(python), "-X", "utf8", str(payload / "gui.py"),
@@ -46,7 +46,7 @@ def train(seed, count, steps):
     torch.manual_seed(seed)
     x = torch.rand(count, 1)
     y = x * 2 + 0.1
-    return gpu_pool.train(nn.Linear(1, 1), TensorDataset(x, y), loss_fn="mse", batch_size=4,
+    return relay.train(nn.Linear(1, 1), TensorDataset(x, y), loss_fn="mse", batch_size=4,
                           epochs=steps * 4 // count, evaluation_interval=1,
                           validation_dataset=TensorDataset(x[:4], y[:4]))
 
@@ -77,7 +77,7 @@ def verify(args):
         return result
 
     def configure(cache, port):
-        gpu_pool.request("project-profile", {"mode": "solo", "settings": {
+        relay.request("project-profile", {"mode": "solo", "settings": {
             "host_assets": str(args.assets), "cache": str(cache), "port": port, "worker_optimization": "off"}})
 
     os.environ.update(SE315_TEST_DELAY_ROLE="host", PILOT_DELAY_PER_TARGET=".45")
@@ -122,12 +122,12 @@ def verify(args):
         recovered_job = restored / "project-jobs" / job_dir.name
         assert (recovered_job / "secrets.json").read_bytes() != (job_dir / "secrets.json").read_bytes()
         recovery = start_controller(args.payload, restored, log)
-        assert gpu_pool.request("status")["can_resume"]
-        gpu_pool.request("start", {"action": "resume", "role": "solo"})
+        assert relay.request("status")["can_resume"]
+        relay.request("start", {"action": "resume", "role": "solo"})
         await_state(lambda: status_at(first, snapshot["committed_updates"] + 1), 200)
         first_restore_commit = time.monotonic() - recovery_start
         restored_result = first.wait(200)
-        fourth_result = gpu_pool.request("report/" + first.id + ".summary")
+        fourth_result = relay.request("report/" + first.id + ".summary")
 
         stop_controller(recovery)
         recovery = None
@@ -135,7 +135,7 @@ def verify(args):
         for job in (first, second, third):
             job.wait(200)
         await_state(lambda: failed.status["status"] == "failed", 90)
-        result = gpu_pool.request("queue-summary")
+        result = relay.request("queue-summary")
         assert result["counts"] == {"completed": 3, "cancelled": 1, "failed": 1}
         assert result["peak_queue_depth"] >= 3 and cancelled.status["status"] == "cancelled"
         original_result = first.wait(1)

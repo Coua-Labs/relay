@@ -1,110 +1,42 @@
-# SE-315 GPU Pool
+# Relay
 
-SE-315 is a self-hosted distributed training platform for trusted NVIDIA GPU pools. Submit compatible Hugging Face causal models with configurable LoRA or full-model supervised PyTorch jobs for vision, tabular data and approved custom work. The application chooses among available devices, adjusts work at committed boundaries and resumes when workers leave. Each participating GPU holds its own replica.
+Train a PyTorch model on your own GPU or invite a trusted computer to share the work. Relay measures worker speed and transfer costs, assigns portions of each batch and replays unfinished work when a device leaves. The host owns the optimizer, checkpoints and final model.
 
-**Track A, Solutions for Cloud.** The pilot covers resource pooling, private enrollment, adaptive scheduling, queueing, durable recovery and resource metering.
+[First training run](QUICKSTART.md) · [CLI](docs/CLI_QUICKSTART.md) · [Python examples](docs/WORKLOAD_EXAMPLES.md) · [Compatibility](docs/COMPATIBILITY.md) · [Release notes](RELEASE_NOTES.md)
 
-- [Install and train](QUICKSTART.md) or [run the workload examples](WORKLOAD_EXAMPLES.md).
-- [Read the architecture](ARCHITECTURE.md) and [supported workload contracts](COMPATIBILITY.md).
-- [Review the release notes](RELEASE_NOTES.md), [integrated verification](INTEGRATED_VERIFICATION.md) and [demonstration](DEMO_RUNBOOK.md).
-- [Check the performance measurements](PERFORMANCE.md) and [operating procedures](OPERATIONS.md).
+![Relay showing the final batch split and loss curve for a recorded two-worker CNN run](docs/dashboard.png)
 
-The [two-machine trial](FINAL_INDEPENDENT_GPU_VALIDATION.md) used version 0.6.0rc2 on Windows and Ubuntu. Version 0.6.2 updates the dashboard and keeps the training code unchanged. See the [CLI guide](CLI_QUICKSTART.md) for terminal access.
+## Run a job
 
-![Training console with recorded CNN metrics](docs/dashboard.png)
+Install the desktop app and matching wheel, then save a notebook configuration as described in the [quickstart](QUICKSTART.md). Run these commands from the extracted release folder in your training environment.
 
-## Historical pilot commands
-
-Use [Train on this PC](TRAIN_ON_THIS_PC.md) for a single local GPU worker and the same CPU optimizer. The solo command uses the pinned compatibility image through Docker Desktop.
-
-The [course submission](submission/README.md) contains the final report, slides and offline replay. The independent Windows guest test is an optional follow-up. Its [host checklist](FRIEND_HOST_CHECKLIST.md) and [guest instructions](FRIEND_README.md) use the verified Windows launcher.
-
-A host CPU process owns an optimizer and SQLite checkpoint. Workers hold a frozen model and a trainable adapter, pull disjoint example assignments (equal halves in the baseline), and upload safetensors gradient **sums** plus shifted valid target counts. The host divides by the global count once and commits once. A receipt key is `(job, step, version, assignment)`; conflicting payload digests are rejected. Incomplete steps retain their version and persist receipts. Workers never own an optimizer.
-
-This is a bounded trusted-user pilot. The `feature/adaptive-scheduling` branch adds an optional measured-rate scheduler and one-batch input prefetch; `main` preserves the verified equal-split baseline. SQLite is on the host local disk with `WAL` and `synchronous=FULL`; it is not on a network filesystem. Local hardware stays on Windows/Docker Desktop/WSL2. Large source files, immutable model snapshots, archives, state and independent worker caches are at `C:\sem5\Cloud\Project5\pilot\artifacts`. They are outside Git and outside the image. Code and sanitized evidence live in this directory.
-
-Read `PILOT_REPORT.md` for observed outcomes and exact artifact IDs. Read `GUEST_HANDOFF.md` for the deferred owner/network action. No second-machine result is implied by local two-container runs.
-
-For the new P3 host preparation, read `P3_HOST_REPORT.md`. The friend uses `dist/se315-friend.zip`: open Join.cmd and paste one private invite. No Python/Git/pip setup is needed on the guest. `p3_host.py` provides fresh-job creation, status, resume and guest-only preload packaging; `HOST_NETWORK_SETUP.cmd` finishes owner Tailscale setup locally. The guest phase remains deferred until the owner says the second machine is available. The legacy numerical and baseline replay commands below are preserved.
-
-## Adaptive branch
-
-Read [ADAPTIVE_REPORT.md](ADAPTIVE_REPORT.md) for measured scope, limits and exact replay commands. Normal creation accepts `--policy equal|adaptive --global-batch 8|32|64 --prefetch off|on --workers host,guest`. Defaults are equal, batch 8, prefetch off. Both worker and reference use FP32/microbatch 1; only the host CPU steps AdamW. For example (proposed fresh replay):
-
-```powershell
-python p3_host.py create --name review-replay-new --steps 6 --policy adaptive --global-batch 32 --prefetch off
-python p3_host.py status --name review-replay-new
-# After local Tailscale sign-in / HTTPS approval:
-python p3_network.py --name review-replay-new
+```sh
+relay doctor
+relay jobs submit --config installer/examples/tabular_example.json
+relay jobs list
 ```
 
-The private invites are under `private/p3/`. Run Join.cmd and paste one invite per worker. No training command is needed on the guest. Schema-2 workers download only current/one-tentative-assignment training objects; cached data grants no permission to train. Validation and raw host shards are inaccessible. The active worker list is fixed for a bounded job: a disconnect waits/retries its durable plan, rather than silently removing its examples.
+To use an existing project, [submit a supervised PyTorch model](docs/PYTORCH_WORKLOAD.md) or [fine-tune a causal language model](docs/GENERIC_CAUSAL.md). The dashboard, terminal and notebook share one controller and one job history.
 
-The adaptive image/archive is identified in `evidence/adaptive/image.json`; the baseline record `evidence/image.json` and archive `artifacts/worker.tar.gz` are retained. `git switch main` restores baseline launchers/source. Stop feature sessions first; use their own image and job state for resume. Do not mix schema-2 state with a baseline authority. Neither branch requires force pushes, model downloads on every join, or clearing Docker data.
+## When to share
 
-## Replay numerical gates in PowerShell
+Each GPU holds a complete model replica. Adding a worker increases potential throughput without increasing the memory available to a single replica. Short runs and large gradient transfers can favor local execution. Use Automatic to let Relay decide or Shared session to admit workers manually.
 
-Run from this directory. Obtain the image ID from `evidence/image.json`; the archive is already exported and `docker image load --input C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz` restores it without rebuilding. `checks.py` runs inside that image.
+Only pair machines you trust. A guest can read assigned examples and training tensors. Keep controller keys, invitations, checkpoints and project approval files private. See [operations](docs/OPERATIONS.md) for backup and recovery.
 
-```powershell
-$pilotImage = (Get-Content evidence/image.json -Raw | ConvertFrom-Json).image_id
-docker image load --input C:\sem5\Cloud\Project5\pilot\artifacts\worker.tar.gz
-docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python checks.py smoke --cache /large/qwen --workload qwen --output /evidence/image-smoke-replay.json
-docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/fixture --precision fp64 --device cpu
-docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/fixture --precision fp32 --device cuda
-docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python checks.py parity --cache /large/qwen --workload qwen --precision fp32 --device cuda --reference-microbatch 1
-docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python integration.py --root /large/faults-replay-UNIQUE --artifacts /large/fixture --archive /large/worker.tar.gz --image-id $pilotImage --output /evidence/integration-replay.json
-```
+## What was measured
 
-Fault run roots must be new; existing job state is never overwritten. The suite uses CPU FP64 AdamW with actual HTTP and killed coordinator/guest processes; its independent concatenated reference is separate from the FP64 SGD P1 check. `private/preimage-archive-placeholder` is used only during development; final production manifest/archive IDs are in evidence.
+In the [Windows–Ubuntu trial](docs/history/FINAL_INDEPENDENT_GPU_VALIDATION.md), two independent RTX 5060 Ti GPUs ran the 0.6.0rc2 validation build. Warm batch 1,024 took 209.792 seconds locally and 136.211 seconds with a calibrated fixed split, a **1.54× ratio of medians** across three trials per mode. A separate recovery drill recorded 42 accepted receipts across 28 updates. The first host-only commit after interruption took 60.87 seconds. These figures apply to that workload and build.
 
-## Create, join, status, resume
+## Repository guide
 
-The following is a **proposed fresh-job replay**, using the already measured workload and image. Replace `qwen-replay-UNIQUE` with a new name. Creation and service use the same immutable image. No GPU flag is given to the CPU coordinator.
+| Location | Contents |
+| --- | --- |
+| [docs](docs/README.md) | User guides, architecture, validation and development |
+| [installer](installer/README.md) | Desktop, CLI, Python SDK, launchers and packaging |
+| [installer/examples](installer/examples) | Runnable notebooks, scripts and job configuration |
+| [Engine map](docs/ARCHITECTURE.md) | Coordinator, workers, scheduling and training modules at repository root |
+| [verification](verification) and [evidence](evidence) | Recorded checks and benchmark data |
+| [Historical reports](docs/history) and [submission](submission) | Previous versions and original coursework |
 
-```powershell
-docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py create --root /large/jobs/qwen-replay-UNIQUE --artifacts /large/qwen --archive /large/worker.tar.gz --image-id $pilotImage --workload qwen --steps 6
-docker run -d --name se315-pilot-authority -p 127.0.0.1:8765:8765 --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py resume --root /large/jobs/qwen-replay-UNIQUE
-```
-
-Privately extract the two role tokens into local files; do not print them:
-
-```powershell
-python -c "import json; from pathlib import Path; d=json.loads(Path('C:/sem5/Cloud/Project5/pilot/artifacts/jobs/qwen-replay-UNIQUE/secrets.json').read_text()); Path('private').mkdir(exist_ok=True); [(Path('private')/(r+'.token')).write_text(t) for r,t in d.items()]"
-```
-
-In separate host terminals, for a **local two-client replay**:
-
-```powershell
-python launcher.py join --url http://127.0.0.1:8765 --worker-url http://host.docker.internal:8765 --token-file private/host.token --cache C:\sem5\Cloud\Project5\pilot\artifacts\host-cache-qwen --role host --local-test --log host-replay-join.json
-python launcher.py join --url http://127.0.0.1:8765 --worker-url http://host.docker.internal:8765 --token-file private/guest.token --cache C:\sem5\Cloud\Project5\pilot\artifacts\guest-cache-qwen --role guest --local-test --log guest-replay-join.json
-docker run --rm --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large $pilotImage python session.py status --root /large/jobs/qwen-replay-UNIQUE
-docker stop se315-pilot-authority
-docker start se315-pilot-authority
-```
-
-`resume` reopens checkpoint, optimizer, cursor, immutable receipts and commit IDs from SQLite. Restarting an already completed bounded job does no more training. To extend the job, stop the authority, increase only `training.max_steps` in its local manifest, then restart. Retain both manifest versions. Run the same launchers to rejoin. This explicit manual extension is the pilot's resume interface.
-
-For WAN use the private Tailscale HTTPS URL in both launchers, omit `--local-test` and `--worker-url`, and follow `GUEST_HANDOFF.md`. Local HTTP has an explicit opt-in and is only used through Docker Desktop's local route.
-
-## Baseline replay
-
-```powershell
-docker run --rm --gpus all --mount type=bind,source=C:\sem5\Cloud\Project5\pilot\artifacts,target=/large --mount "type=bind,source=$PWD\evidence,target=/evidence" $pilotImage python benchmark.py --cache /large/qwen --output /evidence/benchmark-replay --blocks 3 --warmup 5 --measured 30
-```
-
-Run GPU gates and the benchmark sequentially with no other pilot GPU containers. The host-only benchmark has no network peers: its zero network/wait fields apply to this mode only. CPU optimizer time and device copies are included in step timing; model construction, validation and prerequisite setup are separate. The 35-update fixed-work wall also includes per-step metrics serialization. Cold and warm onboarding times in the report are measured local integration results and must not be added to a distributed benchmark that has not run.
-
-## Build and preparation
-
-The measured archive is the authoritative portable runtime. `Dockerfile.deps` records the pinned Python base digest and direct versions. `requirements.lock` records all resolved Python versions from the built runtime; `Dockerfile.rebuild` replays that lock. Container IDs can change on a rebuild, so create a fresh manifest/archive for a rebuilt image. The archive exporter refuses to overwrite an existing export.
-
-`prepare.py qwen` is a **host-only online** preparation script, using host `huggingface_hub`, `transformers` and `pyarrow`. It records the resolved source commits before downloading and tokenizes once; the runtime is offline. Reuse the recorded snapshots/shards for exact replay. A fresh preparation resolves current source HEADs and is a new data preparation, so retain its own `source.json`. Qwen and WikiText references/licenses are preserved in their downloaded model/dataset cards.
-
-To reconstruct the pinned source preparation into a fresh directory, pass `--model-revision 060db6499f32faf8b98477b0a26969ef7d8b9987 --data-revision b08601e04326c79dfdd32d625aee71d232d685c3` to `prepare.py qwen --root NEW_DIRECTORY`. The measured shards were tokenized with host Transformers 5.2.0; preparation package versions are recorded in `source.json`. Compare every output shard hash against the existing manifest before considering a reconstruction identical.
-
-The initial full-length Qwen FP32 check with a microbatch-8 reference versus microbatch-1 workers exceeded the unchanged tolerance in one tensor. Its failing JSON is retained. The operational Qwen parity replay above uses microbatch 1 in the reference too, with the same concatenated eight-example global batch. The fixture still compares a physical microbatch 8 against split microbatch 1. A shorter FP64 Qwen diagnostic is supporting evidence about batch-shape sensitivity; it is not the operational workload. See the report for its errors and scope.
-
-To reproduce that remaining batch-shape limitation, use the Qwen parity command above with `--reference-microbatch 8` (expected exit 1). To replay the shorter high-precision diagnostic, use `--precision fp64 --reference-microbatch 8 --truncate-to 32`; this is not the 128-token workload.
-
-Credentials remain in ignored `private/` files and outside-repo job directories. Evidence must never include `secrets.json`, `.token`, `.env`, device names, private addresses or HTTPS invites. The guest sees only its assigned shard, snapshot and runtime archive; artifact requests for host or validation shards are denied.
+The source checkout excludes the multi-gigabyte runtime, model weights and private state. See [build and test](docs/DEVELOPMENT.md) for release inputs and checks.

@@ -1,4 +1,4 @@
-"""Runnable causal, vision, tabular and custom SE-315 examples."""
+"""Runnable causal, vision, tabular and custom Relay examples."""
 import argparse
 import csv
 import gzip
@@ -98,10 +98,10 @@ def custom():
 
 
 def submit(kind, dataset=None, *, model=None, model_path=None, features=None, label="target"):
-    import gpu_pool
+    import relay
 
     if kind == "language":
-        return gpu_pool.fit_causal(dataset, model=model or "hf-internal-testing/tiny-random-gpt2",
+        return relay.fit_causal(dataset, model=model or "hf-internal-testing/tiny-random-gpt2",
                                   model_path=model_path, steps=3, batch=4, sequence_length=128,
                                   lora_rank=2, validation_rows=2, lora_targets="all-linear",
                                   checkpoint_interval=1, evaluation_interval=1), {}
@@ -113,7 +113,7 @@ def submit(kind, dataset=None, *, model=None, model_path=None, features=None, la
     else:
         shape, training, validation, settings = custom()
         preprocessing = {}
-    return gpu_pool.train(shape, training, validation_dataset=validation, **settings), preprocessing
+    return relay.train(shape, training, validation_dataset=validation, **settings), preprocessing
 
 
 if __name__ == "__main__":

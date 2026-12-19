@@ -52,15 +52,15 @@ def run(args):
     package = args.candidate or args.bundle
     if args.candidate:
         verify_bundle(package)
-    if digest(package / "SE315-Setup.exe") != digest(args.payload / "SE315-Setup.exe"):
+    if digest(package / "Relay-Setup.exe") != digest(args.payload / "Relay-Setup.exe"):
         raise ValueError("The installed payload differs from the supplied Windows installer.")
     release = json.loads((args.payload / "release.json").read_bytes())
     assert release["worker_image"] == WORKER
     if not args.candidate:
         assert release["version"] == "0.5.0"
-    wheel = package / f"gpu_pool-{release['notebook_version']}-py3-none-any.whl"
+    wheel = package / f"relay_training-{release['notebook_version']}-py3-none-any.whl"
     sys.path.insert(0, str(wheel))
-    import gpu_pool
+    import relay
 
     dataset = args.bundle / "installer/examples/sample.jsonl"
     args.output.mkdir(parents=True, exist_ok=False)
@@ -71,7 +71,7 @@ def run(args):
         trial = args.output / folder
         state = trial / "state"
         state.mkdir(parents=True)
-        os.environ["SE315_STATE_DIR"] = str(state)
+        os.environ["RELAY_STATE_DIR"] = str(state)
         delay = args.restart and steps == 2
         env = dict(os.environ, TRANSFORMERS_VERBOSITY="error", HF_HUB_DISABLE_PROGRESS_BARS="1")
         if delay:
@@ -91,7 +91,7 @@ def run(args):
                     info = json.loads((state / "gui-service.json").read_bytes())
                     if info["pid"] == previous:
                         return None
-                    return gpu_pool.request("status")
+                    return relay.request("status")
                 except (OSError, ValueError, RuntimeError):
                     return None
             return await_state(probe, 25)
@@ -109,11 +109,11 @@ def run(args):
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", 0))
                 port = probe.getsockname()[1]
-            gpu_pool.request("project-profile", {"mode": "solo", "settings": {
+            relay.request("project-profile", {"mode": "solo", "settings": {
                 "host_assets": str(host_assets), "cache": str(trial / "cache"), "port": port,
                 "worker_optimization": args.optimization if not delay else "off",
             }})
-            job = gpu_pool.fit_text(dataset, model=model, model_path=model_path,
+            job = relay.fit_text(dataset, model=model, model_path=model_path,
                                     steps=steps, batch=8, sequence_length=64, validation_rows=2)
             queue_checked = False
             if delay:
@@ -122,7 +122,7 @@ def run(args):
                 pools = [json.loads((staged / "data" / f"{role}.json").read_bytes()) for role in ("host", "guest")]
                 rows = [{key: row[key] for key in ("tokens", "labels")}
                         for i in range(steps) for pool in pools for row in pool[i * 4:i * 4 + 4]]
-                queued = gpu_pool.Job(gpu_pool.request("project-submit", dict(
+                queued = relay.Job(relay.request("project-submit", dict(
                     rows=rows, batch=8, steps=steps, learning_rate=recipe["learning_rate"] * 2,
                     frozen_sha256=recipe["frozen_sha256"],
                     initial=base64.b64encode((staged / "initial.safetensors").read_bytes()).decode(),
@@ -145,16 +145,16 @@ def run(args):
                 queue_checked = True
 
             result = job.wait(timeout=300)
-            await_state(lambda: not gpu_pool.request("status")["busy"], 25)
+            await_state(lambda: not relay.request("status")["busy"], 25)
             training_seconds = time.monotonic() - started
             assert result["completed_updates"] == steps and result["receipts"] == {"host": steps}
             if delay:
                 assert Path(result["checkpoint"]) == checkpoint
             checkpoint = Path(result["checkpoint"])
-            report = gpu_pool.request("report/" + job.id + ".json")
+            report = relay.request("report/" + job.id + ".json")
             assert report["status"] == "completed" and len(report["updates"]) == steps
             assert all(update["training_loss"] > 0 for update in report["updates"])
-            origin, key = gpu_pool.service()
+            origin, key = relay.service()
             route = origin + "/api/report/" + job.id + ".csv"
             with urlopen(Request(route, headers={"X-SE315-Key": key}), timeout=10) as response:
                 assert len(response.read().splitlines()) == steps + 1
@@ -176,7 +176,7 @@ def run(args):
             audit = subprocess.run(
                 [sys.executable, "-X", "utf8", str(args.bundle / "installer/examples/load_adapter.py"), str(adapter)],
                 check=True, capture_output=True, text=True, timeout=120,
-                env=dict(env, SE315_BASE_MODEL=str(model_path)),
+                env=dict(env, RELAY_BASE_MODEL=str(model_path)),
             )
             reload_result = json.loads(audit.stdout.splitlines()[-1])
             assert reload_result["verified"] and abs(reload_result["loss"] - result["evaluation"]["loss"]) < .0001
@@ -197,8 +197,8 @@ def run(args):
         finally:
             if proc.poll() is None:
                 try:
-                    gpu_pool.request("stop", {})
-                    await_state(lambda: not gpu_pool.request("status")["busy"], 20)
+                    relay.request("stop", {})
+                    await_state(lambda: not relay.request("status")["busy"], 20)
                 except (RuntimeError, TimeoutError):
                     pass
                 proc.terminate()

@@ -126,7 +126,10 @@ def audit(args):
         reload = json.loads(args.reload.read_text(encoding="utf-8-sig"))
         assert replay["bitwise_adapter"] and replay["accepted_receipts"] == sum(receipts.values())
         assert reload["verified"]
-        exported = json.loads((args.job / "adapter" / "se315_result.json").read_bytes())
+        record = args.job / "adapter" / "relay_result.json"
+        if not record.is_file():
+            record = args.job / "adapter" / "se315_result.json"
+        exported = json.loads(record.read_bytes())
         assert abs(reload["loss"] - exported["evaluation"]["loss"]) < .0001
         result.update(host=host, guest=guest, interrupted_to_recovered_seconds=events[5]["unix"] - events[4]["unix"],
                       held_out_or_reload_loss=reload["loss"])

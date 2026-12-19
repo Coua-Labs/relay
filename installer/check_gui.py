@@ -8,14 +8,28 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from gui import Controller
-from se315 import save_json
+from gui import Controller, SetupError
+from relay_host import save_json
+from relay_paths import result_path
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        assert not Controller(root).state()["can_resume"]
+        assert result_path(root).name == "se315_result.json"
+        (root / "relay_result.json").write_text("{}")
+        assert result_path(root).name == "relay_result.json"
+        controller = Controller(root)
+        assert not controller.state()["can_resume"]
+        controller.view.update(busy=True, run_id="next")
+        try:
+            controller.stop_job("previous")
+        except SetupError:
+            assert not controller.stop.is_set()
+        else:
+            raise AssertionError("Cancellation reached the wrong job")
+        controller.stop_job("next")
+        assert controller.stop.is_set()
         job = root / "jobs" / "p3-example"
         job.mkdir(parents=True)
         checkpoint = job / "state.sqlite"
@@ -80,10 +94,10 @@ if __name__ == "__main__":
         def finish(runtime, args, *_):
             output = Path(controller.project_status(args.job_name)["checkpoint"]).parent / "adapter"
             output.mkdir(parents=True)
-            save_json(output / "se315_result.json", {"completed_updates": 1})
+            save_json(output / "relay_result.json", {"completed_updates": 1})
             gui.emit(stage="complete")
 
-        with patch("gui.Runtime"), patch("gui.se315.host_setup", side_effect=finish):
+        with patch("gui.Runtime"), patch("gui.relay_host.host_setup", side_effect=finish):
             controller.run(*thread.call_args.kwargs["args"])
         result = controller.project_status(active)
         assert result["status"] == "completed"

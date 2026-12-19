@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from installer import gpu_pool
+from installer import relay
 from verify_baseline_release import await_state
 
 
@@ -86,7 +86,7 @@ def main(args):
               epochs=2, batch=3, sequence_length=256, validation_rows=2, lora_rank=2, lora_alpha=4,
               lora_dropout=.05, lora_targets=["c_attn"], microbatch=2, lora_bias="lora_only",
               lr_schedule="linear", warmup_steps=1, evaluation_interval=2, checkpoint_interval=2, shuffle=True)),
-        ("qwen", gpu_pool.MODEL, args.sample,
+        ("qwen", relay.MODEL, args.sample,
          dict(model_path=args.assets / "qwen/model", steps=1, batch=3, sequence_length=144, validation_rows=2,
               lora_rank=3, lora_targets=["q_proj"], microbatch=2)),
         ("smollm2", "HuggingFaceTB/SmolLM2-135M", args.sample,
@@ -99,7 +99,7 @@ def main(args):
         trial = args.output / label
         state = trial / "state"
         state.mkdir(parents=True)
-        os.environ["SE315_STATE_DIR"] = str(state)
+        os.environ["RELAY_STATE_DIR"] = str(state)
         restart = label == "gpt2"
         proc = service(args.payload, state, trial / "controller.log", restart)
         try:
@@ -108,11 +108,11 @@ def main(args):
                 listener.bind(("127.0.0.1", 0))
                 port = listener.getsockname()[1]
             asset_root = args.smol_assets if label == "smollm2" else args.assets
-            gpu_pool.request("project-profile", {"mode": "solo", "settings": {
+            relay.request("project-profile", {"mode": "solo", "settings": {
                 "host_assets": str(asset_root), "cache": str(trial / "cache"), "port": port,
                 "worker_optimization": "off",
             }})
-            job = gpu_pool.fit_causal(dataset, model=model, **options)
+            job = relay.fit_causal(dataset, model=model, **options)
 
             def first():
                 status = job.status

@@ -49,7 +49,7 @@ def origin(value, local=False):
 
 def parse_invite(text, local=False):
     try:
-        if not text.startswith("se315:"):
+        if not text.startswith(("relay:", "se315:")):
             raise ValueError
         payload = json.loads(base64.urlsafe_b64decode(text[6:] + "=" * (-len(text[6:]) % 4)))
         payload["url"] = origin(payload["url"], local)
@@ -61,7 +61,7 @@ def parse_invite(text, local=False):
                 raise ValueError
         return payload
     except (ValueError, KeyError, TypeError, AttributeError):
-        raise SetupError("Paste the complete private SE-315 invite supplied by the host.") from None
+        raise SetupError("Paste the complete private Relay invite supplied by the host.") from None
 
 
 class NoRedirect(HTTPRedirectHandler):

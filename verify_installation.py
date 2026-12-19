@@ -23,13 +23,13 @@ def windows(args):
     install = args.output / "windows-clean"
     state = args.output / "windows-state"
     state.mkdir()
-    env = dict(os.environ, SE315_INSTALL_ROOT=str(install))
-    installer = args.package / "SE315-Setup.exe"
+    env = dict(os.environ, RELAY_INSTALL_ROOT=str(install))
+    installer = args.package / "Relay-Setup.exe"
     clean, _ = timed([str(installer), "--install-only"], env=env)
     fresh = next((install / "releases").iterdir())
     footprint = bytes_in(fresh)
     install = args.output / "windows-upgrade"
-    env["SE315_INSTALL_ROOT"] = str(install)
+    env["RELAY_INSTALL_ROOT"] = str(install)
     retained = install / "releases" / args.windows_prior.name
     assert retained != fresh
     shutil.copytree(args.windows_prior, retained)
@@ -60,43 +60,43 @@ def windows(args):
     assert checkpoint.read_bytes() == b"prior training data"
     return dict(clean_seconds=clean, installed_release_bytes=footprint, upgrade_seconds=upgrade, repeat_install_seconds=warm,
                 controller_startup_seconds=startup, uninstall_seconds=uninstall,
-                seeded_0_5_0_release_preserved=True, state_and_unrelated_files_preserved=True)
+                seeded_prior_release_preserved=True, state_and_unrelated_files_preserved=True)
 
 
 def ubuntu(args):
     prefix = ["wsl.exe", "-d", args.distro, "--exec"]
     def linux_path(path):
         return subprocess.check_output([*prefix, "wslpath", "-a", path.as_posix()], text=True, encoding="utf-8").strip()
-    package = linux_path(args.package / "SE315-Ubuntu-x64.run")
+    package = linux_path(args.package / "Relay-Ubuntu-x64.run")
     old = linux_path(args.old_release / "SE315-Ubuntu-x64.run")
     script = r'''
 set -eu
 package="$1"; old="$2"
 app="$(mktemp -d /tmp/se315-install-audit.XXXXXXXX)"
-export SE315_INSTALL_ROOT="$app"
+export RELAY_INSTALL_ROOT="$app"
 clock() { date +%s%N; }
 start="$(clock)"; sh "$package" --install-only; finish="$(clock)"
 echo "clean_ns=$((finish-start))"
-current="$(cat "$app/se315/current")"
-echo "app_bytes=$(du --apparent-size -sb "$app/se315/releases/$current" | cut -f1)"
+current="$(cat "$app/relay/current")"
+echo "app_bytes=$(du --apparent-size -sb "$app/relay/releases/$current" | cut -f1)"
 old_release="$(sha256sum "$old" | cut -c1-24)"
-old_dir="$app/se315/releases/$old_release"
+old_dir="$app/relay/releases/$old_release"
 mkdir -p "$old_dir"
 offset="$(awk '/^__SE315_PAYLOAD__$/{print NR+1; exit}' "$old")"
 tail -n "+$offset" "$old" | tar -xzf - -C "$old_dir"
-printf '%s\n' "$old_release" > "$app/se315/current"
+printf '%s\n' "$old_release" > "$app/relay/current"
 printf '%s\n' preserved > "$app/checkpoint.fixture"
 start="$(clock)"; sh "$package" --install-only; finish="$(clock)"
 echo "upgrade_ns=$((finish-start))"
-test "$(cat "$app/se315/current")" = "$current"
+test "$(cat "$app/relay/current")" = "$current"
 test -f "$old_dir/se315.py"
-start="$(clock)"; "$app/bin/se315" --help >/dev/null; finish="$(clock)"
+start="$(clock)"; "$app/bin/relay" --help >/dev/null; finish="$(clock)"
 echo "entrypoint_ns=$((finish-start))"
 start="$(clock)"; sh "$package" --uninstall; finish="$(clock)"
 echo "uninstall_ns=$((finish-start))"
-test ! -e "$app/bin/se315"
-test ! -e "$app/applications/se315.desktop"
-test ! -e "$app/se315/releases/$current"
+test ! -e "$app/bin/relay"
+test ! -e "$app/applications/relay-training.desktop"
+test ! -e "$app/relay/releases/$current"
 test -f "$app/checkpoint.fixture" && test -f "$old_dir/se315.py"
 echo 'preserved=true'
 echo "isolated_path=$app"
@@ -110,7 +110,7 @@ echo "isolated_path=$app"
     return dict(scope="Ubuntu 26.04 WSL2", installed_release_bytes=int(records["app_bytes"]),
                 clean_seconds=int(records["clean_ns"])/1e9, upgrade_seconds=int(records["upgrade_ns"])/1e9,
                 entrypoint_seconds=int(records["entrypoint_ns"])/1e9, uninstall_seconds=int(records["uninstall_ns"])/1e9,
-                state_and_seeded_0_5_0_release_preserved=records["preserved"] == "true")
+                state_and_seeded_prior_release_preserved=records["preserved"] == "true")
 
 
 def main():

@@ -346,7 +346,7 @@ def start(name):
         module_hash=sha(module)
         mount=['--mount',f'type=bind,source={module},target=/app/session.py,readonly']
     else:
-        raise ValueError('job belongs to another release; install its matching SE-315 launcher before resuming')
+        raise ValueError('job belongs to another release; install its matching Relay launcher before resuming')
     if manifest.get('host_workload_module_sha256'):
         snapshot = workload_module(name, manifest)
         mount.extend(['--mount', f'type=bind,source={snapshot},target=/app/train.py,readonly'])
@@ -405,14 +405,14 @@ def preload(output):
 
 
 def bundle():
-    output=ROOT/'dist/se315-friend.zip';output.parent.mkdir(exist_ok=True)
-    names=['Join.cmd','Stop.cmd','Join-SE315.ps1','FRIEND_README.md']
+    output=ROOT/'dist/relay-friend.zip';output.parent.mkdir(exist_ok=True)
+    names=['Join.cmd','Stop.cmd','Join-Relay.ps1','FRIEND_README.md']
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
         for name in names:
             z.write(ROOT/name,name)
     write(EVIDENCE/'friend-bundle.json',{'path':output.relative_to(ROOT).as_posix(),'bytes':output.stat().st_size,'sha256':sha(output),
         'files':{name:sha(ROOT/name) for name in names},'contains_invite':False})
-    print('Created dist/se315-friend.zip; send its checksum through your trusted channel.')
+    print('Created dist/relay-friend.zip; send its checksum through your trusted channel.')
 
 
 if __name__=='__main__':

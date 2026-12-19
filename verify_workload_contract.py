@@ -97,7 +97,7 @@ def verify(reference, data, output):
 
     export(job, data)
     old = json.loads((reference / "adapter/se315_result.json").read_bytes())
-    new = json.loads((job / "adapter/se315_result.json").read_bytes())
+    new = json.loads((job / "adapter/relay_result.json").read_bytes())
     loss_delta = abs(new["evaluation"]["loss"] - old["evaluation"]["loss"])
     assert loss_delta < 1e-4
     old_export = (reference / "adapter/adapter_model.safetensors").read_bytes()

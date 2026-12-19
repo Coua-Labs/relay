@@ -17,11 +17,11 @@ import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
-VERSION = "0.6.2"
+VERSION = "0.7.0"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
-    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "cli.py", "events.py",
+    **{name: HERE / name for name in ("assets.py", "relay_paths.py", "runtime.py", "relay_host.py", "cli.py", "events.py",
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
                                      "project_job.py", "project_scan.py", "reporting.py", "storage_info.py", "health_monitor.py", "checkpoint_backup.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
@@ -41,18 +41,20 @@ def canonical_bytes(path):
 
 
 def build_client(folder):
-    info = f"gpu_pool-{VERSION}.dist-info"
-    output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
+    info = f"relay_training-{VERSION}.dist-info"
+    output = folder / f"relay_training-{VERSION}-py3-none-any.whl"
     files = {
+        "relay.py": canonical_bytes(HERE / "relay.py"),
+        "relay_paths.py": canonical_bytes(HERE / "relay_paths.py"),
         "gpu_pool.py": canonical_bytes(HERE / "gpu_pool.py"),
-        "se315_cli.py": canonical_bytes(HERE / "cli.py"),
+        "relay_cli.py": canonical_bytes(HERE / "cli.py"),
         "project_scan.py": canonical_bytes(HERE / "project_scan.py"),
         "pytorch_client.py": canonical_bytes(ROOT / "pytorch_client.py"),
         "torch_recipe.py": canonical_bytes(ROOT / "torch_recipe.py"),
         "model_profiles.py": canonical_bytes(ROOT / "model_profiles.py"),
-        info + "/METADATA": f"Metadata-Version: 2.1\nName: gpu-pool\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
+        info + "/METADATA": f"Metadata-Version: 2.1\nName: relay-training\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
-        info + "/entry_points.txt": b"[console_scripts]\nse315 = se315_cli:main\n",
+        info + "/entry_points.txt": b"[console_scripts]\nrelay = relay_cli:main\n",
     }
     records = []
     with ZipFile(output, "w", ZIP_DEFLATED) as wheel:
@@ -118,11 +120,11 @@ def main():
                    "worker_tag": record["tag"]}
         (built / "release.json").write_text(json.dumps(release, indent=2) + "\n", encoding="utf-8")
         files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json", "release.json")}}
-        linux = folder / "SE315-Ubuntu-x64.run"
+        linux = folder / "Relay-Ubuntu-x64.run"
         build_linux(linux, files)
         artifacts = [linux, build_client(folder)]
         if not args.linux_only:
-            windows = folder / "SE315-Setup.exe"
+            windows = folder / "Relay-Setup.exe"
             build_windows(windows, args.python_zip, files)
             artifacts.append(windows)
     report = []

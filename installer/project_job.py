@@ -298,7 +298,7 @@ def export(job, project):
         if recipe.get("workload_contract") == "torch-supervised-v1":
             shutil.copyfile(project / "model/spec.json", target / "spec.json")
         evaluation = profile.evaluate(model, project)
-        save(target / "se315_result.json", dict(job_id=manifest["job"], source=manifest["source"],
+        save(target / "relay_result.json", dict(job_id=manifest["job"], source=manifest["source"],
              recipe=recipe, completed_updates=state["step"], receipts=counts, submission=manifest["submission"],
              evaluation=evaluation))
         target.rename(output)

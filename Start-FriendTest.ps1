@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Private HTTPS verification failed. Resolve the
 python p3_host.py bundle
 if ($LASTEXITCODE -ne 0) { throw 'Friend launcher packaging failed.' }
 
-Write-Host "Send dist/se315-friend.zip and private/p3/$Name-guest.invite to your friend through a trusted private channel."
+Write-Host "Send dist/relay-friend.zip and private/p3/$Name-guest.invite to your friend through a trusted private channel."
 Write-Host 'The friend also needs the Tailscale host-device share. This window will run the host worker.'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Join-SE315.ps1 -InviteFile "private/p3/$Name-host.invite" -Cache artifacts/p3-cache/host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Join-Relay.ps1 -InviteFile "private/p3/$Name-host.invite" -Cache artifacts/p3-cache/host
 exit $LASTEXITCODE

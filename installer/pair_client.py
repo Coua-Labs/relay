@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from assets import Authority, SetupError, origin
 
 
-PREFIX = "se315-pair:"
+PREFIX = "relay-pair:"
 
 
 def share_url(value):
@@ -33,9 +33,10 @@ def encode(value):
 
 def decode(text):
     try:
-        if not text.startswith(PREFIX) or len(text) > 13000:
+        prefix = PREFIX if text.startswith(PREFIX) else "se315-pair:"
+        if not text.startswith(prefix) or len(text) > 13000:
             raise ValueError
-        encoded = text[len(PREFIX):]
+        encoded = text[len(prefix):]
         value = json.loads(base64.b64decode(encoded + "=" * (-len(encoded) % 4), altchars=b"-_", validate=True))
         value["url"] = origin(value["url"])
         for field, pattern in (("secret", r"[A-Za-z0-9_-]{43}"), ("job", r"[a-f0-9]{24}"),
@@ -52,7 +53,7 @@ def decode(text):
         value["share"] = share_url(value.get("share"))
         return value
     except (ValueError, TypeError, KeyError, AttributeError, binascii.Error, SetupError):
-        raise SetupError("Paste the complete private SE-315 pairing link.") from None
+        raise SetupError("Paste the complete private Relay pairing link.") from None
 
 
 class PairClient(Authority):
@@ -79,8 +80,8 @@ def certificate(link, state_dir):
 def probe_container(runtime, link, client, ca, windows):
     flags = [] if windows else ["--network", "host"]
     if ca:
-        flags += ["--mount", f"type=bind,source={ca},target=/se315-ca.pem,readonly",
-                  "--env", "SSL_CERT_FILE=/se315-ca.pem"]
+        flags += ["--mount", f"type=bind,source={ca},target=/relay-ca.pem,readonly",
+                  "--env", "SSL_CERT_FILE=/relay-ca.pem"]
     # Send credentials through the container environment and suppress network tracebacks.
     code = (
         "import json,os,ssl,urllib.request as u\n"

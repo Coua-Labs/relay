@@ -3,7 +3,7 @@ from argparse import ArgumentParser
 import json
 from pathlib import Path
 
-import gpu_pool
+import relay
 import torch
 
 
@@ -17,8 +17,11 @@ def main():
     if args.oscillator:
         from oscillator_workload import build_model
         factory = build_model
-    model = gpu_pool.load_torch_model(args.artifact, factory=factory)
-    result = json.loads((args.artifact / "se315_result.json").read_bytes())
+    model = relay.load_torch_model(args.artifact, factory=factory)
+    record = args.artifact / "relay_result.json"
+    if not record.is_file():
+        record = args.artifact / "se315_result.json"
+    result = json.loads(record.read_bytes())
     if args.input:
         inputs = torch.tensor(json.loads(args.input.read_bytes()), dtype=torch.float32)
     else:

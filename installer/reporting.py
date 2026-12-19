@@ -328,7 +328,7 @@ def queue_summary(records):
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Summarize an SE-315 notebook queue.")
+    parser = argparse.ArgumentParser(description="Summarize an Relay notebook queue.")
     parser.add_argument("state_directory", type=Path)
     args = parser.parse_args()
     records = json.loads((args.state_directory / "project-queue.json").read_bytes())

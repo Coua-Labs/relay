@@ -1,4 +1,4 @@
-"""Encrypted snapshots of retained SE-315 jobs. Requires operator Python and cryptography."""
+"""Encrypted snapshots of retained Relay jobs. Requires operator Python and cryptography."""
 import argparse
 from contextlib import closing
 import json
@@ -78,7 +78,7 @@ def transform(source, target, key, *, decrypt=False):
         header = source.read(len(MAGIC) + 12)
         remaining = size - len(header) - 16
         if not header.startswith(MAGIC) or remaining <= 0:
-            raise ValueError("This is not a supported SE-315 backup.")
+            raise ValueError("This is not a supported Relay backup.")
         source.seek(-16, os.SEEK_END)
         mode = modes.GCM(header[len(MAGIC):], source.read(16))
         source.seek(len(header))
@@ -119,7 +119,7 @@ def create(job, output, key):
     host = json.loads((job / "host.json").read_bytes())
     name = host["name"]
     if not JOB_NAME.fullmatch(name) or job.name != "p3-" + name:
-        raise ValueError("Choose a retained SE-315 job folder.")
+        raise ValueError("Choose a retained Relay job folder.")
     with TemporaryDirectory() as scratch:
         directory = Path(scratch)
         database = directory / "state.sqlite"

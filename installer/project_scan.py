@@ -82,16 +82,16 @@ def symbol(node):
 
 def integration(kind, receiver="trainer", loss="cross_entropy"):
     if kind == "trainer":
-        line = f"job = gpu_pool.fit({receiver})"
+        line = f"job = relay.fit({receiver})"
     elif kind == "text":
-        line = ('job = gpu_pool.fit_causal("training.jsonl", model="hf-internal-testing/tiny-random-gpt2",\n'
+        line = ('job = relay.fit_causal("training.jsonl", model="hf-internal-testing/tiny-random-gpt2",\n'
                 '                          batch=8, steps=2, validation_rows=2)')
     elif kind == "custom":
-        line = (f'job = gpu_pool.train(model, train_dataset, loss_fn="{loss}",\n'
+        line = (f'job = relay.train(model, train_dataset, loss_fn="{loss}",\n'
                 '                     project_file="reviewed_workload.py", factory_arguments={})')
     else:
-        line = f'job = gpu_pool.train(model, train_dataset, loss_fn="{loss}", batch_size=32, epochs=2)'
-    return f"import gpu_pool\n\n{line}\nresult = job.wait()\nprint(result['adapter_path'])\n"
+        line = f'job = relay.train(model, train_dataset, loss_fn="{loss}", batch_size=32, epochs=2)'
+    return f"import relay\n\n{line}\nresult = job.wait()\nprint(result['adapter_path'])\n"
 
 
 def assess(path):
@@ -164,7 +164,7 @@ def assess(path):
                     matches.append(dict(location=location, line=node.lineno, receiver=receiver,
                                         excerpt=ast.unparse(node)[:160], kind="trainer",
                                         snippet=integration("trainer", receiver)))
-            if value in ("gpu_pool.train", "gpu_pool.fit", "gpu_pool.fit_text", "gpu_pool.fit_causal"):
+            if value.replace("gpu_pool.", "relay.", 1) in ("relay.train", "relay.fit", "relay.fit_text", "relay.fit_causal"):
                 kind = {"train": "supervised", "fit": "trainer", "fit_text": "text", "fit_causal": "text"}[name]
                 if kind == "text":
                     datasets.add("Text or tokenized input")
@@ -202,7 +202,7 @@ def assess(path):
     }
     label, review = recipes[kind]
     dependencies = sorted(roots - sys.stdlib_module_names - WORKER_PACKAGES - NOTEBOOK_PACKAGES
-                          - {"__future__", "gpu_pool"} - OTHER_FRAMEWORKS)
+                          - {"__future__", "relay", "gpu_pool"} - OTHER_FRAMEWORKS)
     return dict(
         candidates=matches[:100], frameworks=framework, models=sorted(discovered), datasets=sorted(datasets),
         dependencies_to_review=dependencies, notebook_dependencies=sorted(roots & NOTEBOOK_PACKAGES),

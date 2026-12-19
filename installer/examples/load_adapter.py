@@ -11,8 +11,11 @@ from transformers import AutoModelForCausalLM
 
 def load_and_check(directory):
     directory = Path(directory)
-    data = json.loads((directory / "se315_result.json").read_bytes())
-    source = os.environ.get("SE315_BASE_MODEL", data["source"]["model"])
+    record = directory / "relay_result.json"
+    if not record.is_file():
+        record = directory / "se315_result.json"
+    data = json.loads(record.read_bytes())
+    source = os.environ.get("RELAY_BASE_MODEL", data["source"]["model"])
     options = ({"revision": data["source"]["model_revision"]} if source == data["source"]["model"]
                else {"local_files_only": True})
     torch.set_num_threads(2)

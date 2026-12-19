@@ -2,15 +2,15 @@
 import json
 import os
 
-import gpu_pool
+import relay
 import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, default_data_collator
 
 
 def example_trainer():
-    source = os.environ.get("SE315_BASE_MODEL", gpu_pool.MODEL)
-    model_options = {"revision": gpu_pool.REVISION} if source == gpu_pool.MODEL else {"local_files_only": True}
+    source = os.environ.get("RELAY_BASE_MODEL", relay.MODEL)
+    model_options = {"revision": relay.REVISION} if source == relay.MODEL else {"local_files_only": True}
     tokenizer = AutoTokenizer.from_pretrained(source, **model_options)
     model = AutoModelForCausalLM.from_pretrained(source, dtype=torch.float32, attn_implementation="eager",
                                                 **model_options)
@@ -21,8 +21,8 @@ def example_trainer():
         for name, value in model.named_parameters():
             if value.requires_grad:
                 value.fill_(.001 if ".lora_A." in name else -.002)
-    count = int(os.environ.get("SE315_EXAMPLE_UPDATES", "2"))
-    subject = os.environ.get("SE315_EXAMPLE_SUBJECT", "copper weather balloon")
+    count = int(os.environ.get("RELAY_EXAMPLE_UPDATES", "2"))
+    subject = os.environ.get("RELAY_EXAMPLE_SUBJECT", "copper weather balloon")
     dataset = []
     for i in range(8 * count):
         words = f"Observation {i}: a {subject} carried {3 * i + 7} numbered tags."
@@ -39,7 +39,7 @@ def example_trainer():
 
 if __name__ == "__main__":
     trainer = example_trainer()
-    job = gpu_pool.fit(trainer)
+    job = relay.fit(trainer)
     print("Submitted", job.id, flush=True)
     result = job.wait()
     print(json.dumps({key: result[key] for key in ("job_id", "source", "receipts", "checkpoint", "adapter_path")},

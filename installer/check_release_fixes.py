@@ -19,7 +19,7 @@ import assets
 import build
 import p3_host
 import runtime
-import se315
+import relay_host
 
 
 class FakeResponse:
@@ -108,7 +108,7 @@ class ReleaseFixesTest(unittest.TestCase):
                 return False
 
         with self.assertRaises(assets.SetupError) as ctx:
-            se315.ensure_worker(FakeRuntime(), "sha256:" + "9" * 64)
+            relay_host.ensure_worker(FakeRuntime(), "sha256:" + "9" * 64)
         self.assertIn("containerd-snapshotter", str(ctx.exception))
         self.assertIn("does not modify Docker daemon settings automatically", str(ctx.exception))
 
@@ -178,7 +178,7 @@ class ReleaseFixesTest(unittest.TestCase):
         self.assertIn("22.04|24.04|26.04", script)
         self.assertIn("python3.13 python3.12 python3.11 python3", script)
         self.assertIn('exec "$py" -E -s -u "$base/releases/$release/gui.py" "$@"', script)
-        self.assertIn('exec "$py" -E -s -u "$base/releases/$release/se315.py" "$@"', script)
+        self.assertIn('exec "$py" -E -s -u "$base/releases/$release/relay_host.py" "$@"', script)
 
 
 if __name__ == "__main__":

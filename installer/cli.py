@@ -1,4 +1,4 @@
-"""Thin CLI for SE-315 reusing the authenticated local controller and SDK."""
+"""Thin CLI for Relay reusing the authenticated local controller and SDK."""
 
 import argparse
 import json
@@ -13,6 +13,11 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
+if __package__:
+    from .relay_paths import state_dir
+else:
+    from relay_paths import state_dir
+
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_USAGE = 2
@@ -21,13 +26,7 @@ EXIT_DETACHED = 130
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
-DEFAULT_STATE_DIR = (
-    Path(os.environ.get("SE315_STATE_DIR"))
-    if os.environ.get("SE315_STATE_DIR")
-    else (Path(os.environ.get("LOCALAPPDATA", Path.home())) / "SE315"
-          if WINDOWS
-          else Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "se315")
-)
+DEFAULT_STATE_DIR = state_dir()
 
 SECRET_KEYS = {"key", "token", "invite", "secret", "password", "private_key", "pairing_link"}
 ALLOWED_CONFIG_KEYS = {
@@ -51,7 +50,7 @@ def redact(value):
     if isinstance(value, list):
         return [redact(item) for item in value]
     if isinstance(value, str):
-        if "se315-pair:" in value or "se315:" in value:
+        if any(prefix in value for prefix in ("relay-pair:", "relay:", "se315-pair:", "se315:")):
             return "<REDACTED_PAIRING_SECRET>"
         return value
     return value
@@ -68,9 +67,9 @@ def app_version():
             pass
     try:
         from importlib.metadata import version
-        return version("gpu-pool")
+        return version("relay-training")
     except Exception:
-        return "0.6.2-dev"
+        return "0.7.0-dev"
 
 
 def controller_discovery(state_dir):
@@ -103,8 +102,8 @@ class ControllerClient:
         info = controller_discovery(self.state_dir)
         if not info:
             raise ControllerOffline(
-                f"SE-315 controller is offline (no gui-service.json in {self.state_dir}). "
-                "Start the local app with `se315 ui` or `se315 ui --no-browser`."
+                f"Relay controller is offline (no gui-service.json in {self.state_dir}). "
+                "Start the local app with `relay ui` or `relay ui --no-browser`."
             )
         return f"http://127.0.0.1:{info['port']}", info["key"]
 
@@ -128,8 +127,8 @@ class ControllerClient:
             raise ApiError(f"Controller returned HTTP {exc.code}: {msg}") from None
         except (URLError, OSError):
             raise ControllerOffline(
-                f"SE-315 controller is not reachable at {base}. "
-                "Start it with `se315 ui` or `se315 ui --no-browser`."
+                f"Relay controller is not reachable at {base}. "
+                "Start it with `relay ui` or `relay ui --no-browser`."
             ) from None
 
     def json(self, route, payload=None, *, timeout=20):
@@ -190,25 +189,25 @@ def validate_declarative_config(data):
 
 
 def submit_declarative_config(cfg, state_dir):
-    """Build a bundled declarative PyTorch workload and submit via gpu_pool SDK."""
+    """Build a bundled declarative PyTorch workload and submit via relay SDK."""
     try:
         import torch
         from torch import nn
         from torch.utils.data import TensorDataset
     except ImportError as exc:
         raise ApiError(
-            "Submitting a declarative PyTorch config requires torch and gpu_pool in the active Python environment. "
-            "Run via your training Python environment (e.g. `python -m se315_cli jobs submit --config ...`)."
+            "Submitting a declarative PyTorch config requires torch and relay in the active Python environment. "
+            "Run via your training Python environment (e.g. `python -m relay_cli jobs submit --config ...`)."
         ) from exc
 
     if str(HERE) not in sys.path:
         sys.path.insert(0, str(HERE))
     if str(HERE.parent) not in sys.path:
         sys.path.insert(0, str(HERE.parent))
-    import gpu_pool
+    import relay
 
-    prev_state = os.environ.get("SE315_STATE_DIR")
-    os.environ["SE315_STATE_DIR"] = str(Path(state_dir).resolve())
+    prev_state = os.environ.get("RELAY_STATE_DIR")
+    os.environ["RELAY_STATE_DIR"] = str(Path(state_dir).resolve())
     try:
         gen = torch.Generator().manual_seed(cfg["seed"])
         if cfg["workload"] == "tabular-mlp":
@@ -223,7 +222,7 @@ def submit_declarative_config(cfg, state_dir):
                 nn.ReLU(),
                 nn.Linear(cfg["hidden_dim"], 1),
             )
-            job = gpu_pool.train(
+            job = relay.train(
                 model,
                 TensorDataset(x_train, y_train),
                 validation_dataset=TensorDataset(x_val, y_val),
@@ -247,7 +246,7 @@ def submit_declarative_config(cfg, state_dir):
                 nn.Flatten(),
                 nn.Linear(8 * 14 * 14, 10),
             )
-            job = gpu_pool.train(
+            job = relay.train(
                 model,
                 TensorDataset(x_train, y_train),
                 validation_dataset=TensorDataset(x_val, y_val),
@@ -261,9 +260,9 @@ def submit_declarative_config(cfg, state_dir):
         return {"id": job.id, "workload": cfg["workload"], "status": "submitted"}
     finally:
         if prev_state is None:
-            os.environ.pop("SE315_STATE_DIR", None)
+            os.environ.pop("RELAY_STATE_DIR", None)
         else:
-            os.environ["SE315_STATE_DIR"] = prev_state
+            os.environ["RELAY_STATE_DIR"] = prev_state
 
 
 def cmd_doctor(args):
@@ -318,7 +317,7 @@ def cmd_doctor(args):
     if args.json:
         print(json.dumps(redact(checks), indent=2))
     else:
-        print(f"SE-315 {checks['version']} | Python {checks['python']} | {checks['os']}")
+        print(f"Relay {checks['version']} | Python {checks['python']} | {checks['os']}")
         print(f"GPUs: {', '.join(checks['gpu']) if checks['gpu'] else 'None detected'}")
         dk = checks["docker"]
         if dk.get("available"):
@@ -327,16 +326,26 @@ def cmd_doctor(args):
         else:
             print(f"Docker: unavailable ({dk.get('error')})")
         ctl = checks["controller"]
-        print(f"Controller ({checks['state_dir']}): {'online' if ctl.get('online') else 'offline (start with `se315 ui`)'}")
+        print(f"Controller ({checks['state_dir']}): {'online' if ctl.get('online') else 'offline (start with `relay ui`)'}")
     return EXIT_OK
 
 
 def cmd_ui(args):
     gui_script = HERE / "gui.py"
-    if not gui_script.is_file():
-        print("Local SE-315 GUI script not found next to this CLI. Run from an installed release.", file=sys.stderr)
-        return EXIT_ERROR
-    cmd = [sys.executable, "-E", "-X", "utf8", str(gui_script), "--state-dir", str(Path(args.state_dir).resolve())]
+    if Path(__file__).name == "relay_cli.py":
+        root = os.environ.get("RELAY_INSTALL_ROOT")
+        if WINDOWS:
+            base = Path(root) if root else Path(os.environ["LOCALAPPDATA"]) / "Relay"
+            launcher = base / "bin" / "relay.cmd"
+        else:
+            launcher = (Path(root) / "bin" if root else Path.home() / ".local/bin") / "relay-desktop"
+        if not launcher.is_file():
+            print("Install Relay Desktop before using relay ui.", file=sys.stderr)
+            return EXIT_ERROR
+        cmd = [str(launcher), "ui"]
+    else:
+        cmd = [sys.executable, "-E", "-X", "utf8", str(gui_script)]
+    cmd += ["--state-dir", str(Path(args.state_dir).resolve())]
     if args.no_browser:
         cmd.append("--no-browser")
     if args.gui_port:
@@ -529,7 +538,7 @@ def cmd_jobs_submit(args):
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        print(f"Submitted job {result['id']} ({result['workload']}). Watch with: se315 jobs watch {result['id']}")
+        print(f"Submitted job {result['id']} ({result['workload']}). Watch with: relay jobs watch {result['id']}")
     return EXIT_OK
 
 
@@ -562,7 +571,7 @@ def cmd_jobs_cancel(args):
     if job_id in queued_ids:
         res = redact(client.json("/api/project-cancel", {"id": job_id}))
     elif st.get("run_id") == job_id or st.get("project_id") == job_id:
-        res = redact(client.json("/api/stop", {}))
+        res = redact(client.json("/api/stop", {"id": job_id}))
     else:
         raise ApiError(f"Job '{job_id}' is neither active nor queued.")
     if args.json:
@@ -580,7 +589,7 @@ def cmd_jobs_resume(args):
         raise ApiError("No resumable retained job is available on the controller.")
     if st.get("job") != job_id and st.get("run_id") != job_id:
         raise ApiError(f"Retained resumable job is '{st.get('job') or st.get('run_id')}', not '{job_id}'.")
-    res = redact(client.json("/api/start", {"role": st.get("role") or "auto", "action": "resume", "settings": {}}))
+    res = redact(client.json("/api/start", {"role": st.get("role") or "auto", "action": "resume", "expected_id": job_id, "settings": {}}))
     if args.json:
         print(json.dumps({"id": job_id, "resumed": True, "stage": res.get("stage")}, indent=2))
     else:
@@ -590,19 +599,19 @@ def cmd_jobs_resume(args):
 
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR, help="SE-315 controller state directory")
-    common.add_argument("--json", action="store_true", help="Emit clean machine-readable JSON")
+    common.add_argument("--state-dir", type=Path, default=argparse.SUPPRESS, help="Relay controller state directory")
+    common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Emit clean machine-readable JSON")
 
-    parser = argparse.ArgumentParser(prog="se315", description="SE-315 distributed GPU training CLI")
-    parser.add_argument("--version", "-V", action="store_true", help="Show SE-315 version and exit")
-    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR, help="SE-315 controller state directory")
+    parser = argparse.ArgumentParser(prog="relay", description="Relay distributed GPU training CLI")
+    parser.add_argument("--version", "-V", action="store_true", help="Show Relay version and exit")
+    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR, help="Relay controller state directory")
     parser.add_argument("--json", action="store_true", help="Emit clean machine-readable JSON")
     sub = parser.add_subparsers(dest="command")
 
     p_doc = sub.add_parser("doctor", parents=[common], help="Check local GPU, Docker image store, and controller")
     p_doc.set_defaults(func=cmd_doctor)
 
-    p_ui = sub.add_parser("ui", parents=[common], help="Open or start the local SE-315 web UI")
+    p_ui = sub.add_parser("ui", parents=[common], help="Open or start the local Relay web UI")
     p_ui.add_argument("--no-browser", action="store_true", help="Start controller without opening a browser window")
     p_ui.add_argument("--gui-port", type=int, default=0, help="Bind local controller on a specific port")
     p_ui.set_defaults(func=cmd_ui)
@@ -658,7 +667,7 @@ def main(argv=None):
         if args.json:
             print(json.dumps({"version": ver}))
         else:
-            print(f"se315 {ver}")
+            print(f"relay {ver}")
         return EXIT_OK
     if not getattr(args, "func", None):
         parser.print_help()

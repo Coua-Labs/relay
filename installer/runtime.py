@@ -37,7 +37,7 @@ def require(*args, message):
     check_cancel()
     if graphical() and args[0] == "sudo" and run("sudo", "-n", "true").returncode:
         if not shutil.which("pkexec"):
-            raise SetupError("Ask the Ubuntu administrator to enable Docker access and reopen SE-315.")
+            raise SetupError("Ask the Ubuntu administrator to enable Docker access and reopen Relay.")
         args = ("pkexec", *args[1:])
     if subprocess.call(args):
         raise SetupError(message)
@@ -49,10 +49,10 @@ def powershell(script, timeout=45):
 
 def winget(package):
     if not shutil.which("winget"):
-        raise SetupError("Install or update Microsoft App Installer from the Microsoft Store, then reopen SE-315.")
+        raise SetupError("Install or update Microsoft App Installer from the Microsoft Store, then reopen Relay.")
     require("winget", "install", "--id", package, "--exact", "--source", "winget",
             "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
-            message="The official installer did not finish. Resolve its prompt, then reopen SE-315.")
+            message="The official installer did not finish. Resolve its prompt, then reopen Relay.")
 
 
 def elevate(executable, arguments):
@@ -94,7 +94,7 @@ def gpu_info(save, uuid=None, lender=False):
             nvidia = output(powershell("(Get-CimInstance Win32_VideoController).PNPDeviceID"))
             if "VEN_10DE" in nvidia.upper():
                 webbrowser.open(NVIDIA_DRIVERS)
-                raise SetupError("Install the NVIDIA Windows driver from the page that opened, restart, then reopen SE-315.")
+                raise SetupError("Install the NVIDIA Windows driver from the page that opened, restart, then reopen Relay.")
         elif not DXG.exists() and any(
                 (device / "vendor").read_text().strip() == "0x10de"
                 and (device / "class").read_text().startswith("0x03")
@@ -104,7 +104,7 @@ def gpu_info(save, uuid=None, lender=False):
                     message="Ubuntu could not install its NVIDIA driver tool. Check apt and retry.")
             require("sudo", "ubuntu-drivers", "install",
                     message="Ubuntu could not install the recommended NVIDIA driver. Resolve apt or Secure Boot and retry.")
-            raise SetupError("Restart Ubuntu to activate the driver. If Secure Boot asks, enroll the driver key. Then reopen SE-315.")
+            raise SetupError("Restart Ubuntu to activate the driver. If Secure Boot asks, enroll the driver key. Then reopen Relay.")
         raise SetupError("No usable NVIDIA GPU found. Use a supported NVIDIA PC or enable GPU sharing in the VM.")
     gpu = next((device for device in devices if device["uuid"] == uuid), None) if uuid else devices[0]
     emit(gpus=devices)
@@ -117,9 +117,9 @@ def gpu_info(save, uuid=None, lender=False):
     if version(gpu["driver"]) < ((572, 61) if WINDOWS or DXG.exists() else (570, 26)):
         if WINDOWS:
             webbrowser.open(NVIDIA_DRIVERS)
-        raise SetupError("Update the NVIDIA driver on the GPU owner OS, restart, then reopen SE-315.")
+        raise SetupError("Update the NVIDIA driver on the GPU owner OS, restart, then reopen Relay.")
     if gpu["total_mib"] is None or gpu["total_mib"] < GPU_MIN_MIB:
-        raise SetupError("SE-315 needs a supported GPU with at least 3 GiB of measurable VRAM.")
+        raise SetupError("Relay needs a supported GPU with at least 3 GiB of measurable VRAM.")
     if not lender and (gpu["free_mib"] is None or gpu["free_mib"] < GPU_MIN_MIB):
         raise SetupError("Free at least 3 GiB of VRAM on the selected GPU, then retry.")
     return gpu
@@ -178,7 +178,7 @@ def classic_image_store_error(driver, image):
         f"Docker is using the classic image store (driver {driver or 'unknown'}) instead of the containerd image store, "
         f"so it indexes OCI images by config digest rather than the pinned manifest digest ({image}). "
         'Enable the containerd image store in /etc/docker/daemon.json ({"features": {"containerd-snapshotter": true}}), '
-        "restart Docker, and retry. SE-315 does not modify Docker daemon settings automatically."
+        "restart Docker, and retry. Relay does not modify Docker daemon settings automatically."
     )
 
 
@@ -189,7 +189,7 @@ def start_windows_engine(save):
     context = output(run(*existing, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"))
     endpoint = os.environ.get("DOCKER_HOST", context)
     if endpoint and not endpoint.startswith("npipe:"):
-        raise SetupError("Select the local Docker Desktop Linux context before running SE-315.")
+        raise SetupError("Select the local Docker Desktop Linux context before running Relay.")
     info = docker_info(existing)
     if info:
         return existing, info
@@ -200,13 +200,13 @@ def start_windows_engine(save):
         emit("Approving the Windows administrator prompt installs WSL2. Setup resumes from this point after restart.")
         code = elevate("wsl.exe", "--install --no-distribution")
         if code not in (0, 3010):
-            raise SetupError("WSL setup needs administrator approval and hardware virtualization. Resolve the Windows prompt and reopen SE-315.")
+            raise SetupError("WSL setup needs administrator approval and hardware virtualization. Resolve the Windows prompt and reopen Relay.")
         if run("wsl.exe", "--status").returncode or code == 3010:
-            raise SetupError("Restart Windows to finish enabling WSL2, then reopen SE-315 from the Start menu.")
+            raise SetupError("Restart Windows to finish enabling WSL2, then reopen Relay from the Start menu.")
     version = re.search(r"\d+\.\d+\.\d+", installed)
     if not version or tuple(map(int, version[0].split("."))) < (2, 1, 5):
         save(pending="WSL update")
-        require("wsl.exe", "--update", message="Complete the WSL update or restart Windows, then reopen SE-315.")
+        require("wsl.exe", "--update", message="Complete the WSL update or restart Windows, then reopen Relay.")
     if not desktop.exists():
         root = Path(os.environ["SystemDrive"] + "/")
         check_space(root, 5 * GIB, "Windows system volume for Docker Desktop")
@@ -214,7 +214,7 @@ def start_windows_engine(save):
         emit("Installing Docker Desktop through Microsoft WinGet. Approve the Windows installer if prompted.")
         winget("Docker.DockerDesktop")
     if not desktop.exists():
-        raise SetupError("Finish the Docker Desktop installation and any requested restart, then reopen SE-315.")
+        raise SetupError("Finish the Docker Desktop installation and any requested restart, then reopen Relay.")
     subprocess.Popen([str(desktop)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     emit("Starting Docker Desktop. Complete its first-run terms if shown.")
     for _ in range(30):
@@ -229,7 +229,7 @@ def start_linux_engine(save):
     context = run("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
     endpoint = os.environ.get("DOCKER_HOST", output(context))
     if endpoint and endpoint != "unix:///var/run/docker.sock":
-        raise SetupError("Select the local system Docker Engine context before running SE-315.")
+        raise SetupError("Select the local system Docker Engine context before running Relay.")
     info = docker_info(["docker"])
     if info:
         return ["docker"], info
@@ -243,7 +243,7 @@ def start_linux_engine(save):
                 message="Ubuntu could not install Docker Engine. Resolve apt and retry.")
     if run("systemctl", "is-active", "--quiet", "docker").returncode:
         require("sudo", "systemctl", "start", "docker",
-                message="Docker is stopped. Resolve the Docker service error, then reopen SE-315.")
+                message="Docker is stopped. Resolve the Docker service error, then reopen Relay.")
     info = docker_info(["docker"])
     if info:
         return ["docker"], info
@@ -251,8 +251,8 @@ def start_linux_engine(save):
         import getpass
         emit("Approve Docker access for your account. This grants Docker administrator privileges.")
         require("sudo", "usermod", "-aG", "docker", getpass.getuser(),
-                message="Docker access was not approved. Ask your system administrator and reopen SE-315.")
-        raise SetupError("Sign out of Ubuntu and sign back in to activate Docker access, then reopen SE-315.")
+                message="Docker access was not approved. Ask your system administrator and reopen Relay.")
+        raise SetupError("Sign out of Ubuntu and sign back in to activate Docker access, then reopen Relay.")
     emit("Docker needs administrator permission for this account. Enter the sudo password if requested.")
     require("sudo", "-v", message="Docker access was denied. Ask this PC's administrator for Docker access.")
     command = ["sudo", "-n", "docker"]
@@ -399,7 +399,7 @@ class Runtime:
                     break
         if result.returncode and not WINDOWS and not DXG.exists():
             if output(self.call("ps", "-q")):
-                raise SetupError("GPU support needs NVIDIA Container Toolkit. Stop your running containers when safe, then reopen SE-315.")
+                raise SetupError("GPU support needs NVIDIA Container Toolkit. Stop your running containers when safe, then reopen Relay.")
             save(pending="NVIDIA Container Toolkit")
             linux_toolkit()
             result = self.call(*args, timeout=90)
@@ -457,7 +457,7 @@ def tailscale_connect(save):
         emit("The invite uses Tailscale. Installing its official Windows package.")
         winget("Tailscale.Tailscale")
     if not executable.is_file():
-        raise SetupError("Finish Tailscale installation and reopen SE-315.")
+        raise SetupError("Finish Tailscale installation and reopen Relay.")
     status = run(str(executable), "status", "--json")
     if not output(status):
         if elevate("sc.exe", "start Tailscale") not in (0, 1056):

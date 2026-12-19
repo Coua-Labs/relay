@@ -1,4 +1,4 @@
-"""Tests for the thin SE-315 CLI (installer/cli.py)."""
+"""Tests for the thin Relay CLI (installer/cli.py)."""
 import io
 import json
 import os
@@ -27,10 +27,17 @@ class CliTest(unittest.TestCase):
             code = cli.main(argv)
         return code, out.getvalue(), err.getvalue()
 
+    def test_global_options_survive_nested_commands(self):
+        for args in (["--state-dir", "other", "--json", "jobs", "list"],
+                     ["jobs", "list", "--state-dir", "other", "--json"]):
+            parsed = cli.build_parser().parse_args(args)
+            self.assertEqual(parsed.state_dir, Path("other"))
+            self.assertTrue(parsed.json)
+
     def test_version_and_doctor(self):
         code, out, err = self._run_cli(["--version"])
         self.assertEqual(code, 0)
-        self.assertIn("se315 ", out)
+        self.assertIn("relay ", out)
         code, out, err = self._run_cli(["--version", "--json"])
         self.assertEqual(code, 0)
         self.assertIn("version", json.loads(out))
@@ -77,12 +84,12 @@ class CliTest(unittest.TestCase):
             "stage": "training",
             "key": "SUPER_SECRET_KEY",
             "token": "SUPER_SECRET_TOKEN",
-            "nested": {"pairing_link": "se315-pair:abc123", "note": "use se315-pair:xyz999"},
+            "nested": {"pairing_link": "relay-pair:abc123", "note": "use relay-pair:xyz999"},
         }
         clean = cli.redact(raw)
         dumped = json.dumps(clean)
         self.assertNotIn("SUPER_SECRET", dumped)
-        self.assertNotIn("se315-pair:", dumped)
+        self.assertNotIn("relay-pair:", dumped)
         self.assertEqual(clean["stage"], "training")
 
     def test_cancel_requires_confirmation(self):

@@ -30,14 +30,14 @@ static class Launcher
                  Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE")) != "AMD64")
                 throw new InvalidOperationException("This launcher requires an x64 Windows PC.");
             string executable = Assembly.GetExecutingAssembly().Location;
-            string isolated = Environment.GetEnvironmentVariable("SE315_INSTALL_ROOT");
+            string isolated = Environment.GetEnvironmentVariable("RELAY_INSTALL_ROOT") ?? Environment.GetEnvironmentVariable("SE315_INSTALL_ROOT");
             string appRoot = String.IsNullOrWhiteSpace(isolated)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SE315")
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relay")
                 : Path.GetFullPath(isolated);
             string root = Path.Combine(appRoot, "releases");
             bool uninstall = arguments.SequenceEqual(new[] {"--uninstall"});
             bool installOnly = arguments.SequenceEqual(new[] {"--install-only"});
-            using (var mutex = new Mutex(false, @"Local\SE315-release-" + Regex.Replace(Environment.UserName, @"\W", "_")))
+            using (var mutex = new Mutex(false, @"Local\Relay-release-" + Regex.Replace(Environment.UserName, @"\W", "_")))
             {
                 try { mutex.WaitOne(); }
                 catch (AbandonedMutexException) { }
@@ -48,7 +48,7 @@ static class Launcher
                     {
                         string id = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").Substring(0, 24);
                         string release = Path.Combine(root, id);
-                        string installed = Path.Combine(release, "SE315-Setup.exe");
+                        string installed = Path.Combine(release, "Relay-Setup.exe");
                         if (uninstall)
                         {
                             if (String.Equals(executable, installed, StringComparison.OrdinalIgnoreCase))
@@ -77,10 +77,10 @@ static class Launcher
                                 {
                                     long bytes = zip.Entries.Sum(entry => entry.Length) + new FileInfo(executable).Length;
                                     if (new DriveInfo(Path.GetPathRoot(stage)).AvailableFreeSpace < bytes + 1024 * 1024)
-                                        throw new InvalidOperationException("Free space in the installation volume before extracting SE-315.");
+                                        throw new InvalidOperationException("Free space in the installation volume before extracting Relay.");
                                     zip.ExtractToDirectory(stage);
                                 }
-                                File.Copy(executable, Path.Combine(stage, "SE315-Setup.exe"));
+                                File.Copy(executable, Path.Combine(stage, "Relay-Setup.exe"));
                                 Directory.Move(stage, release);
                             }
                             finally
@@ -100,8 +100,8 @@ static class Launcher
             }
             string home = Path.GetDirectoryName(executable);
             string first = arguments.Length > 0 ? arguments[0] : "";
-            string[] cliCommands = {"--version", "-V", "doctor", "ui", "status", "devices", "jobs", "-h", "--help"};
-            string script = graphical ? "gui.py" : (cliCommands.Contains(first) ? "cli.py" : "se315.py");
+            string[] cliCommands = {"--json", "--state-dir", "--version", "-V", "doctor", "ui", "status", "devices", "jobs", "-h", "--help"};
+            string script = graphical ? "gui.py" : (cliCommands.Contains(first) ? "cli.py" : "relay_host.py");
             var info = new ProcessStartInfo(Path.Combine(home, "python", "python.exe"),
                 "-X utf8 -u " + Quote(Path.Combine(home, script)) + " " + string.Join(" ", arguments.Select(Quote)));
             info.UseShellExecute = false;
@@ -112,7 +112,7 @@ static class Launcher
                 if (graphical) process.StandardError.ReadToEnd();
                 process.WaitForExit();
                 if (graphical && process.ExitCode != 0)
-                    Report("SE-315 could not open. Check free space or reopen the installed shortcut.", true);
+                    Report("Relay could not open. Check free space or reopen the installed shortcut.", true);
                 return process.ExitCode;
             }
         }
@@ -123,14 +123,14 @@ static class Launcher
         }
         catch (Exception)
         {
-            Report("SE-315 could not open. Check free space and read permissions in Local AppData, then reopen the download.", graphical);
+            Report("Relay could not open. Check free space and read permissions in Local AppData, then reopen the download.", graphical);
             return 1;
         }
     }
 
     static void Report(string message, bool graphical)
     {
-        if (graphical) System.Windows.Forms.MessageBox.Show(message, "SE-315");
+        if (graphical) System.Windows.Forms.MessageBox.Show(message, "Relay");
         else Console.Error.WriteLine(message);
     }
 
@@ -154,7 +154,7 @@ static class Launcher
     {
         string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         Directory.CreateDirectory(programs);
-        string path = Path.Combine(programs, "SE-315.lnk");
+        string path = Path.Combine(programs, "Relay GPU Training.lnk");
         if (remove && !File.Exists(path)) return;
         var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic shortcut = ((dynamic)shell).CreateShortcut(path);
@@ -167,7 +167,7 @@ static class Launcher
         {
             shortcut.TargetPath = executable;
             shortcut.WorkingDirectory = Path.GetDirectoryName(executable);
-            shortcut.Description = "Set up or start SE-315 GPU training";
+            shortcut.Description = "Set up or start Relay GPU training";
             shortcut.Save();
         }
     }
@@ -175,7 +175,7 @@ static class Launcher
     static void CliShim(string appRoot, string release, bool remove)
     {
         string binDir = Path.Combine(appRoot, "bin");
-        string shim = Path.Combine(binDir, "se315.cmd");
+        string shim = Path.Combine(binDir, "relay.cmd");
         if (remove)
         {
             if (File.Exists(shim) && File.ReadAllText(shim).Contains(release)) File.Delete(shim);

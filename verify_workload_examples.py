@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 import sys
 
-from installer import gpu_pool, project_job
+from installer import relay, project_job
 from installer.examples import oscillator_workload, train_workloads
 from verify_baseline_release import await_state
 
@@ -38,7 +38,7 @@ def launcher(args):
         item = args.output / kind
         state = item / "state"
         state.mkdir(parents=True)
-        os.environ["SE315_STATE_DIR"] = str(state)
+        os.environ["RELAY_STATE_DIR"] = str(state)
         if kind == "custom":
             os.environ["SE315_APPROVED_WORKLOADS"] = f"{project}@{runtime}"
         proc = launch(args.payload, state, item / "controller.log")
@@ -47,7 +47,7 @@ def launcher(args):
             with socket.socket() as listener:
                 listener.bind(("127.0.0.1", 0))
                 port = listener.getsockname()[1]
-            gpu_pool.request("project-profile", {"mode": "solo", "settings": {
+            relay.request("project-profile", {"mode": "solo", "settings": {
                 "host_assets": str(args.assets), "cache": str(item / "cache"),
                 "port": port, "worker_optimization": "off",
             }})
@@ -81,7 +81,7 @@ def launcher(args):
             if kind == "language":
                 metrics = {"loss": check_reload(artifact, staged, status["evaluation"])}
             else:
-                reloaded = gpu_pool.load_torch_model(artifact, factory=oscillator_workload.build_model if kind == "custom" else None)
+                reloaded = relay.load_torch_model(artifact, factory=oscillator_workload.build_model if kind == "custom" else None)
                 validation = json.loads((staged / "data/validation.json").read_bytes())
                 recipe = status["recipe"]
                 inputs = torch.tensor([row["x"] for row in validation]).reshape(len(validation), *recipe["input_shape"])
@@ -99,7 +99,7 @@ def launcher(args):
                 for field in stored.keys() & metrics.keys():
                     assert abs(stored[field] - metrics[field]) < 1e-4
             def report_ready():
-                report = gpu_pool.request("report/" + job.id)
+                report = relay.request("report/" + job.id)
                 return report if len(report["updates"]) == status["completed_updates"] and report.get("held_out_loss") is not None else None
 
             report = await_state(report_ready, 20)

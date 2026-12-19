@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from gpu_pool import text_rows
+from relay import text_rows
 from project_job import stage
 from project_scan import assess, save_integration, scan
 
@@ -31,7 +31,7 @@ with TemporaryDirectory() as location:
         {"cell_type": "code", "source": "practice.train()"}
     ]}))
     assert scan(notebook)[0]["location"] == "Cell 3"
-    assert "gpu_pool.fit(practice)" in assess(notebook)["candidates"][0]["snippet"]
+    assert "relay.fit(practice)" in assess(notebook)["candidates"][0]["snippet"]
     script = root / "pytorch_job.py"
     original = 'from torch import nn\nfrom torch.utils.data import TensorDataset\nimport unusual_package\nmodel = nn.Sequential(nn.Linear(4, 2))\nloss_fn = nn.MSELoss()\ntrain_dataset = TensorDataset()\n'
     script.write_text(original, encoding="utf-8")
@@ -43,7 +43,7 @@ with TemporaryDirectory() as location:
     assert 'loss_fn="mse"' in result["snippet"]
     integration = root / "integration_draft.py"
     save_integration(script, integration)
-    assert "gpu_pool.train" in integration.read_text(encoding="utf-8")
+    assert "relay.train" in integration.read_text(encoding="utf-8")
     try:
         save_integration(script, integration)
     except FileExistsError:
