@@ -24,6 +24,19 @@ Relay provides a **Desktop App**, **CLI (`relay`)**, and **Python SDK (`import r
 
 ---
 
+## How Relay Compares
+
+| System | Best For | Why Choose Relay Instead (for Personal / Lab / Hybrid WAN Pools) |
+| --- | --- | --- |
+| **PyTorch DDP** | Homogeneous multi-GPU LAN clusters | Relay handles unequal GPUs, WAN latency, mid-run worker drops (`60.87s` recovery), and automatic local-vs-distributed admission without `torchrun` cluster setup. |
+| **Flower (FL)** | Asynchronous federated learning | Relay provides synchronous token/example-weighted batch training with durable CPU AdamW commits and real wall-clock speedup (`1.54×`–`1.64×`). |
+| **Ray Train / DeepSpeed** | Datacenter clusters & model sharding | Relay requires zero cluster administration—one installer, one private HTTPS pairing link, pinned OCI worker verification, and a unified Desktop UI + CLI + SDK. |
+| **Managed Cloud PaaS** | Turnkey cloud-only training | Relay pools your existing owned GPUs first (`$0` cloud cost on small jobs), keeps datasets/checkpoints on your host, and bursts to cheap cloud VMs only when beneficial. |
+
+*(For homogeneous multi-GPU datacenter servers or models that exceed single-GPU VRAM and require tensor/pipeline sharding, PyTorch DDP / DeepSpeed remain the right tools.)*
+
+---
+
 ## Measured Results (Two Independent GPUs over WAN)
 
 Validated across two physically independent **RTX 5060 Ti 16 GB** GPUs (Windows 11 host in Pakistan + Ubuntu 22.04 cloud guest in Sweden, validation build `0.6.0rc2` — identical training engine and pinned worker image to `0.7.0`). See **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** for full methodology, charts, and scope disclosures.
