@@ -43,18 +43,27 @@
         <dl class="metric-grid" id="storage-result"></dl>
       </details>
       <h1>GPU training</h1>
+      <p class="subline home-lead">Train on this PC, host or join a shared session, or lend an idle GPU over your private route.</p>
       <div class="roles" aria-label="Training role">
         <button class="role" data-role="auto" type="button">
-          <span class="role-title">Automatic (recommended)</span><span>Choose the devices expected to finish first.</span>
+          <span class="role-badge">Train</span>
+          <span class="role-title">Automatic (recommended)</span>
+          <span>Train on the devices expected to finish first.</span>
         </button>
         <button class="role" data-role="solo" type="button">
-          <span class="role-title">This PC only</span><span>Use one local GPU with prefetch on.</span>
+          <span class="role-badge">Train local</span>
+          <span class="role-title">This PC only</span>
+          <span>Train on one local GPU with prefetch enabled.</span>
         </button>
         <button class="role" data-role="shared" type="button">
-          <span class="role-title">Shared session</span><span>Choose which ready GPUs train together.</span>
+          <span class="role-badge">Shared session</span>
+          <span class="role-title">Host shared session</span>
+          <span>Choose which ready GPUs train together.</span>
         </button>
         <button class="role" data-role="guest" type="button">
-          <span class="role-title">Lend my GPU</span><span>Join a host with a private pairing link.</span>
+          <span class="role-badge">Lend / Join</span>
+          <span class="role-title">Lend GPU / Join session</span>
+          <span>Join a host with a private pairing link.</span>
         </button>
       </div>
       <section class="panel setup" aria-labelledby="setup-title">
@@ -161,15 +170,38 @@ print(result['adapter_path'])</textarea>
     </section>
     <section id="job-screen" hidden>
       <div class="heading-row"><div><h1 id="job-title"></h1><p class="subline" id="job-subline"></p></div><span class="pill" id="stage"></span></div>
+      <div class="kpi-strip" id="kpi-strip" aria-label="Job summary">
+        <div class="kpi-card"><span class="kpi-label" id="commit-label">Committed updates</span><div class="kpi-value"><strong id="commits">0</strong><span id="maximum"></span></div><progress id="progress" max="1" value="0" aria-label="Committed updates"></progress></div>
+        <div class="kpi-card"><span class="kpi-label">End-to-end elapsed</span><div class="kpi-value"><strong id="kpi-elapsed">—</strong></div><span class="kpi-note" id="kpi-elapsed-note">Full run wall time</span></div>
+        <div class="kpi-card"><span class="kpi-label" id="kpi-throughput-label">Useful throughput</span><div class="kpi-value"><strong id="kpi-throughput">—</strong></div><span class="kpi-note">End-to-end (incl. sync)</span></div>
+        <div class="kpi-card"><span class="kpi-label" id="kpi-quality-label">Quality metric</span><div class="kpi-value"><strong id="kpi-quality">—</strong></div><span class="kpi-note" id="kpi-quality-note">Latest update</span></div>
+        <div class="kpi-card"><span class="kpi-label">GPUs</span><div class="kpi-value"><strong id="kpi-gpus">—</strong></div><span class="kpi-note" id="kpi-gpus-note">Active now · contributed</span></div>
+      </div>
+      <section class="panel completed-banner" id="completed-actions" hidden aria-label="Completed job actions">
+        <div>
+          <strong id="completed-heading">Training complete</strong>
+          <p class="muted" id="completed-summary"></p>
+        </div>
+        <div class="actions completed-buttons">
+          <button id="open-artifact-primary" class="primary" type="button">Open model</button>
+          <button id="export-json-primary" class="quiet" type="button">Export JSON</button>
+          <button id="export-csv-primary" class="quiet" type="button">Export CSV</button>
+          <button id="compare-runs-primary" class="quiet" type="button">Compare runs</button>
+        </div>
+      </section>
+      <section class="panel primary-charts" id="primary-charts" aria-label="Primary training charts" hidden>
+        <div class="panel-head"><h2>Loss &amp; end-to-end throughput</h2><span class="muted" id="primary-charts-note">Per committed update</span></div>
+        <div class="chart-grid primary-chart-grid">
+          <figure><figcaption id="loss-caption">Training &amp; held-out loss (lower is better)</figcaption><canvas id="loss-chart" width="520" height="168"></canvas></figure>
+          <figure><figcaption id="work-caption">End-to-end useful throughput</figcaption><canvas id="throughput-chart" width="520" height="168"></canvas></figure>
+        </div>
+      </section>
       <div class="job-grid">
         <section class="panel" aria-labelledby="progress-title">
-          <div class="panel-head"><h2 id="progress-title">Progress</h2><span class="muted" id="commit-label"></span></div>
-          <div class="counter"><strong id="commits">0</strong><span id="maximum"></span></div>
-          <progress id="progress" max="1" value="0" aria-label="Committed updates"></progress>
+          <div class="panel-head"><h2 id="progress-title">Session status &amp; controls</h2><span class="muted" id="eta-label"></span></div>
           <p class="status-message" id="message" role="status"></p>
           <p class="muted" id="auto-pause-note" hidden></p>
           <p class="muted" id="enrolled-note" hidden>Enrolled on this PC. You can stop and rejoin this job without a new link.</p>
-          <p class="muted" id="notebook-job" hidden></p>
           <div id="download" hidden><p id="download-file"></p><progress id="download-progress" aria-label="Asset download"></progress><p class="muted" id="download-text"></p></div>
           <div class="actions job-actions">
             <button id="copy" class="primary" type="button" hidden>Copy pairing link</button>
@@ -178,7 +210,7 @@ print(result['adapter_path'])</textarea>
             <button id="device-share-job" class="quiet" type="button" hidden>Open Tailscale device share</button>
             <button class="quiet" type="button" id="gpu-now" hidden>Start on this GPU now</button>
             <button id="pause-lending" class="quiet" type="button" hidden>Pause lending</button>
-              <button id="stop" class="danger" type="button">Stop job</button>
+            <button id="stop" class="danger" type="button">Stop job</button>
             <button id="resume" class="primary" type="button" hidden>Resume job</button>
           </div>
           <p class="muted" id="pairing-expiry" hidden></p>
@@ -187,32 +219,39 @@ print(result['adapter_path'])</textarea>
             <p id="execution-estimate" class="muted"></p>
             <ul id="execution-devices"></ul>
             <details id="execution-why" hidden><summary>Why this selection?</summary><ul id="execution-reasons"></ul></details>
-            <details id="membership-history" hidden><summary>Membership history</summary><ul id="membership-events"></ul></details>
+            <details id="membership-history" hidden><summary>Recovery &amp; membership events</summary><ul id="membership-events"></ul></details>
             <button id="execution-start" class="primary" type="button" hidden>Start with available devices</button>
           </section>
+          <details id="job-diagnostics">
+            <summary>Diagnostics, paths &amp; transfer details</summary>
+            <dl class="diag-list" id="diagnostics-list"></dl>
+            <p class="muted diag-note" id="timing-window-note">Timing windows: End-to-end elapsed covers job start through export; coordinator step window excludes container startup; per-device compute rate measures GPU step compute only (excluding network transfer and aggregation).</p>
+            <div class="actions diag-actions">
+              <button id="open-checkpoint" class="quiet" type="button" hidden>Open checkpoint folder</button>
+            </div>
+            <p class="muted" id="notebook-job" hidden></p>
+            <div class="checkpoint" id="checkpoint" hidden><p id="checkpoint-path"></p></div>
+          </details>
         </section>
         <section class="panel" aria-labelledby="worker-title">
-          <div class="panel-head"><h2 id="worker-title">Workers</h2><span class="muted" id="topology"></span></div>
+          <div class="panel-head"><h2 id="worker-title">Workers &amp; contributions</h2><span class="muted" id="topology"></span></div>
           <div class="workers" id="workers"></div>
-          <div class="checkpoint" id="history" hidden><h3>Allocation history</h3><p id="decision"></p><ul id="history-list"></ul></div>
+          <div class="checkpoint" id="history" hidden><h3>Allocation history</h3><p class="muted" id="decision"></p><ul id="history-list" class="compact-list"></ul></div>
           <div class="checkpoint" id="input-source" hidden><h3>Guest training inputs</h3><p id="input-method"></p>
             <details id="input-details"><summary>Delivery details</summary><p id="input-metrics"></p></details>
           </div>
-          <div class="checkpoint" id="checkpoint" hidden><h3>Checkpoint</h3><p id="checkpoint-path"></p><button id="open-checkpoint" class="quiet" type="button">Open folder</button></div>
         </section>
       </div>
       <section class="panel training-metrics" id="training-metrics" aria-labelledby="metrics-heading" hidden>
-        <div class="panel-head"><h2 id="metrics-heading">Training metrics</h2><span class="muted" id="metrics-run"></span></div>
+        <div class="panel-head"><h2 id="metrics-heading">Detailed metrics &amp; charts</h2><span class="muted" id="metrics-run"></span></div>
         <dl class="metric-grid" id="metrics-summary"></dl>
         <p class="muted" id="metrics-empty">Metrics will appear after the first committed update.</p>
         <div class="chart-grid" id="metrics-charts" hidden>
-          <figure><figcaption>Training and validation loss</figcaption><canvas id="loss-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption id="work-caption">Useful work per second</figcaption><canvas id="throughput-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption id="worker-caption">Worker work per compute second</figcaption><canvas id="worker-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Examples per worker</figcaption><canvas id="allocation-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Measured transfer time per worker</figcaption><canvas id="transfer-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Reported GPU utilization</figcaption><canvas id="utilization-chart" width="440" height="136"></canvas></figure>
-          <figure><figcaption>Reported VRAM in use</figcaption><canvas id="memory-chart" width="440" height="136"></canvas></figure>
+          <figure><figcaption id="worker-caption">Per-device compute rate (excludes sync)</figcaption><canvas id="worker-chart" width="440" height="148"></canvas></figure>
+          <figure><figcaption>Examples per worker (allocation)</figcaption><canvas id="allocation-chart" width="440" height="148"></canvas></figure>
+          <figure><figcaption>Measured transfer time per worker (s)</figcaption><canvas id="transfer-chart" width="440" height="148"></canvas></figure>
+          <figure><figcaption>Reported GPU utilization (%)</figcaption><canvas id="utilization-chart" width="440" height="148"></canvas></figure>
+          <figure><figcaption>Reported VRAM in use (GiB)</figcaption><canvas id="memory-chart" width="440" height="148"></canvas></figure>
         </div>
       </section>
       <p class="muted background" id="background">Closing this window leaves training running. Reopen SE-315 to return to this job.</p>

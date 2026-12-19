@@ -60,9 +60,27 @@ function alertUser(message) {
   visible("alert", Boolean(message));
 }
 
-function copyNotice() {
-  alertUser("Pairing link copied. Send it privately.");
-  alertTimer = setTimeout(() => alertUser(""), 3500);
+function isFullModel(st = state, rep = report) {
+  const contract = st.workload_contract || rep?.workload_contract || rep?.training?.workload_contract;
+  const workload = st.workload || rep?.training?.workload;
+  const model = st.model || rep?.model || "";
+  return contract === "torch-supervised-v1" || workload === "pytorch-supervised" || /^PyTorch\//i.test(model);
+}
+
+function artifactNoun(st = state, rep = report) {
+  return isFullModel(st, rep) ? "model" : "adapter";
+}
+
+function artifactTitleNoun(st = state, rep = report) {
+  return isFullModel(st, rep) ? "Model" : "Adapter";
+}
+
+function copyText(value, label) {
+  if (!value) return;
+  navigator.clipboard?.writeText(value).then(
+    () => { alertUser(`Copied ${label}.`); alertTimer = setTimeout(() => alertUser(""), 2500); },
+    () => { alertUser(`Select and copy ${label} from Diagnostics.`); }
+  );
 }
 
 function settings() {
@@ -174,6 +192,11 @@ function renderHome() {
   byId("check").disabled = state.busy || submitting;
 }
 
+function copyNotice() {
+  alertUser("Pairing link copied. Send it privately.");
+  alertTimer = setTimeout(() => alertUser(""), 3500);
+}
+
 function renderExecution() {
   const execution = state.execution;
   visible("execution-panel", Boolean(execution));
@@ -184,25 +207,15 @@ function renderExecution() {
   }
   const plan = execution.plan;
   const planning = state.stage === "planning" && !plan;
-  const canManage = execution.elastic && plan && state.busy && state.stage !== "complete";
+  const terminal = ["complete", "stopped", "error"].includes(state.stage);
   const duration = seconds => seconds >= 60 ? `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s` : `${Math.round(seconds)}s`;
-  text("execution-title", plan ? `Using ${plan.selected.length} of ${execution.devices.length} reported devices` : "Available devices");
+  text("execution-title", planning ? "Select devices to start"
+    : plan ? `Scheduler plan (${plan.selected.length} of ${execution.devices.length} reported)` : "Available devices");
   const estimate = !plan ? (execution.elastic ? "Start whenever you’re ready. Guests can join during training." : "Start whenever you’re ready.")
-    : plan.seconds == null ? "Estimated completion unavailable. Compatible timing data is insufficient."
-      : `Estimated completion ${duration(plan.seconds)} · range ${plan.range.map(duration).join("–")}${plan.saved_seconds > 0 ? ` · estimated savings ${duration(plan.saved_seconds)} (${(plan.improvement * 100).toFixed(0)}%)` : ""}`;
-  const recent = report?.id === state.run_id ? report.updates.at(-1) : null;
-  const unit = recent?.work_unit || plan?.admission?.work_unit || (state.workload === "pytorch-supervised" ? "examples" : "targets");
-  const localEstimate = plan?.alternatives?.find(option => option.workers.length === 1)?.seconds;
-  const metrics = [
-    localEstimate != null && `Estimated local completion ${duration(localEstimate)}`,
-    plan?.admission?.gradient_wire_bytes != null && `Gradient upload per worker ${bytes(plan.admission.gradient_wire_bytes)}`,
-    recent?.communication_seconds != null && `Last update transfer ${fmt(recent.communication_seconds, 3)}s`,
-    recent?.communication_seconds > recent?.seconds / 2 && "Transfer exceeded half the last update time",
-    state.stage !== "complete" && execution.estimated_remaining_seconds != null && `Estimated remaining ${duration(execution.estimated_remaining_seconds)}`,
-    execution.throughput != null && `${Math.round(execution.throughput)} ${unit}/s last update`,
-    state.execution_elapsed != null && `Measured elapsed ${duration(state.execution_elapsed)}`
-  ].filter(Boolean);
-  text("execution-estimate", [estimate, ...metrics].join(" · "));
+    : terminal ? (plan.selected.length > 1 ? `Ran on ${plan.selected.length} devices.` : "Ran on local GPU.")
+    : plan.seconds == null ? "Estimated completion unavailable (insufficient compatible timing history)."
+      : `Estimated completion ${duration(plan.seconds)} (range ${plan.range.map(duration).join("–")})${plan.saved_seconds > 0 && plan.alternatives?.some(o => o.workers.length === 1 && o.seconds != null) ? ` · est. ${duration(plan.saved_seconds)} faster than local (${(plan.improvement * 100).toFixed(0)}%)` : ""}`;
+  text("execution-estimate", estimate);
   visible("membership-history", Boolean(execution.events?.length));
   byId("membership-events").replaceChildren(...(execution.events || []).map(event => {
     const item = document.createElement("li");
@@ -210,63 +223,31 @@ function renderExecution() {
     return item;
   }));
   const label = r => r === "host" ? "This PC" : `Guest ${r.slice(5) || 1}`;
-  byId("execution-devices").replaceChildren(...execution.devices.map(device => {
-    const item = document.createElement("li");
-    const caption = document.createElement("label");
-    if (planning && execution.mode === "manual" && device.role !== "host") {
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.disabled = !device.ready;
-      if (!device.ready) manualDevices.delete(device.role);
-      checkbox.checked = manualDevices.has(device.role);
-      checkbox.addEventListener("change", () => checkbox.checked ? manualDevices.add(device.role) : manualDevices.delete(device.role));
-      caption.append(checkbox);
-    }
-    const split = execution.allocation?.split || plan?.split || {};
-    const count = split[device.role];
-    const assigned = Object.values(split).reduce((sum, size) => sum + size, 0);
-    const stateLabel = plan ? count ? `Selected · ${(count * 100 / assigned).toFixed(0)}% of this batch` : "Standby"
-      : device.ready ? "Available" : "Waiting for GPU";
-    const lifecycle = {disconnected: "Temporarily disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
-      stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
-    const description = lifecycle[device.lifecycle] || stateLabel;
-    const client = state.clients?.[device.role];
-    const free = client?.free_vram_mib ?? device.free_mib;
-    const total = client?.total_vram_mib ?? device.total_mib;
-    const performance = report?.id === state.run_id ? report.updates.at(-1)?.workers[device.role] : null;
-    const age = client?.observed_unix == null ? null : Math.max(0, Date.now() / 1000 - client.observed_unix);
-    caption.append([label(device.role), device.name, description,
-      count != null && count + " examples", free != null && total != null && free + "/" + total + " MiB free",
-      device.rtt != null && Math.round(device.rtt * 1000) + " ms RTT",
-      (performance?.work_units_per_compute_second ?? performance?.targets_per_compute_second) != null &&
-        fmt(performance.work_units_per_compute_second ?? performance.targets_per_compute_second) + " " + unit + "/s",
-      age != null && "Seen " + formatDuration(age) + " ago"].filter(Boolean).join(" · "));
-    item.append(caption);
-    if (canManage && device.role !== "host" && !["revoked", "stopped"].includes(device.lifecycle)) {
-      const addAction = (message, data, parent = item) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "quiet";
-        button.textContent = message;
-        button.addEventListener("click", async () => {
-          if (data.action === "revoke" && !window.confirm("Revoke this device’s access to the job?")) return;
-          try { state = await api("execution-control", {...data, role: device.role}); render(); }
-          catch (error) { alertUser(error.message); }
-        });
-        parent.append(" ", button);
-      };
-      if (execution.mode === "manual") addAction(count ? "Remove from training" : "Allow to train", {action: "allow", allowed: !count});
-      {
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.textContent = "Enrollment";
-        details.append(summary);
-        addAction("Revoke access", {action: "revoke"}, details);
-        item.append(details);
+  // Only render pre-start manual device selector here; live/completed workers live in the single consolidated #workers view.
+  visible("execution-devices", planning);
+  if (planning) {
+    byId("execution-devices").replaceChildren(...execution.devices.map(device => {
+      const item = document.createElement("li");
+      const caption = document.createElement("label");
+      if (execution.mode === "manual" && device.role !== "host") {
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.disabled = !device.ready;
+        if (!device.ready) manualDevices.delete(device.role);
+        checkbox.checked = manualDevices.has(device.role);
+        checkbox.addEventListener("change", () => checkbox.checked ? manualDevices.add(device.role) : manualDevices.delete(device.role));
+        caption.append(checkbox);
       }
-    }
-    return item;
-  }));
+      const stateLabel = device.ready ? "Available" : "Waiting for GPU";
+      caption.append([label(device.role), device.name, stateLabel,
+        device.free_mib != null && device.total_mib != null && `${device.free_mib}/${device.total_mib} MiB free`,
+        device.rtt != null && `${Math.round(device.rtt * 1000)} ms RTT`].filter(Boolean).join(" · "));
+      item.append(caption);
+      return item;
+    }));
+  } else {
+    byId("execution-devices").replaceChildren();
+  }
   visible("execution-start", planning);
   visible("execution-why", Boolean(plan));
   const reasons = Object.entries(plan?.reasons || {});
@@ -279,59 +260,167 @@ function renderJob() {
   renderExecution();
   const jobRole = state.role || role;
   const terminal = ["complete", "stopped", "error"].includes(state.stage);
-  text("job-title", titles[jobRole]);
+  const activeRep = state.run_id && report?.id === state.run_id ? report : null;
+  const fullModel = isFullModel(state, activeRep);
+  const modelName = activeRep?.model || state.model || "Qwen/Qwen2.5-0.5B";
+  text("job-title", `${modelName} — ${titles[jobRole] || "Training"}`);
   const policy = {solo: "1 worker · Prefetch on", equal: fixed(state.batch), adaptive: "Automatic split", fixed: "Fixed allocation"}[state.policy];
-  text("job-subline", [(state.model || "Qwen2.5-0.5B") + " · LoRA", state.batch && `Batch ${state.batch}`, policy,
+  const trainingKind = fullModel ? "Full model" : "LoRA adapter";
+  text("job-subline", [trainingKind, state.batch && `Batch ${state.batch}`, policy,
     deliveryLabel(state.delivery), jobRole !== "solo" && state.delivery && (state.prefetch ? "Prefetch one batch" : "Prefetch off")]
     .filter(Boolean).join("  ·  "));
   byId("stage").dataset.kind = state.stage || "";
-  text("stage", stages[state.stage] || "Opening job");
-  visible("notebook-job", Boolean(state.project_id || (jobRole === "guest" && state.dataset_fingerprint)));
-  if (state.project_id || state.dataset_fingerprint) {
-    text("notebook-job", [
-      (state.coordinator_job || (jobRole === "guest" && state.job)) && `Job ${state.coordinator_job || state.job}`,
-      state.dataset_fingerprint && `Submitted data ${state.dataset_fingerprint.slice(0, 12)}`,
-      state.adapter_path && `Adapter ${state.adapter_path}`
-    ].filter(Boolean).join(" · "));
-  }
+  const stageLabel = state.stage === "exporting" ? `Exporting ${artifactNoun(state, activeRep)}` : (stages[state.stage] || "Opening job");
+  text("stage", stageLabel);
   text("commit-label", "Committed updates");
   text("commits", state.step || 0);
   text("maximum", state.maximum ? `/ ${state.maximum}` : "");
   byId("progress").max = state.maximum || 1;
   byId("progress").value = state.step || 0;
 
+  // Hide stale ETA on completed jobs; show ETA only while running
+  const showEta = !terminal && state.busy && state.execution?.estimated_remaining_seconds != null;
+  text("eta-label", showEta ? `Est. remaining ${formatDuration(state.execution.estimated_remaining_seconds)}` : "");
+
+  // Prominent completed-job action bar
+  const completed = state.stage === "complete";
+  visible("completed-actions", completed);
+  if (completed) {
+    text("completed-heading", `${artifactTitleNoun(state, activeRep)} export complete`);
+    const elapsedSec = activeRep?.elapsed_seconds ?? (activeRep?.started_at ? (activeRep.finished_at || Date.now() / 1000) - activeRep.started_at : state.execution_elapsed);
+    text("completed-summary", [
+      `${state.step || 0} committed updates`,
+      elapsedSec != null && `Final elapsed ${formatDuration(elapsedSec)}`,
+      activeRep?.held_out_metrics?.accuracy != null && `Held-out accuracy ${fmt(activeRep.held_out_metrics.accuracy * 100)}%`,
+      activeRep?.held_out_metrics?.rmse != null && `Held-out RMSE ${fmt(activeRep.held_out_metrics.rmse, 4)}`,
+      activeRep?.held_out_loss != null && `Held-out loss ${fmt(activeRep.held_out_loss, 4)}`
+    ].filter(Boolean).join(" · "));
+    text("open-artifact-primary", `Open ${artifactNoun(state, activeRep)}`);
+    visible("open-artifact-primary", Boolean(state.adapter_path || state.checkpoint));
+    visible("export-json-primary", Boolean(state.run_id));
+    visible("export-csv-primary", Boolean(state.run_id));
+    visible("compare-runs-primary", (state.history || []).length >= 2);
+  }
+
+  // Consolidated single worker view (combining execution.devices + clients + contributions)
   const clients = state.clients || {};
-  const identities = (state.execution?.plan?.selected || ["host", "guest"]).map(r => clients[r]?.gpu_uuid).filter(Boolean);
+  const execution = state.execution;
+  const plan = execution?.plan;
+  const split = execution?.allocation?.split || plan?.split || state.last_allocation || {};
+  const assignedTotal = Object.values(split).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const execDevices = Object.fromEntries((execution?.devices || []).map(d => [d.role, d]));
+  const identities = (plan?.selected || Object.keys(clients)).map(r => clients[r]?.gpu_uuid).filter(Boolean);
   const sameGpu = identities.length > new Set(identities).size;
   text("topology", sameGpu ? "Workers sharing a physical GPU" : jobRole === "solo" ? "Local GPU" : "");
-  const roles = jobRole === "solo" ? ["host"] : jobRole === "guest" ? [state.lending_role || "guest"]
-    : state.execution ? state.execution.plan?.selected || [] : ["host", "guest"];
-  const names = {host: jobRole === "solo" ? "Local worker" : "Host", guest: jobRole === "guest" ? "Your GPU" : "Guest"};
+
+  const roleSet = new Set();
+  if (jobRole === "solo") roleSet.add("host");
+  else if (jobRole === "guest") roleSet.add(state.lending_role || "guest");
+  else {
+    (execution?.devices || []).forEach(d => roleSet.add(d.role));
+    (plan?.selected || []).forEach(r => roleSet.add(r));
+    Object.keys(clients).forEach(r => roleSet.add(r));
+    Object.keys(execution?.contributions || {}).forEach(r => roleSet.add(r));
+    if (!roleSet.size) { roleSet.add("host"); roleSet.add("guest"); }
+  }
+  const roles = [...roleSet].sort((a, b) => (a === "host" ? -1 : b === "host" ? 1 : a.localeCompare(b)));
+  const names = {host: jobRole === "solo" ? "Local worker" : "This PC (Host)", guest: jobRole === "guest" ? "Your GPU" : "Guest 1"};
+  const roleLabel = r => names[r] || (r.startsWith("guest") ? `Guest ${r.slice(5) || 1}` : r);
   const pending = state.pending || [];
   const connected = client => Boolean(client?.observed_unix && Date.now() / 1000 - client.observed_unix < 12 &&
                                       !["left", "error", "complete"].includes(client.phase));
+  const recent = activeRep?.updates?.at(-1);
+  const unit = recent?.work_unit || plan?.admission?.work_unit || (fullModel ? "examples" : "targets");
+  const canManage = execution?.elastic && plan && state.busy && !terminal;
+  const lifecycleLabels = {disconnected: "Disconnected", unavailable: "GPU unavailable", paused: "Paused by owner",
+    stalled: "Stalled", stopped: "Stopped by owner", revoked: "Revoked", profiling: "Preparing GPU", waiting: "Waiting for GPU"};
+
   byId("workers").replaceChildren(...roles.map(workerRole => {
     const client = clients[workerRole];
-    const allocation = state.last_allocation?.[workerRole];
-    const container = document.createElement("div");
-    container.className = "worker";
+    const dev = execDevices[workerRole];
+    const allocation = state.last_allocation?.[workerRole] ?? split[workerRole];
+    const countDone = jobRole === "guest" ? state.guest_participation?.committed_receipts
+      : (execution?.contributions?.[workerRole] ?? (activeRep ? activeRep.updates.filter(u => u.workers?.[workerRole]).length : null));
+    const perf = recent?.workers?.[workerRole];
+    const row = document.createElement("div");
+    row.className = "worker-row";
+
+    const head = document.createElement("div");
+    head.className = "worker-head";
     const title = document.createElement("strong");
-    title.textContent = jobRole === "guest" ? "Your GPU" : names[workerRole] || workerRole;
-    const count = document.createElement("span");
-    count.className = "allocation";
-    count.textContent = allocation === undefined ? "—" : `${allocation} examples last update`;
-    const detail = document.createElement("small");
-    const condition = state.stage === "standby" ? "Connected · On standby"
-      : state.stage === "complete" ? "Finished" : terminal ? "Stopped"
-      : pending.includes(workerRole) ? "Receipt received" : connected(client)
-        ? ({preflight:"Connected, waiting for GPU", verifying:"Checking CUDA", Ready:"GPU ready", running:"Training"}[client.phase] || "Connected")
-        : client?.phase === "left" ? "Disconnected" : "Waiting to connect";
-    const gpuName = client?.gpu_name || (workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host") && state.gpu?.name);
-    const countDone = jobRole === "guest" ? state.guest_participation?.committed_receipts : state.execution?.contributions?.[workerRole];
-    detail.textContent = [condition, gpuName, countDone != null && `${countDone} committed contributions`].filter(Boolean).join(" · ");
-    container.append(title, count, detail);
-    return container;
+    title.textContent = roleLabel(workerRole);
+    const badge = document.createElement("span");
+    badge.className = "worker-badge";
+    let statusText, badgeState = "active";
+    if (dev?.lifecycle && lifecycleLabels[dev.lifecycle]) {
+      statusText = lifecycleLabels[dev.lifecycle];
+      badgeState = ["disconnected", "unavailable", "stalled", "revoked"].includes(dev.lifecycle) ? "error" : "inactive";
+    } else if (state.stage === "standby") {
+      statusText = "On standby"; badgeState = "standby";
+    } else if (completed) {
+      statusText = countDone ? "Contributed" : "Standby";
+      badgeState = countDone ? "active" : "standby";
+    } else if (terminal) {
+      statusText = "Stopped"; badgeState = "inactive";
+    } else if (pending.includes(workerRole)) {
+      statusText = "Receipt received";
+    } else if (connected(client)) {
+      statusText = {preflight: "Waiting for GPU", verifying: "Checking CUDA", Ready: "GPU ready", running: "Training"}[client.phase] || "Active";
+    } else if (plan && !split[workerRole]) {
+      statusText = "Standby"; badgeState = "standby";
+    } else if (client?.phase === "left") {
+      statusText = "Disconnected"; badgeState = "error";
+    } else {
+      statusText = dev?.ready ? "Ready" : "Waiting"; badgeState = "inactive";
+    }
+    badge.textContent = statusText;
+    badge.dataset.state = badgeState;
+    head.append(title, badge);
+
+    const allocEl = document.createElement("span");
+    allocEl.className = "allocation";
+    const pct = allocation != null && assignedTotal > 0 ? ` (${Math.round(allocation * 100 / assignedTotal)}%)` : "";
+    allocEl.textContent = allocation === undefined ? "0 examples" : `${allocation} examples${pct}`;
+
+    const gpuName = client?.gpu_name || dev?.name || (workerRole === (jobRole === "guest" ? state.lending_role || "guest" : "host") && state.gpu?.name);
+    const free = client?.free_vram_mib ?? dev?.free_mib;
+    const total = client?.total_vram_mib ?? dev?.total_mib;
+    const computeRate = perf?.work_units_per_compute_second ?? perf?.targets_per_compute_second;
+    const meta = document.createElement("div");
+    meta.className = "worker-meta";
+    meta.textContent = [
+      gpuName,
+      countDone != null && `${countDone} committed update${countDone === 1 ? "" : "s"}`,
+      computeRate != null && `${fmt(computeRate)} ${unit}/s compute-only`,
+      free != null && total != null && `${free}/${total} MiB VRAM free`,
+      dev?.rtt != null && `${Math.round(dev.rtt * 1000)} ms RTT`
+    ].filter(Boolean).join(" · ");
+
+    row.append(head, allocEl, meta);
+
+    if (canManage && workerRole !== "host" && dev && !["revoked", "stopped"].includes(dev.lifecycle)) {
+      const controls = document.createElement("div");
+      controls.className = "worker-controls";
+      const addAction = (labelText, payload) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiet diag-copy";
+        btn.textContent = labelText;
+        btn.addEventListener("click", async () => {
+          if (payload.action === "revoke" && !window.confirm("Revoke this device’s access to the job?")) return;
+          try { state = await api("execution-control", {...payload, role: workerRole}); render(); }
+          catch (error) { alertUser(error.message); }
+        });
+        controls.append(btn);
+      };
+      if (execution.mode === "manual") addAction(split[workerRole] ? "Remove from training" : "Allow to train", {action: "allow", allowed: !split[workerRole]});
+      addAction("Revoke access", {action: "revoke"});
+      row.append(controls);
+    }
+    return row;
   }));
+
+  // Compact allocation history (show only initial + changes + last if long, or full short list)
   const history = state.allocation_history || [];
   const decision = state.scheduler_decision || history.at(-1);
   const historyShown = ["shared", "auto"].includes(jobRole) && (decision || history.length);
@@ -339,13 +428,45 @@ function renderJob() {
   if (historyShown) {
     text("decision", {warming: "Warming up on committed updates", kept: "Kept the previous split",
       changed: "Adjusted the split using measured work", fixed: "Fixed equal split"}[decision?.decision] || decision?.reason || "");
-    byId("history-list").replaceChildren(...history.map(entry => {
+    const compact = history.filter((entry, idx) => idx === 0 || idx === history.length - 1 ||
+      JSON.stringify(entry.split) !== JSON.stringify(history[idx - 1].split));
+    byId("history-list").replaceChildren(...compact.map(entry => {
       const item = document.createElement("li");
-      const amounts = Object.entries(entry.split).map(([device, examples]) => `${names[device] || device} ${examples}`);
+      const amounts = Object.entries(entry.split).map(([device, examples]) => `${roleLabel(device)} ${examples}`);
       item.textContent = [`Step ${entry.step}`, ...amounts].join(" · ");
       return item;
     }));
   }
+
+  // Diagnostics & paths (expandable, with copy actions)
+  const diagEntries = [
+    (state.run_id || state.coordinator_job || state.job) && ["Job ID", state.run_id || state.coordinator_job || state.job, true],
+    state.dataset_fingerprint && ["Dataset fingerprint", state.dataset_fingerprint, true],
+    state.adapter_path && [`Exported ${artifactNoun(state, activeRep)} path`, state.adapter_path, true],
+    state.checkpoint && ["Checkpoint SQLite path", state.checkpoint, true],
+    plan?.admission?.gradient_wire_bytes != null && ["Gradient upload per worker", bytes(plan.admission.gradient_wire_bytes), false],
+    recent?.communication_seconds != null && ["Last update transfer time", `${fmt(recent.communication_seconds, 3)} s`, false],
+    state.execution_elapsed != null && ["Coordinator step window", formatDuration(state.execution_elapsed), false],
+  ].filter(Boolean);
+  byId("diagnostics-list").replaceChildren(...diagEntries.map(([k, v, copyable]) => {
+    const wrap = document.createElement("div");
+    wrap.className = "diag-item";
+    wrap.append(
+      Object.assign(document.createElement("dt"), {textContent: k}),
+      Object.assign(document.createElement("dd"), {textContent: String(v)})
+    );
+    if (copyable) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiet diag-copy";
+      btn.textContent = "Copy";
+      btn.setAttribute("aria-label", `Copy ${k}`);
+      btn.addEventListener("click", () => copyText(String(v), k));
+      wrap.append(btn);
+    }
+    return wrap;
+  }));
+
   const lendingRole = state.lending_role || "guest";
   const last = state.last_inputs?.[lendingRole];
   const preview = state.prefetched?.[lendingRole];
@@ -359,6 +480,9 @@ function renderJob() {
     if (last?.mode) text("input-metrics", `${last.requests} input request(s) · ${bytes(last.bytes)} · ${(last.wait_seconds || 0).toFixed(3)} s exposed input wait`);
   }
   let message = state.message || "";
+  if (fullModel && /adapter export complete/i.test(message)) {
+    message = message.replace(/adapter export complete/i, "model export complete");
+  }
   if (state.stage === "waiting") {
     if (jobRole === "guest") message = "Your receipt was accepted. Waiting for the host or the other receipt.";
     else if (connected(clients.guest) && clients.guest.phase === "preflight")
@@ -384,7 +508,7 @@ function renderJob() {
     byId("download-progress").value = progressed;
     text("download-text", `${bytes(state.total_assets - progressed)} remaining of ${bytes(state.total_assets)}`);
   }
-  visible("checkpoint", Boolean(state.checkpoint));
+  visible("open-checkpoint", Boolean(state.checkpoint));
   text("checkpoint-path", state.checkpoint || "");
   byId("open-checkpoint").disabled = !state.step && !["stopped", "complete"].includes(state.stage);
   visible("auto-pause-note", Boolean(state.auto_pause_note));
@@ -422,55 +546,107 @@ const formatDuration = seconds => Number.isFinite(seconds)
   : "Unavailable";
 const fmt = (number, digits = 0) => Number.isFinite(number) ? number.toFixed(digits) : "Unavailable";
 
-function chart(id, series, unit = "") {
+function chart(id, series, unit = "", options = {}) {
   const canvas = byId(id);
   const ctx = canvas.getContext("2d");
   const colors = ["#146653", "#285d9c", "#9c4a24", "#7e4b96", "#4d681d", "#9c3257", "#42696d", "#684f3e"];
   const entries = Object.entries(series).filter(([, values]) => values.some(Number.isFinite));
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = "12px system-ui";
+  ctx.font = "11px system-ui, Segoe UI, sans-serif";
   ctx.fillStyle = "#536774";
   if (!entries.length) {
-    ctx.fillText("No measurements available", 10, 32);
+    ctx.fillText("No measurements available yet", 12, 34);
     canvas.setAttribute("aria-label", "No measurements available");
     return;
   }
   const all = entries.flatMap(([, values]) => values.filter(Number.isFinite));
   const low = Math.min(...all);
   const high = Math.max(...all);
-  const last = entries.map(([label, values]) => label + " " + fmt(values.at(-1), 2) + unit);
+  const maxLen = Math.max(...entries.map(([, values]) => values.length));
+  const hasMissing = entries.some(([name, values]) => !/held-out|validation/i.test(name) && values.some(v => !Number.isFinite(v)));
+  const last = entries.map(([label, values]) => {
+    const valid = values.filter(Number.isFinite);
+    return `${label} ${fmt(valid.at(-1), 2)}${unit}`;
+  });
   canvas.setAttribute("aria-label", last.join(", "));
-  const left = 57, right = 421, bottom = 93, top = 16;
-  ctx.fillText(fmt(high, 1) + unit, 3, top + 4);
-  ctx.fillText(fmt(low, 1) + unit, 3, bottom + 4);
-  ctx.strokeStyle = "#d8e3e6";
+  const left = 64, right = canvas.width - 16, top = 16, bottom = canvas.height - 46;
+  const mid = (top + bottom) / 2;
+
+  // Grid & frame
+  ctx.strokeStyle = "#e6efef";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(left, mid);
+  ctx.lineTo(right, mid);
+  ctx.stroke();
+  ctx.strokeStyle = "#cddce0";
   ctx.strokeRect(left, top, right - left, bottom - top);
+
+  // Y-axis labels (right-aligned so long units never overlap the plot frame)
+  ctx.fillStyle = "#465b67";
+  const digits = high - low < 1 ? 3 : 1;
+  const tickUnit = unit.trim().length <= 4 ? unit : "";
+  ctx.textAlign = "right";
+  ctx.fillText(fmt(high, digits) + tickUnit, left - 6, top + 8);
+  ctx.fillText(fmt(low, digits) + tickUnit, left - 6, bottom + 2);
+  ctx.textAlign = "left";
+
+  // X-axis step labels
+  const xLabel = options.xLabel || "Step";
+  ctx.fillText(`${xLabel} 1`, left, bottom + 14);
+  if (maxLen > 1) {
+    const endText = `${xLabel} ${maxLen}`;
+    ctx.fillText(endText, Math.max(left + 56, right - ctx.measureText(endText).width), bottom + 14);
+  }
+  if (hasMissing) {
+    const gapText = "gaps = missing samples";
+    ctx.fillStyle = "#6c7f8a";
+    ctx.fillText(gapText, left + (right - left - ctx.measureText(gapText).width) / 2, bottom + 14);
+  }
+
   entries.forEach(([name, values], index) => {
-    ctx.fillStyle = ctx.strokeStyle = colors[index % colors.length];
-    ctx.lineWidth = 2;
+    const color = colors[index % colors.length];
+    const isEval = /held-out|validation/i.test(name);
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.lineWidth = isEval ? 1.5 : 2;
     let previous = null;
     values.forEach((value, offset) => {
       if (!Number.isFinite(value)) { previous = null; return; }
-      const x = values.length === 1 ? left + 8 : left + offset * (right - left) / (values.length - 1);
-      const y = high === low ? (top + bottom) / 2 : bottom - (value - low) * (bottom - top) / (high - low);
-      if (previous) {
+      const x = maxLen <= 1 ? left + 12 : left + offset * (right - left) / (maxLen - 1);
+      const y = high === low ? mid : bottom - (value - low) * (bottom - top) / (high - low);
+      if (previous && !isEval) {
         ctx.beginPath();
         ctx.moveTo(...previous);
         ctx.lineTo(x, y);
         ctx.stroke();
       }
-      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      if (isEval) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 4);
+        ctx.lineTo(x + 4, y);
+        ctx.lineTo(x, y + 4);
+        ctx.lineTo(x - 4, y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      }
       previous = [x, y];
     });
-    ctx.fillText(name, left + (index % 5) * 68, 110 + Math.floor(index / 5) * 16);
+    const lx = left + (index % 4) * 106;
+    const ly = bottom + 31 + Math.floor(index / 4) * 14;
+    ctx.fillRect(lx, ly - 8, 8, 8);
+    ctx.fillStyle = "#223845";
+    ctx.fillText(name, lx + 12, ly);
   });
 }
 
 function renderMetrics() {
   const active = state.run_id && report?.id === state.run_id ? report : null;
+  const terminal = ["complete", "stopped", "error"].includes(state.stage);
+  const completed = state.stage === "complete";
   visible("training-metrics", Boolean(state.run_id));
-  if (!state.run_id) return;
-  if (sampleRun !== state.run_id) {
+  if (state.run_id && sampleRun !== state.run_id) {
     deviceSamples = [];
     sampleRun = state.run_id;
   }
@@ -489,10 +665,51 @@ function renderMetrics() {
   const last = points.at(-1);
   const remaining = state.maximum == null ? null : Math.max(0, state.maximum - (state.step || 0));
   const running = !state.busy ? 0 : state.execution?.active?.length ?? (state.stage === "training"
-    ? Object.values(state.clients || {}).filter(client => ["running", "training"].includes(client.phase)).length : null);
+    ? Object.values(state.clients || {}).filter(client => ["running", "training"].includes(client.phase)).length : 0);
+  const contributedRoles = new Set([
+    ...Object.entries(state.execution?.contributions || {}).filter(([, c]) => c > 0).map(([r]) => r),
+    ...points.flatMap(p => Object.keys(p.workers || {}))
+  ]);
+  const contributed = contributedRoles.size;
+
+  // Populate top KPI strip
+  const elapsedSec = active?.elapsed_seconds ?? (active?.started_at ? (active.finished_at || Date.now() / 1000) - active.started_at : state.execution_elapsed);
+  text("kpi-elapsed", elapsedSec != null ? formatDuration(elapsedSec) : "—");
+  text("kpi-elapsed-note", active?.started_at ? "Start to export" : state.execution_elapsed != null ? "Coordinator window" : "Waiting to start");
+  const unit = last?.work_unit || state.execution?.plan?.admission?.work_unit || (isFullModel(state, active) ? "examples" : "targets");
+  const rate = last?.work_units_per_second ?? last?.targets_per_second ?? state.execution?.throughput;
+  text("kpi-throughput-label", `Useful ${unit}/s`);
+  text("kpi-throughput", rate != null ? `${fmt(rate)} ${unit}/s` : "—");
+  if (active?.held_out_metrics?.accuracy != null) {
+    text("kpi-quality-label", "Held-out accuracy");
+    text("kpi-quality", `${fmt(active.held_out_metrics.accuracy * 100)}%`);
+    text("kpi-quality-note", active.held_out_loss != null ? `Held-out loss ${fmt(active.held_out_loss, 4)}` : "Held-out evaluation");
+  } else if (active?.held_out_metrics?.rmse != null) {
+    text("kpi-quality-label", "Held-out RMSE");
+    text("kpi-quality", fmt(active.held_out_metrics.rmse, 4));
+    text("kpi-quality-note", active.held_out_metrics.mae != null ? `MAE ${fmt(active.held_out_metrics.mae, 4)}` : "Held-out evaluation");
+  } else if (active?.held_out_loss != null) {
+    text("kpi-quality-label", "Held-out loss");
+    text("kpi-quality", fmt(active.held_out_loss, 4));
+    text("kpi-quality-note", active.perplexity != null ? `Perplexity ${fmt(active.perplexity, 2)}` : "Held-out evaluation");
+  } else if (last?.training_loss != null) {
+    text("kpi-quality-label", "Training loss");
+    text("kpi-quality", fmt(last.training_loss, 4));
+    text("kpi-quality-note", `Update ${state.step || points.length}`);
+  } else {
+    text("kpi-quality-label", "Quality metric");
+    text("kpi-quality", "—");
+    text("kpi-quality-note", "After first commit");
+  }
+  text("kpi-gpus", `${running} active · ${contributed} used`);
+  text("kpi-gpus-note", completed ? `${contributed} GPU${contributed === 1 ? "" : "s"} contributed` : "Active now · contributed");
+
+  visible("primary-charts", Boolean(last));
+  if (!state.run_id) return;
   text("metrics-run", state.run_id);
   const fields = {
     Model: active?.model || state.model || "Qwen/Qwen2.5-0.5B",
+    "Artifact type": isFullModel(state, active) ? "Full model" : "LoRA adapter",
     Dataset: active?.dataset || (state.project_id ? "Notebook submission" : "Built-in Qwen reference dataset"),
     "Global batch": state.batch ?? active?.training?.global_batch,
     ...(active?.training?.optimizer ? {Optimizer: active.training.optimizer.toUpperCase()} : {}),
@@ -505,11 +722,12 @@ function renderMetrics() {
       "GPU preflight peak": (state.required_vram_bytes / 2 ** 20).toFixed(1) + " MiB"
     }),
     "Completed updates": state.step || 0,
-    "Remaining updates": remaining,
-    Elapsed: active?.started_at ? formatDuration((active.finished_at || Date.now() / 1000) - active.started_at) : null,
-    "Estimated remaining": remaining === 0 ? "0s" : formatDuration(state.execution?.estimated_remaining_seconds),
-    "Active GPUs": running,
-    "Latest commit": state.step || null,
+    ...(!terminal && remaining > 0 ? {"Remaining updates": remaining} : {}),
+    "End-to-end elapsed": elapsedSec != null ? formatDuration(elapsedSec) : null,
+    ...(!terminal && remaining > 0 && state.execution?.estimated_remaining_seconds != null
+      ? {"Estimated remaining": formatDuration(state.execution.estimated_remaining_seconds)} : {}),
+    "Active GPUs now": running,
+    "Contributed GPUs": contributed,
     "Training loss": fmt(last?.training_loss, 4),
     ...(active?.held_out_loss == null ? {} : {
       [active.training?.loss === "mse" && active.training?.reduction !== "sum" ? "Held-out MSE" : "Held-out loss"]:
@@ -522,8 +740,8 @@ function renderMetrics() {
     ...(last?.communication_seconds == null ? {} : {"Communication per update": fmt(last.communication_seconds, 3) + " s"}),
     ...(last?.gradient_sync_seconds == null ? {} : {"Gradient exchange": fmt(last.gradient_sync_seconds, 3) + " s"}),
     ...(last?.work_unit
-      ? {"Work per second": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
-      : last?.valid_targets != null ? {"Targets per second": fmt(last.targets_per_second)} : {}),
+      ? {"End-to-end work rate": (fmt(last.work_units_per_second) ?? "") + " " + last.work_unit + "/s"}
+      : last?.valid_targets != null ? {"End-to-end targets/s": fmt(last.targets_per_second)} : {}),
     ...Object.fromEntries(Object.entries(active?.held_out_metrics || {})
       .filter(([name, value]) => !["accuracy", "mae", "rmse"].includes(name) && Number.isFinite(value))
       .map(([name, value]) => ["Held-out " + name.replaceAll("_", " "), fmt(value, 4)])),
@@ -538,25 +756,27 @@ function renderMetrics() {
   visible("metrics-charts", Boolean(last));
   if (!last) return;
   const validation = points.map(point => point.evaluation?.loss);
+  if (!validation.some(Number.isFinite) && Number.isFinite(active?.held_out_loss) && points.length) {
+    validation[points.length - 1] = active.held_out_loss;
+  }
   chart("loss-chart", {Training: points.map(point => point.training_loss),
-    ...(validation.some(Number.isFinite) ? {Validation: validation} : {})});
-  const unit = last.work_unit || (last.valid_targets == null ? "examples" : "targets");
-  text("work-caption", `${unit[0].toUpperCase() + unit.slice(1)} per second`);
-  text("worker-caption", `Worker ${unit} per compute second`);
-  chart("throughput-chart", {[unit]: points.map(point => point.work_units_per_second ?? point.targets_per_second)});
+    ...(validation.some(Number.isFinite) ? {"Held-out eval": validation} : {})}, "");
+  text("work-caption", `End-to-end ${unit} per second (${unit}/s, includes sync)`);
+  text("worker-caption", `Per-device compute rate (${unit}/s, compute-only)`);
+  chart("throughput-chart", {[`${unit}/s`]: points.map(point => point.work_units_per_second ?? point.targets_per_second)}, ` ${unit}/s`);
   const label = role => role === "host" ? "This PC" : "Guest " + (role.slice(5) || "1");
   const roles = [...new Set(points.flatMap(point => Object.keys(point.workers)))].sort();
   const series = field => Object.fromEntries(roles.map(role =>
     [label(role), points.map(point => point.workers[role]?.[field])]));
-  chart("worker-chart", series(last.work_unit ? "work_units_per_compute_second" : "targets_per_compute_second"));
-  chart("allocation-chart", series("examples"));
+  chart("worker-chart", series(last.work_unit ? "work_units_per_compute_second" : "targets_per_compute_second"), ` ${unit}/s`);
+  chart("allocation-chart", series("examples"), " ex");
   chart("transfer-chart", series("transfer_seconds"), "s");
   const devices = [...new Set(deviceSamples.flatMap(sample => sample.hardware.map(device => device.role)))].sort();
   const readings = convert => Object.fromEntries(devices.map(role =>
     [label(role), deviceSamples.map(sample => convert(sample.hardware.find(device => device.role === role)))]));
-  chart("utilization-chart", readings(device => device?.utilization), "%");
+  chart("utilization-chart", readings(device => device?.utilization), "%", {xLabel: "Sample"});
   chart("memory-chart", readings(device => device?.total_mib != null && device?.free_mib != null
-    ? (device.total_mib - device.free_mib) / 1024 : null), " GiB");
+    ? (device.total_mib - device.free_mib) / 1024 : null), " GiB", {xLabel: "Sample"});
 }
 
 function renderReports() {
@@ -846,6 +1066,24 @@ byId("browse").addEventListener("click", async () => {
 byId("open-checkpoint").addEventListener("click", async () => {
   try { await api("checkpoint", {}); }
   catch (error) { alertUser(error.message); }
+});
+byId("open-artifact-primary").addEventListener("click", async () => {
+  try {
+    if (state.run_id && state.adapter_path) await api("report-artifact", {id: state.run_id});
+    else await api("checkpoint", {});
+  } catch (error) { alertUser(error.message); }
+});
+byId("export-json-primary").addEventListener("click", () => {
+  if (state.run_id) { byId("report-job").value = state.run_id; downloadReport("json"); }
+});
+byId("export-csv-primary").addEventListener("click", () => {
+  if (state.run_id) { byId("report-job").value = state.run_id; downloadReport("csv"); }
+});
+byId("compare-runs-primary").addEventListener("click", () => {
+  const panel = byId("job-reports");
+  panel.open = true;
+  if (state.run_id) byId("report-job").value = state.run_id;
+  panel.scrollIntoView({behavior: "smooth", block: "start"});
 });
 function copyPairing(action) {
   return async () => {
