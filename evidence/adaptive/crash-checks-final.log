@@ -1,0 +1,4 @@
+{"created": "661a2d72fce1708c478b2773", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "d9f1a28a645571f2c7fa61b8", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "867197711aa84eb4c428ce55", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"pass": true, "scenarios": 3}

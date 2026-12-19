@@ -1,0 +1,1 @@
+{"pass": true, "gpu": "NVIDIA GeForce RTX 5060 Ti", "precision": "fp32", "microbatch": 1, "valid_targets": 2032, "trainable_parameters": 270336, "version": 0, "data_transfer_bytes": 0, "data_transfer_seconds": 0.0, "data_files_fetched": 0}

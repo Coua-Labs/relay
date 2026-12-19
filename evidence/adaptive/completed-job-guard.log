@@ -1,0 +1,3 @@
+[preflight] Checking GPU, Docker, network and disk before large downloads.
+GPU 0: NVIDIA GeForce RTX 5060 Ti; 14525 MiB free; driver 616.92
+JOB_COMPLETE: host must create a fresh job or extend this bounded job before joining.

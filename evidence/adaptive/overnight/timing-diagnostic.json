@@ -1,0 +1,62 @@
+{
+  "historical_windows_published_port_rtx_assignment": {
+    "samples": 90,
+    "median": 0.10962370250035747,
+    "p95": 69.61058255279877,
+    "max": 69.78319276199909,
+    "over_one_second": 39
+  },
+  "overnight_docker_bridge_rtx_assignment": {
+    "samples": 21,
+    "median": 0.0032032379967859015,
+    "p95": 0.0040551590027462225,
+    "max": 0.07137635500112083,
+    "over_one_second": 0
+  },
+  "scope": "Observational comparison of separate real warm-cache batch-32 equal blocks. Order and environment differed. No causal attribution to a specific transport subsystem.",
+  "historical_causal_bounds": [
+    {
+      "block": 1,
+      "step": 4,
+      "local_residual_seconds": 67.82001762599975,
+      "coordinator_step_to_result_seconds": 57.7245639820012,
+      "minimum_seconds_outside_current_commit_interval": 10.095453643998553
+    },
+    {
+      "block": 2,
+      "step": 5,
+      "local_residual_seconds": 69.02511334500014,
+      "coordinator_step_to_result_seconds": 49.332096698000896,
+      "minimum_seconds_outside_current_commit_interval": 19.69301664699924
+    },
+    {
+      "block": 3,
+      "step": 5,
+      "local_residual_seconds": 68.22081668300598,
+      "coordinator_step_to_result_seconds": 56.83366248799939,
+      "minimum_seconds_outside_current_commit_interval": 11.387154195006588
+    }
+  ],
+  "batch_128": {
+    "observed_guest_exchange_seconds": 17.1688848714997,
+    "observed_guest_compute_seconds": 0.21049344700008987,
+    "solo_step_seconds": 8.491301027999205,
+    "optimistic_max_guest_exchange_seconds": 8.280807580999115,
+    "optimistic_exchange_speedup_required": 2.073334599743012,
+    "scope": "Prediction assuming perfect overlap, a single guest example, and zero other guest or coordinator overhead."
+  },
+  "delay_fixed": {
+    "completed_rtx_targets_per_service_second": [
+      1637.5086071087894,
+      75.66027289097337,
+      1637.6934283018195
+    ]
+  },
+  "delay_adaptive": {
+    "completed_rtx_targets_per_service_second": [
+      1696.9116392606088,
+      75.7329569765225,
+      1614.1567415571271
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "baseline": "291606ef0f65dd4240644db4db6d454b813564f5",
+  "protected_paths_unchanged": [
+    "PILOT_REPORT.md",
+    "P3_HOST_REPORT.md",
+    "train.py",
+    "checks.py",
+    "integration.py",
+    "requirements.lock",
+    "evidence/p3",
+    "evidence/benchmark",
+    "evidence/image.json",
+    "evidence/manifest.json"
+  ],
+  "baseline_archive_streamed_sha256": "51596936a27588883dd6b604757d47ac652322f2ac8b01d5da13c0524d0d2d98",
+  "worker_and_benchmark_source_proof": "release-verification.json",
+  "schema2_host_snapshot_pinned": true
+}

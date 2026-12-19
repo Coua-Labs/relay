@@ -1,0 +1,40 @@
+{
+  "authority_start_after_restart": "2026-12-19T14:56:42.222817338Z",
+  "authority_start_before_restart": "2026-12-19T14:52:25.267211898Z",
+  "host_only_recovery_commits": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "interrupted_to_recovered_seconds": 60.87112474441528,
+  "ordered_events": [
+    "host-ready",
+    "local-commit",
+    "guest-enrolled",
+    "shared-commit",
+    "guest-interrupted",
+    "recovered-local",
+    "guest-rejoined",
+    "coordinator-restarted",
+    "complete"
+  ],
+  "shared_commits_after_rejoin": [
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+  ],
+  "shared_commits_before_interruption": [
+    10
+  ]
+}

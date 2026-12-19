@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "job": "p3-pc-feature1-8192",
+  "workers": [
+    "host"
+  ],
+  "steps": [
+    {
+      "step": 0,
+      "split": {
+        "host": 8192
+      },
+      "targets": {
+        "host": 1040384
+      },
+      "ordered_batch_sha256": "330aca8f468280f2722fc0dbc515cf5305cc9c845d49612bfdd1b5548e89472e",
+      "adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c"
+    },
+    {
+      "step": 1,
+      "split": {
+        "host": 8192
+      },
+      "targets": {
+        "host": 1040384
+      },
+      "ordered_batch_sha256": "c3fa4f0ff0db5df7398418da9872cd8a34fcea01eca49fcf4abc0993bcf82a26",
+      "adapter_sha256": "9dc6e402de64ebbd6caddd905e28565522c9c6703ac785944a4331f347d40f61"
+    }
+  ]
+}

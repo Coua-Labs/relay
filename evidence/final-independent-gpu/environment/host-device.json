@@ -1,0 +1,8 @@
+{
+  "app": "0.6.0rc2",
+  "device_hash": "ef331cb370f92518159cb785c2caa1601c739cf965b181e4be4381a92ee82a81",
+  "driver": "616.92",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "vram_mib": 16311,
+  "worker": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa"
+}

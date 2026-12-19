@@ -1,0 +1,20 @@
+{
+  "primary_batches": 9,
+  "blocks": 3,
+  "modes": [
+    "solo",
+    "equal-start",
+    "automatic",
+    "fixed"
+  ],
+  "primary_metric": "RTX-only whole job / automatic whole job including fresh per-job two-update 32+32 startup probe",
+  "fixed_guest_candidates": [
+    320,
+    416,
+    512
+  ],
+  "fixed_calibration_rule": "Fastest second update, independently measured",
+  "fresh_batches": 3,
+  "prefetch_trigger": "Guest data-ready wait at least 5% of whole-job time",
+  "recovery": "Keep the first session solo evidence; repeat the paired solo when resuming on the phone-approved replacement."
+}

@@ -1,0 +1,13 @@
+Sliding Window Attention is enabled but not implemented for `eager`; unexpected results may be encountered.
+{"created": "c2b05fe36b0a669186b86d4e", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0-equal-p0", "pass": true}
+{"created": "20b07075997ce6cb28dff8dc", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0-adaptive-p0", "pass": true}
+{"created": "a6e8ad1abc3074ce41e307c3", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0-adaptive-p1", "pass": true}
+{"created": "f3fa5d6d7d224ee09004f977", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0.02-equal-p0", "pass": true}
+{"created": "a5673d4dd6561b547444797f", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0.02-adaptive-p0", "pass": true}
+{"created": "6e03ccc8da1b18e8f7d7234f", "trainable_parameters": 270336, "adapter_bytes": 1094464}
+{"case": "b0-n32-l0.02-adaptive-p1", "pass": true}

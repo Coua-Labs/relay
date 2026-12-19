@@ -1,0 +1,36 @@
+{
+  "frameworks": [
+    "Hugging Face Transformers"
+  ],
+  "workflow": "Causal LoRA",
+  "notebook_original_intact": true,
+  "notebook_cells_executed": 4,
+  "completed_updates": 8,
+  "evaluation": {
+    "description": "held-out examples",
+    "examples": 2,
+    "gradient_weight": 2.0,
+    "loss": 0.5274189710617065,
+    "metrics": {
+      "accuracy": 1.0
+    }
+  },
+  "local_only_with_stale_endpoint": true,
+  "browser_assessment": {
+    "browser": "Headless Chrome",
+    "frameworks": true,
+    "hardware": true,
+    "draft": true,
+    "data_delivery": true
+  },
+  "static_checks": [
+    "Python script",
+    "project folder",
+    "Jupyter cell aliases",
+    "no import side effects",
+    "dependency review",
+    "custom factory recognition",
+    "integration sidecar collision"
+  ],
+  "runtime": "Packaged notebook wheel in a dedicated Jupyter kernel and development Windows launcher"
+}

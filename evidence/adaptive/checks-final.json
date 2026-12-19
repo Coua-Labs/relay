@@ -1,0 +1,518 @@
+{
+  "pass": true,
+  "scope": "CPU FP64 AdamW fixture; two and three logical workers; injected reported compute cost",
+  "events": [
+    "restart with pending adaptive receipt retained exact plan/version",
+    "identical replay accepted; conflicting duplicate rejected",
+    "failed next-plan transaction restored optimizer/adapter and retried once",
+    "single rate outlier cannot reverse allocation across equal in one step",
+    "single active host accepted full global batch with host-resident authority",
+    "single active guest accepted full global batch with host-resident authority"
+  ],
+  "tests": [
+    {
+      "workers": 2,
+      "step": 0,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "global_examples": [
+        "fixture-train-0000",
+        "fixture-train-0002",
+        "fixture-train-0004",
+        "fixture-train-0006",
+        "fixture-train-0001",
+        "fixture-train-0003",
+        "fixture-train-0005",
+        "fixture-train-0007"
+      ],
+      "valid_targets": {
+        "host": 18,
+        "guest": 20
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.3877787807814457e-17,
+        "max_relative_l2": 2.4085588907077324e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 2.1320207612159285e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 2.4085588907077324e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 2,
+      "step": 1,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "global_examples": [
+        "fixture-train-0008",
+        "fixture-train-0010",
+        "fixture-train-0012",
+        "fixture-train-0014",
+        "fixture-train-0009",
+        "fixture-train-0011",
+        "fixture-train-0013",
+        "fixture-train-0015"
+      ],
+      "valid_targets": {
+        "host": 21,
+        "guest": 18
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.3877787807814457e-17,
+        "max_relative_l2": 3.1619382449658407e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 3.1619382449658407e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 2.744511663217727e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 2,
+      "step": 2,
+      "split": {
+        "guest": 3,
+        "host": 5
+      },
+      "global_examples": [
+        "fixture-train-0016",
+        "fixture-train-0018",
+        "fixture-train-0020",
+        "fixture-train-0022",
+        "fixture-train-0017",
+        "fixture-train-0019",
+        "fixture-train-0021",
+        "fixture-train-0023"
+      ],
+      "valid_targets": {
+        "host": 26,
+        "guest": 13
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.3877787807814457e-17,
+        "max_relative_l2": 3.867910852082925e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 3.693530846558762e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 3.867910852082925e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 2,
+      "step": 3,
+      "split": {
+        "guest": 3,
+        "host": 5
+      },
+      "global_examples": [
+        "fixture-train-0024",
+        "fixture-train-0026",
+        "fixture-train-0028",
+        "fixture-train-0030",
+        "fixture-train-0025",
+        "fixture-train-0027",
+        "fixture-train-0029",
+        "fixture-train-0031"
+      ],
+      "valid_targets": {
+        "host": 29,
+        "guest": 11
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 5.3996601347572515e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.059001413007248e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.3996601347572515e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 2,
+      "step": 4,
+      "split": {
+        "guest": 2,
+        "host": 6
+      },
+      "global_examples": [
+        "fixture-train-0032",
+        "fixture-train-0034",
+        "fixture-train-0036",
+        "fixture-train-0038",
+        "fixture-train-0033",
+        "fixture-train-0035",
+        "fixture-train-0037",
+        "fixture-train-0039"
+      ],
+      "valid_targets": {
+        "host": 34,
+        "guest": 7
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 6.88230714826002e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.571219872802863e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.88230714826002e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 2,
+      "step": 5,
+      "split": {
+        "guest": 3,
+        "host": 5
+      },
+      "global_examples": [
+        "fixture-train-0040",
+        "fixture-train-0042",
+        "fixture-train-0044",
+        "fixture-train-0046",
+        "fixture-train-0041",
+        "fixture-train-0043",
+        "fixture-train-0045",
+        "fixture-train-0047"
+      ],
+      "valid_targets": {
+        "host": 29,
+        "guest": 13
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 7.403168784917442e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.598827246825456e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 7.403168784917442e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 0,
+      "split": {
+        "guest": 3,
+        "guest2": 2,
+        "host": 3
+      },
+      "global_examples": [
+        "fixture-train-0000",
+        "fixture-train-0002",
+        "fixture-train-0004",
+        "fixture-train-0006",
+        "fixture-train-0001",
+        "fixture-train-0003",
+        "fixture-train-0005",
+        "fixture-train-0007"
+      ],
+      "valid_targets": {
+        "host": 11,
+        "guest": 14,
+        "guest2": 13
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.3877787807814457e-17,
+        "max_relative_l2": 3.0151326757725764e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 3.0151326757725764e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 1.3877787807814457e-17,
+            "relative_l2": 1.791639737206493e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 1,
+      "split": {
+        "guest": 3,
+        "guest2": 2,
+        "host": 3
+      },
+      "global_examples": [
+        "fixture-train-0008",
+        "fixture-train-0010",
+        "fixture-train-0012",
+        "fixture-train-0014",
+        "fixture-train-0009",
+        "fixture-train-0011",
+        "fixture-train-0013",
+        "fixture-train-0015"
+      ],
+      "valid_targets": {
+        "host": 15,
+        "guest": 12,
+        "guest2": 12
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 5.668018683878423e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.668018683878423e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 3.7996043456235575e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 2,
+      "split": {
+        "guest": 2,
+        "guest2": 2,
+        "host": 4
+      },
+      "global_examples": [
+        "fixture-train-0016",
+        "fixture-train-0018",
+        "fixture-train-0020",
+        "fixture-train-0022",
+        "fixture-train-0017",
+        "fixture-train-0019",
+        "fixture-train-0021",
+        "fixture-train-0023"
+      ],
+      "valid_targets": {
+        "host": 18,
+        "guest": 11,
+        "guest2": 10
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 6.067185260635362e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.067185260635362e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 4.9130475966316094e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 3,
+      "split": {
+        "guest": 2,
+        "guest2": 2,
+        "host": 4
+      },
+      "global_examples": [
+        "fixture-train-0024",
+        "fixture-train-0026",
+        "fixture-train-0028",
+        "fixture-train-0030",
+        "fixture-train-0025",
+        "fixture-train-0027",
+        "fixture-train-0029",
+        "fixture-train-0031"
+      ],
+      "valid_targets": {
+        "host": 22,
+        "guest": 9,
+        "guest2": 9
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 6.841136685986803e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.841136685986803e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 5.431430219251594e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 4,
+      "split": {
+        "guest": 1,
+        "guest2": 3,
+        "host": 4
+      },
+      "global_examples": [
+        "fixture-train-0032",
+        "fixture-train-0034",
+        "fixture-train-0036",
+        "fixture-train-0038",
+        "fixture-train-0033",
+        "fixture-train-0035",
+        "fixture-train-0037",
+        "fixture-train-0039"
+      ],
+      "valid_targets": {
+        "host": 19,
+        "guest": 7,
+        "guest2": 15
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 6.823383589736705e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.599184168615782e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.823383589736705e-17,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "workers": 3,
+      "step": 5,
+      "split": {
+        "guest": 1,
+        "guest2": 4,
+        "host": 3
+      },
+      "global_examples": [
+        "fixture-train-0040",
+        "fixture-train-0042",
+        "fixture-train-0044",
+        "fixture-train-0046",
+        "fixture-train-0041",
+        "fixture-train-0043",
+        "fixture-train-0045",
+        "fixture-train-0047"
+      ],
+      "valid_targets": {
+        "host": 20,
+        "guest": 3,
+        "guest2": 19
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 2.7755575615628914e-17,
+        "max_relative_l2": 7.078454642875701e-17,
+        "tensors": {
+          "a": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 6.427469402289815e-17,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 2.7755575615628914e-17,
+            "relative_l2": 7.078454642875701e-17,
+            "pass": true
+          }
+        }
+      }
+    }
+  ]
+}

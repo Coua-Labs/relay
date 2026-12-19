@@ -1,0 +1,2770 @@
+{
+  "scope": "local CPU injected delay or one physical GPU; no WAN or independent-GPU claim",
+  "cases": [
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "block": 0,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 576917,
+            "upload_body_bytes": 131065,
+            "download_body_bytes": 499708
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 433553,
+            "upload_body_bytes": 100421,
+            "download_body_bytes": 386988
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 9.71445146547012e-17,
+        "max_relative_l2": 1.519792429960648e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 7.669128882000223,
+      "valid_targets_per_second": 363.5354214144916,
+      "median_step_seconds": 0.4553028830000585,
+      "median_coordinator_commit_seconds": 0.005711431000236189,
+      "median_worker_data_ready_wait_seconds": 0.13090975800014348,
+      "median_worker_peer_wait_seconds": 1.0626500170474174e-05,
+      "median_worker_wait_for_other_arrival_seconds": 0.002892992000170125,
+      "median_worker_adapter_download_seconds": 0.0007250655000916595,
+      "median_worker_gradient_upload_seconds": 0.0011434709997502068,
+      "median_worker_coordinator_wait_seconds": 0.0027387620002627955,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "block": 0,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 667897,
+            "upload_body_bytes": 139260,
+            "download_body_bytes": 582493
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 392146,
+            "upload_body_bytes": 106778,
+            "download_body_bytes": 339224
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 9.71445146547012e-17,
+        "max_relative_l2": 1.519792429960648e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 6.351662307999504,
+      "valid_targets_per_second": 438.940211995952,
+      "median_step_seconds": 0.3462856460000694,
+      "median_coordinator_commit_seconds": 0.006084622999878775,
+      "median_worker_data_ready_wait_seconds": 3.3211999834747985e-05,
+      "median_worker_peer_wait_seconds": 9.47549983720819e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.002900277999970058,
+      "median_worker_adapter_download_seconds": 0.0008465729997624294,
+      "median_worker_gradient_upload_seconds": 0.0011896784999407828,
+      "median_worker_coordinator_wait_seconds": 0.0031338204998974106,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-equal-p0.json",
+      "block": 0,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "equal",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 1086195,
+            "upload_body_bytes": 115700,
+            "download_body_bytes": 1024351
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 208919,
+            "upload_body_bytes": 115738,
+            "download_body_bytes": 147037
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.214306433183765e-16,
+        "max_relative_l2": 1.5978645910494074e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 9.449786059999497,
+      "valid_targets_per_second": 295.0331343268684,
+      "median_step_seconds": 0.3313952859998608,
+      "median_coordinator_commit_seconds": 0.005448862000321242,
+      "median_worker_data_ready_wait_seconds": 0.1321797035000145,
+      "median_worker_peer_wait_seconds": 7.550999953309656e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.0029482494999228948,
+      "median_worker_adapter_download_seconds": 0.0007074640000155341,
+      "median_worker_gradient_upload_seconds": 0.0011223439998957474,
+      "median_worker_coordinator_wait_seconds": 0.0025690924992431974,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p0.json",
+      "block": 1,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689493,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 588575,
+            "upload_body_bytes": 130053,
+            "download_body_bytes": 512378
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 416701,
+            "upload_body_bytes": 101379,
+            "download_body_bytes": 369178
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.3877787807814457e-16,
+        "max_relative_l2": 1.7179871782391147e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 7.792198362000363,
+      "valid_targets_per_second": 357.79376633891064,
+      "median_step_seconds": 0.4594734049996987,
+      "median_coordinator_commit_seconds": 0.00586743599978945,
+      "median_worker_data_ready_wait_seconds": 0.1308408079999026,
+      "median_worker_peer_wait_seconds": 1.336149989583646e-05,
+      "median_worker_wait_for_other_arrival_seconds": 0.003266365500167012,
+      "median_worker_adapter_download_seconds": 0.0008895640000901039,
+      "median_worker_gradient_upload_seconds": 0.001212680999742588,
+      "median_worker_coordinator_wait_seconds": 0.0033174820002841443,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p1.json",
+      "block": 1,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 673189,
+            "upload_body_bytes": 139253,
+            "download_body_bytes": 587792
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 405634,
+            "upload_body_bytes": 106785,
+            "download_body_bytes": 352705
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 9.71445146547012e-17,
+        "max_relative_l2": 1.519792429960648e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 6.247023812000862,
+      "valid_targets_per_second": 446.2925200707744,
+      "median_step_seconds": 0.34398018000001684,
+      "median_coordinator_commit_seconds": 0.00560363700014932,
+      "median_worker_data_ready_wait_seconds": 2.8151499918749323e-05,
+      "median_worker_peer_wait_seconds": 8.415500133196474e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.002699968500110117,
+      "median_worker_adapter_download_seconds": 0.000793598999734968,
+      "median_worker_gradient_upload_seconds": 0.0010950304995276383,
+      "median_worker_coordinator_wait_seconds": 0.00261575049989915,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-equal-p0.json",
+      "block": 1,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "equal",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 1064166,
+            "upload_body_bytes": 115694,
+            "download_body_bytes": 1002328
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 208928,
+            "upload_body_bytes": 115755,
+            "download_body_bytes": 147029
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.214306433183765e-16,
+        "max_relative_l2": 1.5978645910494074e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 9.47004154699971,
+      "valid_targets_per_second": 294.4020874843249,
+      "median_step_seconds": 0.3471618070002478,
+      "median_coordinator_commit_seconds": 0.005341082000086317,
+      "median_worker_data_ready_wait_seconds": 0.13218151700016278,
+      "median_worker_peer_wait_seconds": 8.141000080286176e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.0027670284998748684,
+      "median_worker_adapter_download_seconds": 0.0007187399996837485,
+      "median_worker_gradient_upload_seconds": 0.0011853000000883185,
+      "median_worker_coordinator_wait_seconds": 0.0024501880000116216,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p0.json",
+      "block": 2,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 569642,
+            "upload_body_bytes": 131059,
+            "download_body_bytes": 492439
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 428135,
+            "upload_body_bytes": 100430,
+            "download_body_bytes": 381561
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 9.71445146547012e-17,
+        "max_relative_l2": 1.519792429960648e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 7.743397586999436,
+      "valid_targets_per_second": 360.04866967968115,
+      "median_step_seconds": 0.46901311899955545,
+      "median_coordinator_commit_seconds": 0.005774745000053372,
+      "median_worker_data_ready_wait_seconds": 0.1299791545000062,
+      "median_worker_peer_wait_seconds": 1.127600035033538e-05,
+      "median_worker_wait_for_other_arrival_seconds": 0.003220242999987022,
+      "median_worker_adapter_download_seconds": 0.0007581374998153478,
+      "median_worker_gradient_upload_seconds": 0.0011961580000843242,
+      "median_worker_coordinator_wait_seconds": 0.002686707999828286,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p1.json",
+      "block": 2,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 671191,
+            "upload_body_bytes": 139254,
+            "download_body_bytes": 585793
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 402941,
+            "upload_body_bytes": 106739,
+            "download_body_bytes": 350058
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 9.71445146547012e-17,
+        "max_relative_l2": 1.519792429960648e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 6.266047256000093,
+      "valid_targets_per_second": 444.93759559989485,
+      "median_step_seconds": 0.34354797400010284,
+      "median_coordinator_commit_seconds": 0.005559408999943116,
+      "median_worker_data_ready_wait_seconds": 2.7736999982153066e-05,
+      "median_worker_peer_wait_seconds": 7.884999831730966e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.002735344000029727,
+      "median_worker_adapter_download_seconds": 0.0007070424996982183,
+      "median_worker_gradient_upload_seconds": 0.0010832109999228123,
+      "median_worker_coordinator_wait_seconds": 0.0026261089999479736,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-equal-p0.json",
+      "block": 2,
+      "device": "cpu",
+      "batch": 32,
+      "policy": "equal",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 2.884435762102223,
+      "final_validation_loss": 1.9050768719689488,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 1085621,
+            "upload_body_bytes": 115702,
+            "download_body_bytes": 1023775
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 20160,
+            "gradient_bytes": 20160,
+            "control_body_bytes": 206413,
+            "upload_body_bytes": 115750,
+            "download_body_bytes": 144519
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-10,
+        "rtol": 1e-08,
+        "pass": true,
+        "max_abs": 1.214306433183765e-16,
+        "max_relative_l2": 1.5978645910494074e-16
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "valid_targets": 2788,
+      "elapsed_seconds": 9.528936273999534,
+      "valid_targets_per_second": 292.5825002741682,
+      "median_step_seconds": 0.34346271999993405,
+      "median_coordinator_commit_seconds": 0.0053322419998949044,
+      "median_worker_data_ready_wait_seconds": 0.13292584200007695,
+      "median_worker_peer_wait_seconds": 7.485500191251049e-06,
+      "median_worker_wait_for_other_arrival_seconds": 0.003335989000106565,
+      "median_worker_adapter_download_seconds": 0.0007415610002681206,
+      "median_worker_gradient_upload_seconds": 0.001189127499856113,
+      "median_worker_coordinator_wait_seconds": 0.0032578595003087685,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.067608446586789,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 41530,
+            "upload_body_bytes": 4390075,
+            "download_body_bytes": 4407183
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 46298,
+            "upload_body_bytes": 4390084,
+            "download_body_bytes": 4411942
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.896436050534248e-07,
+        "max_relative_l2": 7.360301829344238e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 6.730551935000221,
+      "valid_targets_per_second": 1207.62755840762,
+      "median_step_seconds": 3.3652759675001107,
+      "median_coordinator_commit_seconds": 1.2912177855002938,
+      "median_worker_data_ready_wait_seconds": 0.136700344999781,
+      "median_worker_peer_wait_seconds": 0.0023440494999249495,
+      "median_worker_wait_for_other_arrival_seconds": 0.0376032115000271,
+      "median_worker_adapter_download_seconds": 0.0036908464996940893,
+      "median_worker_gradient_upload_seconds": 0.005052613499856307,
+      "median_worker_coordinator_wait_seconds": 0.6838309670001763,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.0676084803783987,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 54008,
+            "upload_body_bytes": 4392135,
+            "download_body_bytes": 4417601
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 86881,
+            "upload_body_bytes": 4391756,
+            "download_body_bytes": 4450853
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.897018127143383e-07,
+        "max_relative_l2": 7.108790573628075e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 6.743000235999716,
+      "valid_targets_per_second": 1205.3981485283077,
+      "median_step_seconds": 3.371500117999858,
+      "median_coordinator_commit_seconds": 1.3185524284999701,
+      "median_worker_data_ready_wait_seconds": 0.13560815749974608,
+      "median_worker_peer_wait_seconds": 0.0034764070001074288,
+      "median_worker_wait_for_other_arrival_seconds": 0.03836356650003836,
+      "median_worker_adapter_download_seconds": 0.006102474000044822,
+      "median_worker_gradient_upload_seconds": 0.004139000499890244,
+      "median_worker_coordinator_wait_seconds": 0.6573420214999715,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0-equal-p0.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "equal",
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.067608446586789,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 41484,
+            "upload_body_bytes": 4390082,
+            "download_body_bytes": 4407130
+          },
+          "input_bytes": 0
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 45786,
+            "upload_body_bytes": 4390070,
+            "download_body_bytes": 4411444
+          },
+          "input_bytes": 0
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.896436050534248e-07,
+        "max_relative_l2": 7.360301829344238e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 6.5445008830001825,
+      "valid_targets_per_second": 1241.9587292154047,
+      "median_step_seconds": 3.2722504415000913,
+      "median_coordinator_commit_seconds": 1.2200681330000407,
+      "median_worker_data_ready_wait_seconds": 0.1283719259999998,
+      "median_worker_peer_wait_seconds": 0.0018360844999278925,
+      "median_worker_wait_for_other_arrival_seconds": 0.04248050849992069,
+      "median_worker_adapter_download_seconds": 0.005288717499979612,
+      "median_worker_gradient_upload_seconds": 0.004596268499881262,
+      "median_worker_coordinator_wait_seconds": 0.6611965735000922,
+      "input_bytes": 0,
+      "input_fetch_seconds": 0.0,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-adaptive-p0.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": false,
+      "data_case": "missing examples; injected per-file HTTP latency 0.02",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.067608446586789,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 46489,
+            "upload_body_bytes": 4390184,
+            "download_body_bytes": 4412033
+          },
+          "input_bytes": 61254
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 41697,
+            "upload_body_bytes": 4390201,
+            "download_body_bytes": 4407224
+          },
+          "input_bytes": 61242
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.896436050534248e-07,
+        "max_relative_l2": 7.360301829344238e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 7.366364773999521,
+      "valid_targets_per_second": 1103.3936343593468,
+      "median_step_seconds": 3.6831823869997606,
+      "median_coordinator_commit_seconds": 1.2049270234999767,
+      "median_worker_data_ready_wait_seconds": 0.5821381560001555,
+      "median_worker_peer_wait_seconds": 0.0017084744999920076,
+      "median_worker_wait_for_other_arrival_seconds": 0.03803742699983559,
+      "median_worker_adapter_download_seconds": 0.004351007999730427,
+      "median_worker_gradient_upload_seconds": 0.0036763834996236255,
+      "median_worker_coordinator_wait_seconds": 0.646167713000068,
+      "input_bytes": 80970,
+      "input_fetch_seconds": 2.0373121719994742,
+      "compute_overlapped_input_fetch_seconds": 0
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-adaptive-p1.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "adaptive",
+      "prefetch": true,
+      "data_case": "missing examples; injected per-file HTTP latency 0.02",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.067608446586789,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 53607,
+            "upload_body_bytes": 4391983,
+            "download_body_bytes": 4417352
+          },
+          "input_bytes": 61254
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 57950,
+            "upload_body_bytes": 4391988,
+            "download_body_bytes": 4421690
+          },
+          "input_bytes": 61242
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.896436050534248e-07,
+        "max_relative_l2": 7.360301829344238e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 5.58116576600014,
+      "valid_targets_per_second": 1456.3265706091188,
+      "median_step_seconds": 2.79058288300007,
+      "median_coordinator_commit_seconds": 0.9040176834998874,
+      "median_worker_data_ready_wait_seconds": 6.736900013493141e-05,
+      "median_worker_peer_wait_seconds": 0.001657087000012325,
+      "median_worker_wait_for_other_arrival_seconds": 0.03789513399988209,
+      "median_worker_adapter_download_seconds": 0.00414299149974795,
+      "median_worker_gradient_upload_seconds": 0.004191982999827815,
+      "median_worker_coordinator_wait_seconds": 0.3632413124998948,
+      "input_bytes": 40488,
+      "input_fetch_seconds": 1.1253551140007403,
+      "compute_overlapped_input_fetch_seconds": 1.1254131169994253
+    },
+    {
+      "file": "qwen32-final-runtime\\b0-n32-l0.02-equal-p0.json",
+      "block": 0,
+      "device": "cuda",
+      "batch": 32,
+      "policy": "equal",
+      "prefetch": false,
+      "data_case": "missing examples; injected per-file HTTP latency 0.02",
+      "initial_validation_loss": 3.073161001280537,
+      "final_validation_loss": 3.067608446586789,
+      "measured_worker_totals": {
+        "host": {
+          "worker": "host",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 45953,
+            "upload_body_bytes": 4390182,
+            "download_body_bytes": 4411499
+          },
+          "input_bytes": 61254
+        },
+        "guest": {
+          "worker": "guest",
+          "done": true,
+          "traffic": {
+            "adapter_bytes": 3283392,
+            "gradient_bytes": 3283392,
+            "control_body_bytes": 41666,
+            "upload_body_bytes": 4390187,
+            "download_body_bytes": 4407207
+          },
+          "input_bytes": 61242
+        }
+      },
+      "comparison": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": true,
+        "max_abs": 5.896436050534248e-07,
+        "max_relative_l2": 7.360301829344238e-05
+      },
+      "all_sample_and_version_checks_pass": true,
+      "steps": [
+        1,
+        2
+      ],
+      "valid_targets": 8128,
+      "elapsed_seconds": 8.500474040999961,
+      "valid_targets_per_second": 956.1819682992474,
+      "median_step_seconds": 4.250237020499981,
+      "median_coordinator_commit_seconds": 1.2334410329999628,
+      "median_worker_data_ready_wait_seconds": 1.0136737109999103,
+      "median_worker_peer_wait_seconds": 0.0017471300000124756,
+      "median_worker_wait_for_other_arrival_seconds": 0.03871804000004886,
+      "median_worker_adapter_download_seconds": 0.006790755000338322,
+      "median_worker_gradient_upload_seconds": 0.004178614499551259,
+      "median_worker_coordinator_wait_seconds": 0.670686178500091,
+      "input_bytes": 80970,
+      "input_fetch_seconds": 3.261293043000478,
+      "compute_overlapped_input_fetch_seconds": 0
+    }
+  ],
+  "controlled": [
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p0.json",
+      "block": 0,
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.501356828999633,
+        "valid_targets_per_second": 201.0349584520665,
+        "median_step_seconds": 0.8143031740000879,
+        "median_coordinator_commit_seconds": 0.005421590000196375,
+        "median_worker_data_ready_wait_seconds": 0.1314451475000169,
+        "median_worker_peer_wait_seconds": 0.2311872635002601,
+        "median_worker_wait_for_other_arrival_seconds": 0.23036279650000324,
+        "median_worker_adapter_download_seconds": 0.0006896960003359709,
+        "median_worker_gradient_upload_seconds": 0.0010093789999245928,
+        "median_worker_coordinator_wait_seconds": 0.0025690924992431974,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 4.3849112210000385,
+        "valid_targets_per_second": 298.0676082426866,
+        "median_step_seconds": 0.5045123975000934,
+        "median_coordinator_commit_seconds": 0.005334140000059051,
+        "median_worker_data_ready_wait_seconds": 0.13187858000014785,
+        "median_worker_peer_wait_seconds": 0.022131400000262147,
+        "median_worker_wait_for_other_arrival_seconds": 0.0200979334999829,
+        "median_worker_adapter_download_seconds": 0.0007250655000916595,
+        "median_worker_gradient_upload_seconds": 0.0010558765000041603,
+        "median_worker_coordinator_wait_seconds": 0.0028809950001686957,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.4826655549748875,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 3,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 12,
+          "host": 20
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    },
+    {
+      "file": "cpu-final-runtime\\b0-n32-l0-adaptive-p1.json",
+      "block": 0,
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.501356828999633,
+        "valid_targets_per_second": 201.0349584520665,
+        "median_step_seconds": 0.8143031740000879,
+        "median_coordinator_commit_seconds": 0.005421590000196375,
+        "median_worker_data_ready_wait_seconds": 0.1314451475000169,
+        "median_worker_peer_wait_seconds": 0.2311872635002601,
+        "median_worker_wait_for_other_arrival_seconds": 0.23036279650000324,
+        "median_worker_adapter_download_seconds": 0.0006896960003359709,
+        "median_worker_gradient_upload_seconds": 0.0010093789999245928,
+        "median_worker_coordinator_wait_seconds": 0.0025690924992431974,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 3.8970867539997016,
+        "valid_targets_per_second": 335.3787283946361,
+        "median_step_seconds": 0.5112602219999189,
+        "median_coordinator_commit_seconds": 0.005977984500077582,
+        "median_worker_data_ready_wait_seconds": 0.060689258500360665,
+        "median_worker_peer_wait_seconds": 2.3167499875853537e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.005120189500075867,
+        "median_worker_adapter_download_seconds": 0.0008468974999686907,
+        "median_worker_gradient_upload_seconds": 0.001173483499997019,
+        "median_worker_coordinator_wait_seconds": 0.0029275274998781242,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.6682607392116913,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 3,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 12,
+          "host": 20
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p0.json",
+      "block": 1,
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.4982716129993605,
+        "valid_targets_per_second": 201.1304047964744,
+        "median_step_seconds": 0.8126328914997885,
+        "median_coordinator_commit_seconds": 0.005291166499773681,
+        "median_worker_data_ready_wait_seconds": 0.13112816850002673,
+        "median_worker_peer_wait_seconds": 0.23221845550051512,
+        "median_worker_wait_for_other_arrival_seconds": 0.23042892800003756,
+        "median_worker_adapter_download_seconds": 0.0007028059999356628,
+        "median_worker_gradient_upload_seconds": 0.001124470500371899,
+        "median_worker_coordinator_wait_seconds": 0.002346610999893528,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 4.450431163000303,
+        "valid_targets_per_second": 293.67941040545674,
+        "median_step_seconds": 0.505710158500051,
+        "median_coordinator_commit_seconds": 0.005518640500213223,
+        "median_worker_data_ready_wait_seconds": 0.13236930399989433,
+        "median_worker_peer_wait_seconds": 0.02181921850001345,
+        "median_worker_wait_for_other_arrival_seconds": 0.022594272999867826,
+        "median_worker_adapter_download_seconds": 0.0008496219998050947,
+        "median_worker_gradient_upload_seconds": 0.0012060010001277988,
+        "median_worker_coordinator_wait_seconds": 0.0033174820002841443,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.4601442815303507,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 3,
+          "guest": 17,
+          "host": 15
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 13,
+          "host": 19
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    },
+    {
+      "file": "cpu-final-runtime\\b1-n32-l0-adaptive-p1.json",
+      "block": 1,
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.4982716129993605,
+        "valid_targets_per_second": 201.1304047964744,
+        "median_step_seconds": 0.8126328914997885,
+        "median_coordinator_commit_seconds": 0.005291166499773681,
+        "median_worker_data_ready_wait_seconds": 0.13112816850002673,
+        "median_worker_peer_wait_seconds": 0.23221845550051512,
+        "median_worker_wait_for_other_arrival_seconds": 0.23042892800003756,
+        "median_worker_adapter_download_seconds": 0.0007028059999356628,
+        "median_worker_gradient_upload_seconds": 0.001124470500371899,
+        "median_worker_coordinator_wait_seconds": 0.002346610999893528,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 3.8306053960004647,
+        "valid_targets_per_second": 341.19933140715534,
+        "median_step_seconds": 0.5014897405001193,
+        "median_coordinator_commit_seconds": 0.00554128000021592,
+        "median_worker_data_ready_wait_seconds": 0.06082505199992738,
+        "median_worker_peer_wait_seconds": 1.4965500213293126e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.0030409954999868205,
+        "median_worker_adapter_download_seconds": 0.0007786139999552688,
+        "median_worker_gradient_upload_seconds": 0.0010636070001055487,
+        "median_worker_coordinator_wait_seconds": 0.0024059439999746246,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.6964085154227073,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 3,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 12,
+          "host": 20
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p0.json",
+      "block": 2,
+      "prefetch": false,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.549646266999389,
+        "valid_targets_per_second": 199.5527615873491,
+        "median_step_seconds": 0.818018151500155,
+        "median_coordinator_commit_seconds": 0.005243669500032411,
+        "median_worker_data_ready_wait_seconds": 0.13311187449994577,
+        "median_worker_peer_wait_seconds": 0.23323732499989092,
+        "median_worker_wait_for_other_arrival_seconds": 0.2312660864999998,
+        "median_worker_adapter_download_seconds": 0.0007415610002681206,
+        "median_worker_gradient_upload_seconds": 0.0011457479999990028,
+        "median_worker_coordinator_wait_seconds": 0.0032578595003087685,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 4.426986622999721,
+        "valid_targets_per_second": 295.23468474236734,
+        "median_step_seconds": 0.50820332100011,
+        "median_coordinator_commit_seconds": 0.005462463499952719,
+        "median_worker_data_ready_wait_seconds": 0.13404271700005665,
+        "median_worker_peer_wait_seconds": 0.03790028050025285,
+        "median_worker_wait_for_other_arrival_seconds": 0.035883800999954474,
+        "median_worker_adapter_download_seconds": 0.0007276619999174727,
+        "median_worker_gradient_upload_seconds": 0.001233446499782076,
+        "median_worker_coordinator_wait_seconds": 0.0026699934999214747,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.47948182923610383,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 3,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 12,
+          "host": 20
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    },
+    {
+      "file": "cpu-final-runtime\\b2-n32-l0-adaptive-p1.json",
+      "block": 2,
+      "prefetch": true,
+      "data_case": "warm example cache",
+      "slowdown_steps_inclusive": [
+        4,
+        11
+      ],
+      "equal": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 6.549646266999389,
+        "valid_targets_per_second": 199.5527615873491,
+        "median_step_seconds": 0.818018151500155,
+        "median_coordinator_commit_seconds": 0.005243669500032411,
+        "median_worker_data_ready_wait_seconds": 0.13311187449994577,
+        "median_worker_peer_wait_seconds": 0.23323732499989092,
+        "median_worker_wait_for_other_arrival_seconds": 0.2312660864999998,
+        "median_worker_adapter_download_seconds": 0.0007415610002681206,
+        "median_worker_gradient_upload_seconds": 0.0011457479999990028,
+        "median_worker_coordinator_wait_seconds": 0.0032578595003087685,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "adaptive": {
+        "steps": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "valid_targets": 1307,
+        "elapsed_seconds": 3.8490594029999556,
+        "valid_targets_per_second": 339.5634785426602,
+        "median_step_seconds": 0.5054946125001152,
+        "median_coordinator_commit_seconds": 0.00540965100003632,
+        "median_worker_data_ready_wait_seconds": 0.06354345650015603,
+        "median_worker_peer_wait_seconds": 1.0910500122918165e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.0032647484999870358,
+        "median_worker_adapter_download_seconds": 0.0007186694997471932,
+        "median_worker_gradient_upload_seconds": 0.0010832109999228123,
+        "median_worker_coordinator_wait_seconds": 0.002615980499967918,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "throughput_gain_fraction": 0.7016225475487847,
+      "first_changed_allocation_after_slowdown": 5,
+      "response_commits": 1,
+      "first_allocation_toward_equal_after_recovery": 13,
+      "splits_by_step": [
+        {
+          "step": 0,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 1,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 2,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 3,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 4,
+          "guest": 16,
+          "host": 16
+        },
+        {
+          "step": 5,
+          "guest": 12,
+          "host": 20
+        },
+        {
+          "step": 6,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 7,
+          "guest": 8,
+          "host": 24
+        },
+        {
+          "step": 8,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 9,
+          "guest": 7,
+          "host": 25
+        },
+        {
+          "step": 10,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 11,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 12,
+          "guest": 6,
+          "host": 26
+        },
+        {
+          "step": 13,
+          "guest": 10,
+          "host": 22
+        },
+        {
+          "step": 14,
+          "guest": 14,
+          "host": 18
+        },
+        {
+          "step": 15,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 16,
+          "guest": 15,
+          "host": 17
+        },
+        {
+          "step": 17,
+          "guest": 16,
+          "host": 16
+        }
+      ]
+    }
+  ],
+  "prefetch_pairs": [
+    {
+      "device": "cpu",
+      "batch": 32,
+      "block": 0,
+      "data_case": "warm example cache",
+      "off": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 7.669128882000223,
+        "valid_targets_per_second": 363.5354214144916,
+        "median_step_seconds": 0.4553028830000585,
+        "median_coordinator_commit_seconds": 0.005711431000236189,
+        "median_worker_data_ready_wait_seconds": 0.13090975800014348,
+        "median_worker_peer_wait_seconds": 1.0626500170474174e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.002892992000170125,
+        "median_worker_adapter_download_seconds": 0.0007250655000916595,
+        "median_worker_gradient_upload_seconds": 0.0011434709997502068,
+        "median_worker_coordinator_wait_seconds": 0.0027387620002627955,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "on": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 6.351662307999504,
+        "valid_targets_per_second": 438.940211995952,
+        "median_step_seconds": 0.3462856460000694,
+        "median_coordinator_commit_seconds": 0.006084622999878775,
+        "median_worker_data_ready_wait_seconds": 3.3211999834747985e-05,
+        "median_worker_peer_wait_seconds": 9.47549983720819e-06,
+        "median_worker_wait_for_other_arrival_seconds": 0.002900277999970058,
+        "median_worker_adapter_download_seconds": 0.0008465729997624294,
+        "median_worker_gradient_upload_seconds": 0.0011896784999407828,
+        "median_worker_coordinator_wait_seconds": 0.0031338204998974106,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      }
+    },
+    {
+      "device": "cpu",
+      "batch": 32,
+      "block": 1,
+      "data_case": "warm example cache",
+      "off": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 7.792198362000363,
+        "valid_targets_per_second": 357.79376633891064,
+        "median_step_seconds": 0.4594734049996987,
+        "median_coordinator_commit_seconds": 0.00586743599978945,
+        "median_worker_data_ready_wait_seconds": 0.1308408079999026,
+        "median_worker_peer_wait_seconds": 1.336149989583646e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.003266365500167012,
+        "median_worker_adapter_download_seconds": 0.0008895640000901039,
+        "median_worker_gradient_upload_seconds": 0.001212680999742588,
+        "median_worker_coordinator_wait_seconds": 0.0033174820002841443,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "on": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 6.247023812000862,
+        "valid_targets_per_second": 446.2925200707744,
+        "median_step_seconds": 0.34398018000001684,
+        "median_coordinator_commit_seconds": 0.00560363700014932,
+        "median_worker_data_ready_wait_seconds": 2.8151499918749323e-05,
+        "median_worker_peer_wait_seconds": 8.415500133196474e-06,
+        "median_worker_wait_for_other_arrival_seconds": 0.002699968500110117,
+        "median_worker_adapter_download_seconds": 0.000793598999734968,
+        "median_worker_gradient_upload_seconds": 0.0010950304995276383,
+        "median_worker_coordinator_wait_seconds": 0.00261575049989915,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      }
+    },
+    {
+      "device": "cpu",
+      "batch": 32,
+      "block": 2,
+      "data_case": "warm example cache",
+      "off": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 7.743397586999436,
+        "valid_targets_per_second": 360.04866967968115,
+        "median_step_seconds": 0.46901311899955545,
+        "median_coordinator_commit_seconds": 0.005774745000053372,
+        "median_worker_data_ready_wait_seconds": 0.1299791545000062,
+        "median_worker_peer_wait_seconds": 1.127600035033538e-05,
+        "median_worker_wait_for_other_arrival_seconds": 0.003220242999987022,
+        "median_worker_adapter_download_seconds": 0.0007581374998153478,
+        "median_worker_gradient_upload_seconds": 0.0011961580000843242,
+        "median_worker_coordinator_wait_seconds": 0.002686707999828286,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "on": {
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "valid_targets": 2788,
+        "elapsed_seconds": 6.266047256000093,
+        "valid_targets_per_second": 444.93759559989485,
+        "median_step_seconds": 0.34354797400010284,
+        "median_coordinator_commit_seconds": 0.005559408999943116,
+        "median_worker_data_ready_wait_seconds": 2.7736999982153066e-05,
+        "median_worker_peer_wait_seconds": 7.884999831730966e-06,
+        "median_worker_wait_for_other_arrival_seconds": 0.002735344000029727,
+        "median_worker_adapter_download_seconds": 0.0007070424996982183,
+        "median_worker_gradient_upload_seconds": 0.0010832109999228123,
+        "median_worker_coordinator_wait_seconds": 0.0026261089999479736,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      }
+    },
+    {
+      "device": "cuda",
+      "batch": 32,
+      "block": 0,
+      "data_case": "warm example cache",
+      "off": {
+        "steps": [
+          1,
+          2
+        ],
+        "valid_targets": 8128,
+        "elapsed_seconds": 6.730551935000221,
+        "valid_targets_per_second": 1207.62755840762,
+        "median_step_seconds": 3.3652759675001107,
+        "median_coordinator_commit_seconds": 1.2912177855002938,
+        "median_worker_data_ready_wait_seconds": 0.136700344999781,
+        "median_worker_peer_wait_seconds": 0.0023440494999249495,
+        "median_worker_wait_for_other_arrival_seconds": 0.0376032115000271,
+        "median_worker_adapter_download_seconds": 0.0036908464996940893,
+        "median_worker_gradient_upload_seconds": 0.005052613499856307,
+        "median_worker_coordinator_wait_seconds": 0.6838309670001763,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "on": {
+        "steps": [
+          1,
+          2
+        ],
+        "valid_targets": 8128,
+        "elapsed_seconds": 6.743000235999716,
+        "valid_targets_per_second": 1205.3981485283077,
+        "median_step_seconds": 3.371500117999858,
+        "median_coordinator_commit_seconds": 1.3185524284999701,
+        "median_worker_data_ready_wait_seconds": 0.13560815749974608,
+        "median_worker_peer_wait_seconds": 0.0034764070001074288,
+        "median_worker_wait_for_other_arrival_seconds": 0.03836356650003836,
+        "median_worker_adapter_download_seconds": 0.006102474000044822,
+        "median_worker_gradient_upload_seconds": 0.004139000499890244,
+        "median_worker_coordinator_wait_seconds": 0.6573420214999715,
+        "input_bytes": 0,
+        "input_fetch_seconds": 0.0,
+        "compute_overlapped_input_fetch_seconds": 0
+      }
+    },
+    {
+      "device": "cuda",
+      "batch": 32,
+      "block": 0,
+      "data_case": "missing examples; injected per-file HTTP latency 0.02",
+      "off": {
+        "steps": [
+          1,
+          2
+        ],
+        "valid_targets": 8128,
+        "elapsed_seconds": 7.366364773999521,
+        "valid_targets_per_second": 1103.3936343593468,
+        "median_step_seconds": 3.6831823869997606,
+        "median_coordinator_commit_seconds": 1.2049270234999767,
+        "median_worker_data_ready_wait_seconds": 0.5821381560001555,
+        "median_worker_peer_wait_seconds": 0.0017084744999920076,
+        "median_worker_wait_for_other_arrival_seconds": 0.03803742699983559,
+        "median_worker_adapter_download_seconds": 0.004351007999730427,
+        "median_worker_gradient_upload_seconds": 0.0036763834996236255,
+        "median_worker_coordinator_wait_seconds": 0.646167713000068,
+        "input_bytes": 80970,
+        "input_fetch_seconds": 2.0373121719994742,
+        "compute_overlapped_input_fetch_seconds": 0
+      },
+      "on": {
+        "steps": [
+          1,
+          2
+        ],
+        "valid_targets": 8128,
+        "elapsed_seconds": 5.58116576600014,
+        "valid_targets_per_second": 1456.3265706091188,
+        "median_step_seconds": 2.79058288300007,
+        "median_coordinator_commit_seconds": 0.9040176834998874,
+        "median_worker_data_ready_wait_seconds": 6.736900013493141e-05,
+        "median_worker_peer_wait_seconds": 0.001657087000012325,
+        "median_worker_wait_for_other_arrival_seconds": 0.03789513399988209,
+        "median_worker_adapter_download_seconds": 0.00414299149974795,
+        "median_worker_gradient_upload_seconds": 0.004191982999827815,
+        "median_worker_coordinator_wait_seconds": 0.3632413124998948,
+        "input_bytes": 40488,
+        "input_fetch_seconds": 1.1253551140007403,
+        "compute_overlapped_input_fetch_seconds": 1.1254131169994253
+      }
+    }
+  ],
+  "solo": {
+    "8": {
+      "historical_unmatched_date": true,
+      "blocks": [
+        {
+          "block": 0,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2030.4147183792034,
+          "median_step_seconds": 0.4939181270001427,
+          "p95_step_seconds": 0.5355788060000122,
+          "median_compute_seconds": 0.4845768140000928,
+          "median_adapter_H2D_seconds": 0.00475460849997944,
+          "median_optimizer_cpu_seconds": 0.002308914499963066,
+          "fixed_work_35_updates_seconds": 17.61078233699982,
+          "measured_valid_targets": 30480,
+          "total_training_targets": 35560,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 3.001168635886485,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 1,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2128.460698869039,
+          "median_step_seconds": 0.46493439899973055,
+          "p95_step_seconds": 0.5540363910499991,
+          "median_compute_seconds": 0.4564605620000748,
+          "median_adapter_H2D_seconds": 0.004406801000186533,
+          "median_optimizer_cpu_seconds": 0.002166294499829746,
+          "fixed_work_35_updates_seconds": 16.772787091000282,
+          "measured_valid_targets": 30480,
+          "total_training_targets": 35560,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 3.001168635886485,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 2,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2063.6561599869287,
+          "median_step_seconds": 0.4795289349999621,
+          "p95_step_seconds": 0.5569476513499012,
+          "median_compute_seconds": 0.4709039964998283,
+          "median_adapter_H2D_seconds": 0.004742283000041425,
+          "median_optimizer_cpu_seconds": 0.002202251000198885,
+          "fixed_work_35_updates_seconds": 17.254254118000063,
+          "measured_valid_targets": 30480,
+          "total_training_targets": 35560,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 3.001168635886485,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        }
+      ],
+      "median_targets_per_second": 2063.6561599869287,
+      "median_step_seconds": 0.4795289349999621
+    },
+    "32": {
+      "historical_unmatched_date": false,
+      "blocks": [
+        {
+          "block": 0,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2287.2056567476834,
+          "median_step_seconds": 1.7662757629998396,
+          "p95_step_seconds": 1.834575594200146,
+          "median_compute_seconds": 1.7590164539999478,
+          "median_adapter_H2D_seconds": 0.004136136999932205,
+          "median_optimizer_cpu_seconds": 0.0020919855001011456,
+          "fixed_work_35_updates_seconds": 62.60097953800005,
+          "measured_valid_targets": 121920,
+          "global_batch": 32,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 62.60097953800005,
+          "total_training_targets": 142240,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.9795233396094614,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 1,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2237.1842202821554,
+          "median_step_seconds": 1.7901552739999715,
+          "p95_step_seconds": 1.9358876034999413,
+          "median_compute_seconds": 1.7820549210000536,
+          "median_adapter_H2D_seconds": 0.004130296499852193,
+          "median_optimizer_cpu_seconds": 0.002121462500099369,
+          "fixed_work_35_updates_seconds": 63.58945322799991,
+          "measured_valid_targets": 121920,
+          "global_batch": 32,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 63.58945322799991,
+          "total_training_targets": 142240,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.9795233396094614,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 2,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2252.647386911696,
+          "median_step_seconds": 1.7824801219999244,
+          "p95_step_seconds": 1.9219516372499128,
+          "median_compute_seconds": 1.7744005409997499,
+          "median_adapter_H2D_seconds": 0.004108957999960694,
+          "median_optimizer_cpu_seconds": 0.0021269979999942734,
+          "fixed_work_35_updates_seconds": 63.18906138600005,
+          "measured_valid_targets": 121920,
+          "global_batch": 32,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 63.18906138600005,
+          "total_training_targets": 142240,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.9795233396094614,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        }
+      ],
+      "median_targets_per_second": 2252.647386911696,
+      "median_step_seconds": 1.7824801219999244
+    },
+    "64": {
+      "historical_unmatched_date": false,
+      "blocks": [
+        {
+          "block": 0,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2134.6576131365755,
+          "median_step_seconds": 3.852527798999972,
+          "p95_step_seconds": 4.062843237299899,
+          "median_compute_seconds": 3.8438539620001393,
+          "median_adapter_H2D_seconds": 0.004371400500076561,
+          "median_optimizer_cpu_seconds": 0.0021860114998162317,
+          "fixed_work_35_updates_seconds": 132.65952875599987,
+          "measured_valid_targets": 243840,
+          "global_batch": 64,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 132.65952875599987,
+          "total_training_targets": 284480,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.969674174241194,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 1,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2041.1362793949818,
+          "median_step_seconds": 3.910661796500108,
+          "p95_step_seconds": 4.543142419550054,
+          "median_compute_seconds": 3.901847009499761,
+          "median_adapter_H2D_seconds": 0.004893416500181047,
+          "median_optimizer_cpu_seconds": 0.0022514405002311833,
+          "fixed_work_35_updates_seconds": 138.9875366819997,
+          "measured_valid_targets": 243840,
+          "global_batch": 64,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 138.9875366819997,
+          "total_training_targets": 284480,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.969674174241194,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        },
+        {
+          "block": 2,
+          "mode": "host-alone",
+          "topology": "one actual RTX 5060 Ti",
+          "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+          "precision": "fp32",
+          "microbatch": 1,
+          "warmup_updates": 5,
+          "measured_updates": 30,
+          "valid_targets_per_second": 2160.68770566077,
+          "median_step_seconds": 3.7638859944997876,
+          "p95_step_seconds": 3.8942868907497767,
+          "median_compute_seconds": 3.7549862250000388,
+          "median_adapter_H2D_seconds": 0.004587526500017702,
+          "median_optimizer_cpu_seconds": 0.0022591880001527898,
+          "fixed_work_35_updates_seconds": 132.26443956100002,
+          "measured_valid_targets": 243840,
+          "global_batch": 64,
+          "fixed_work_updates": 35,
+          "fixed_work_seconds": 132.26443956100002,
+          "total_training_targets": 284480,
+          "initial_validation_loss": 3.073161001280537,
+          "final_validation_loss": 2.969674174241194,
+          "validation_targets": 8128,
+          "peak_allocated_bytes": 2624439296
+        }
+      ],
+      "median_targets_per_second": 2134.6576131365755,
+      "median_step_seconds": 3.852527798999972
+    }
+  },
+  "break_even_model": [
+    {
+      "batch": 8,
+      "solo_compute_seconds": 0.4709039964998283,
+      "assumed_guest_rate_divided_by_host": 0.5,
+      "assumed_faster_solo_compute_seconds": 0.4709039964998283,
+      "ideal_adaptive_compute_seconds": 0.31393599766655217,
+      "ideal_equal_compute_seconds": 0.4709039964998283,
+      "optimistic_adaptive_compute_saving_seconds": 0.1569679988332761,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 170.4676143251609,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": null
+    },
+    {
+      "batch": 8,
+      "solo_compute_seconds": 0.4709039964998283,
+      "assumed_guest_rate_divided_by_host": 1,
+      "assumed_faster_solo_compute_seconds": 0.4709039964998283,
+      "ideal_adaptive_compute_seconds": 0.23545199824991414,
+      "ideal_equal_compute_seconds": 0.23545199824991414,
+      "optimistic_adaptive_compute_saving_seconds": 0.23545199824991414,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 108.37034787171812,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": null
+    },
+    {
+      "batch": 8,
+      "solo_compute_seconds": 0.4709039964998283,
+      "assumed_guest_rate_divided_by_host": 2,
+      "assumed_faster_solo_compute_seconds": 0.23545199824991414,
+      "ideal_adaptive_compute_seconds": 0.15696799883327608,
+      "ideal_equal_compute_seconds": 0.23545199824991414,
+      "optimistic_adaptive_compute_saving_seconds": 0.07848399941663806,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 399.23069955707547,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": null
+    },
+    {
+      "batch": 32,
+      "solo_compute_seconds": 1.7744005409997499,
+      "assumed_guest_rate_divided_by_host": 0.5,
+      "assumed_faster_solo_compute_seconds": 1.7744005409997499,
+      "ideal_adaptive_compute_seconds": 1.1829336939998332,
+      "ideal_equal_compute_seconds": 1.7744005409997499,
+      "optimistic_adaptive_compute_saving_seconds": 0.5914668469999167,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": 1.2200681330000407,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 40.85732728429547,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 1186.1625825593171
+    },
+    {
+      "batch": 32,
+      "solo_compute_seconds": 1.7744005409997499,
+      "assumed_guest_rate_divided_by_host": 1,
+      "assumed_faster_solo_compute_seconds": 1.7744005409997499,
+      "ideal_adaptive_compute_seconds": 0.8872002704998749,
+      "ideal_equal_compute_seconds": 0.8872002704998749,
+      "optimistic_adaptive_compute_saving_seconds": 0.8872002704998749,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": 1.2200681330000407,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 26.924124443067004,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 632.6197920923456
+    },
+    {
+      "batch": 32,
+      "solo_compute_seconds": 1.7744005409997499,
+      "assumed_guest_rate_divided_by_host": 2,
+      "assumed_faster_solo_compute_seconds": 0.8872002704998749,
+      "ideal_adaptive_compute_seconds": 0.5914668469999166,
+      "ideal_equal_compute_seconds": 0.8872002704998749,
+      "optimistic_adaptive_compute_saving_seconds": 0.29573342349995835,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": 1.2200681330000407,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 84.67819281257184,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 9489.357347176048
+    },
+    {
+      "batch": 64,
+      "solo_compute_seconds": 3.8438539620001393,
+      "assumed_guest_rate_divided_by_host": 0.5,
+      "assumed_faster_solo_compute_seconds": 3.8438539620001393,
+      "ideal_adaptive_compute_seconds": 2.562569308000093,
+      "ideal_equal_compute_seconds": 3.8438539620001393,
+      "optimistic_adaptive_compute_saving_seconds": 1.2812846540000464,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 18.51176728897166,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 390.05710805742166
+    },
+    {
+      "batch": 64,
+      "solo_compute_seconds": 3.8438539620001393,
+      "assumed_guest_rate_divided_by_host": 1,
+      "assumed_faster_solo_compute_seconds": 3.8438539620001393,
+      "ideal_adaptive_compute_seconds": 1.9219269810000696,
+      "ideal_equal_compute_seconds": 1.9219269810000696,
+      "optimistic_adaptive_compute_saving_seconds": 1.9219269810000696,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 12.276290432413369,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 240.28429128037976
+    },
+    {
+      "batch": 64,
+      "solo_compute_seconds": 3.8438539620001393,
+      "assumed_guest_rate_divided_by_host": 2,
+      "assumed_faster_solo_compute_seconds": 1.9219269810000696,
+      "ideal_adaptive_compute_seconds": 1.2812846540000464,
+      "ideal_equal_compute_seconds": 1.9219269810000696,
+      "optimistic_adaptive_compute_saving_seconds": 0.6406423270000232,
+      "base64_tensor_body_bytes_roundtrip": 2918576,
+      "measured_shared_gpu_protocol_commit_seconds": null,
+      "minimum_symmetric_mbps_with_that_extra_commit_cost": null,
+      "assumed_roundtrip_latency_seconds": 0.02,
+      "minimum_symmetric_mbps_ignoring_control_and_extra_commit_cost": 37.62007034367014,
+      "assumed_100mbps_roundtrip_tensor_plus_latency_seconds": 0.25348608,
+      "assumed_20mbps_roundtrip_tensor_plus_latency_seconds": 1.1874304,
+      "assumed_100mbps_cold_static_transfer_seconds": 400.90013944,
+      "optimistic_100mbps_cold_amortization_updates": 1035.499601379223
+    }
+  ],
+  "model_limit": "Model against the faster assumed kernel-only solo GPU: measured host compute/payloads, assumed guest rate and link. Compute-only bounds exclude commit. The separate extra-commit column includes measured local Windows-bind-store aggregation/checkpoint latency; it still excludes receipt/control, contention, setup and variable links. Kernel solo has no SQLite durability; the proposed paired protocol jobs all use the same durable authority, so measure them before comparing. Faster solo=C/max(1,r); equal compute=max(C/2,C/(2r)); adaptive ideal=C/(1+r). Cold amortization is the optimistic compute-only bound, not a measured setup result."
+}

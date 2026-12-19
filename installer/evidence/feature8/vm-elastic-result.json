@@ -1,0 +1,175 @@
+{
+  "audit": {
+    "bitwise_adapter": true,
+    "bitwise_optimizer": true,
+    "optimizer_max_abs": {
+      "step": 0,
+      "exp_avg": 0,
+      "exp_avg_sq": 0
+    },
+    "optimizer_tolerances": {
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "accepted_receipts": 9,
+    "updates": [
+      {
+        "update": 1,
+        "generation": 0,
+        "split": {
+          "host": 128
+        },
+        "targets": 2163
+      },
+      {
+        "update": 2,
+        "generation": 1,
+        "split": {
+          "guest": 64,
+          "host": 64
+        },
+        "targets": 2304
+      },
+      {
+        "update": 3,
+        "generation": 2,
+        "split": {
+          "host": 128
+        },
+        "targets": 2356
+      },
+      {
+        "update": 4,
+        "generation": 4,
+        "split": {
+          "host": 128
+        },
+        "targets": 2433
+      },
+      {
+        "update": 5,
+        "generation": 5,
+        "split": {
+          "guest": 64,
+          "host": 64
+        },
+        "targets": 2432
+      },
+      {
+        "update": 6,
+        "generation": 5,
+        "split": {
+          "guest": 64,
+          "host": 64
+        },
+        "targets": 2431
+      }
+    ]
+  },
+  "evaluation": {
+    "verified": true,
+    "loss": 6.0645751953125
+  },
+  "receipts": {
+    "guest": 3,
+    "host": 6
+  },
+  "physical_gpus": 1,
+  "elapsed_seconds": 524.61,
+  "dataset_fingerprint": "69553f66dcdd671aa9ba8eee4803bd396c254597fbefea47ea4f50527bf47b60",
+  "shared_same_notebook_and_gui_job": true,
+  "scope": "Two Ubuntu VMs on one physical RTX 5060 Ti with controlled host delay",
+  "events": [
+    {
+      "step": 1,
+      "generation": 1,
+      "prior": [
+        "host"
+      ],
+      "active": [
+        "host",
+        "guest"
+      ],
+      "replay": false,
+      "reason": "Updated the worker group at a batch boundary.",
+      "stamp": 1797078512.3854866,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 2,
+      "generation": 2,
+      "prior": [
+        "host",
+        "guest"
+      ],
+      "active": [
+        "host"
+      ],
+      "replay": true,
+      "reason": "guest paused lending. Replaying the same update.",
+      "stamp": 1797078621.7402093,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 3,
+      "generation": 3,
+      "prior": [
+        "host"
+      ],
+      "active": [
+        "host",
+        "guest"
+      ],
+      "replay": false,
+      "reason": "Updated the worker group at a batch boundary.",
+      "stamp": 1797078742.220699,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 3,
+      "generation": 4,
+      "prior": [
+        "host",
+        "guest"
+      ],
+      "active": [
+        "host"
+      ],
+      "replay": true,
+      "reason": "guest became unavailable. Replaying the same update.",
+      "stamp": 1797078743.5353754,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 4,
+      "generation": 5,
+      "prior": [
+        "host"
+      ],
+      "active": [
+        "host",
+        "guest"
+      ],
+      "replay": false,
+      "reason": "Updated the worker group at a batch boundary.",
+      "stamp": 1797078823.7718759,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    }
+  ],
+  "pause_to_commit_seconds": 119.90696907043457
+}

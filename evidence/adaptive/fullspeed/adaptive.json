@@ -1,0 +1,658 @@
+{
+  "fixed": {
+    "label": "fs-final-fixed-1024-168",
+    "job": "fs-final-fixed-1024-168",
+    "batch": 1024,
+    "guest_examples_requested": 168,
+    "adaptive": false,
+    "warmup": 2,
+    "measured": 8,
+    "targets": 1040384,
+    "warm_seconds": 431.6592963039948,
+    "whole_job_seconds": 569.9501120999994,
+    "targets_per_second": 2410.1971367421047,
+    "update_window_seconds": 484.33436651499505,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "adapter_and_gradient_bytes_per_worker": [
+      1094464,
+      1094464
+    ],
+    "trace": [
+      {
+        "step": 2,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.015489692996197846,
+            "dispatch_write_end": 0.02049106699996628,
+            "result_headers": 61.90927007499704,
+            "receipt_body_ready": 61.91027934000158,
+            "actual_compute_seconds": 56.87953496999398,
+            "adapter_download_seconds": 0.006959704005566891,
+            "gradient_upload_seconds": 0.015548084003967233,
+            "peer_wait_seconds": 9.500996384304017e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.009269157002563588,
+            "result_headers": 32.4039226169989,
+            "receipt_body_ready": 45.83078434500203,
+            "actual_compute_seconds": 28.64812427599918,
+            "adapter_download_seconds": 2.6060475029980807,
+            "gradient_upload_seconds": 15.067409661005513,
+            "peer_wait_seconds": 14.768480846992134
+          }
+        },
+        "commit_s": 62.898936343997775,
+        "compute_overlap_lower_bound_s": 22.62872290199539,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.8567998180005816,
+        "from_previous_commit_seconds": 62.90596410100261
+      },
+      {
+        "step": 3,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.017247057003260124,
+            "dispatch_write_end": 0.02082615100516705,
+            "result_headers": 61.980361339999945,
+            "receipt_body_ready": 61.98139201900631,
+            "actual_compute_seconds": 56.93679246800457,
+            "adapter_download_seconds": 0.006908996008860413,
+            "gradient_upload_seconds": 0.01468219199887244,
+            "peer_wait_seconds": 9.679999493528157e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.01043414100422524,
+            "result_headers": 32.17671295100445,
+            "receipt_body_ready": 45.60025765400496,
+            "actual_compute_seconds": 28.358845515000212,
+            "adapter_download_seconds": 2.8211977070031935,
+            "gradient_upload_seconds": 15.065020731003642,
+            "peer_wait_seconds": 14.776220490010019
+          }
+        },
+        "commit_s": 62.80844168000476,
+        "compute_overlap_lower_bound_s": 22.48719630300002,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6944223230020725,
+        "from_previous_commit_seconds": 62.81281040299655
+      },
+      {
+        "step": 4,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.01599757600342855,
+            "dispatch_write_end": 0.019744276003621053,
+            "result_headers": 52.144578428000386,
+            "receipt_body_ready": 52.14563402100612,
+            "actual_compute_seconds": 47.035790403002466,
+            "adapter_download_seconds": 0.007262911007273942,
+            "gradient_upload_seconds": 0.0151231639974867,
+            "peer_wait_seconds": 9.861003491096199e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.010240071002044715,
+            "result_headers": 32.41396691700356,
+            "receipt_body_ready": 45.84561828400183,
+            "actual_compute_seconds": 28.519321998999658,
+            "adapter_download_seconds": 2.710031919999892,
+            "gradient_upload_seconds": 15.073986577001051,
+            "peer_wait_seconds": 4.9190371980002965
+          }
+        },
+        "commit_s": 52.94371955900715,
+        "compute_overlap_lower_bound_s": 22.611392842994974,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6729587540030479,
+        "from_previous_commit_seconds": 52.948252308997326
+      },
+      {
+        "step": 5,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.016914851999899838,
+            "dispatch_write_end": 0.02198427900293609,
+            "result_headers": 49.71849820599891,
+            "receipt_body_ready": 49.719501961997594,
+            "actual_compute_seconds": 44.93296748300054,
+            "adapter_download_seconds": 0.006871233003039379,
+            "gradient_upload_seconds": 0.014802296995185316,
+            "peer_wait_seconds": 1.2191005225759e-05
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.010847484001715202,
+            "result_headers": 32.634559844998876,
+            "receipt_body_ready": 46.06685774200014,
+            "actual_compute_seconds": 28.73908899199978,
+            "adapter_download_seconds": 2.8810512029976962,
+            "gradient_upload_seconds": 15.073623866998787,
+            "peer_wait_seconds": 3.2818918049906642
+          }
+        },
+        "commit_s": 50.539993348997086,
+        "compute_overlap_lower_bound_s": 23.13206312600323,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6963448509995942,
+        "from_previous_commit_seconds": 50.54400658200029
+      },
+      {
+        "step": 6,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.004029368996270932,
+            "result_headers": 49.749650382000254,
+            "receipt_body_ready": 49.750760844995966,
+            "actual_compute_seconds": 45.010836533001566,
+            "adapter_download_seconds": 0.006018874999426771,
+            "gradient_upload_seconds": 0.013078461997793056,
+            "peer_wait_seconds": 8.361006621271372e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.52326021999761,
+            "dispatch_write_end": 0.5262453559989808,
+            "result_headers": 32.87658635999833,
+            "receipt_body_ready": 46.31177062999632,
+            "actual_compute_seconds": 28.53708602399911,
+            "adapter_download_seconds": 2.6570338319961593,
+            "gradient_upload_seconds": 15.079681683999297,
+            "peer_wait_seconds": 3.282168774004276
+          }
+        },
+        "commit_s": 50.56734889099607,
+        "compute_overlap_lower_bound_s": 22.980573666004602,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6903500650005299,
+        "from_previous_commit_seconds": 50.585472467995714
+      },
+      {
+        "step": 7,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.003556103001756128,
+            "result_headers": 49.781703345004644,
+            "receipt_body_ready": 49.782726482000726,
+            "actual_compute_seconds": 45.0549128920029,
+            "adapter_download_seconds": 0.005344224991858937,
+            "gradient_upload_seconds": 0.01345067199144978,
+            "peer_wait_seconds": 9.141003829427063e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.7502617930003908,
+            "dispatch_write_end": 0.7531048890014063,
+            "result_headers": 33.24639758000558,
+            "receipt_body_ready": 46.68737854700157,
+            "actual_compute_seconds": 28.61604400499982,
+            "adapter_download_seconds": 2.8793676829936885,
+            "gradient_upload_seconds": 15.082596289999856,
+            "peer_wait_seconds": 1.6420146820009904
+          }
+        },
+        "commit_s": 50.57789120400412,
+        "compute_overlap_lower_bound_s": 23.093065692998607,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6726421490020584,
+        "from_previous_commit_seconds": 50.59452565700485
+      },
+      {
+        "step": 8,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.014991149000707082,
+            "dispatch_write_end": 0.0190822649965412,
+            "result_headers": 49.774622468001326,
+            "receipt_body_ready": 49.77563372399891,
+            "actual_compute_seconds": 45.03175436199672,
+            "adapter_download_seconds": 0.006027072995493654,
+            "gradient_upload_seconds": 0.012567375000799075,
+            "peer_wait_seconds": 8.360002539120615e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.008914676996937487,
+            "result_headers": 32.440989460999845,
+            "receipt_body_ready": 45.89076600199769,
+            "actual_compute_seconds": 28.592639272999804,
+            "adapter_download_seconds": 2.820916750994911,
+            "gradient_upload_seconds": 15.0919604219971,
+            "peer_wait_seconds": 3.280458613998235
+          }
+        },
+        "commit_s": 50.57637031299964,
+        "compute_overlap_lower_bound_s": 23.04802332199688,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.674791957004345,
+        "from_previous_commit_seconds": 50.58046244800062
+      },
+      {
+        "step": 9,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.003436983999563381,
+            "result_headers": 49.86866584300151,
+            "receipt_body_ready": 49.8696732410026,
+            "actual_compute_seconds": 45.05139370100369,
+            "adapter_download_seconds": 0.00527491100365296,
+            "gradient_upload_seconds": 0.012130739007261582,
+            "peer_wait_seconds": 0.003990848003013525
+          },
+          "guest": {
+            "dispatch_begin": 0.3125161530042533,
+            "dispatch_write_end": 0.31575597600021865,
+            "result_headers": 32.73953002000053,
+            "receipt_body_ready": 46.15879530899838,
+            "actual_compute_seconds": 28.6174106010003,
+            "adapter_download_seconds": 2.788731536994419,
+            "gradient_upload_seconds": 15.06333311099479,
+            "peer_wait_seconds": 4.1070440969979245
+          }
+        },
+        "commit_s": 50.671689629001776,
+        "compute_overlap_lower_bound_s": 22.997114673002216,
+        "cpu_aggregation_optimizer_checkpoint_s": 0.6759973619991797,
+        "from_previous_commit_seconds": 50.68780233599682
+      }
+    ],
+    "all_splits": [
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      }
+    ]
+  },
+  "adaptive": {
+    "label": "fs-final-adaptive-1024",
+    "job": "fs-final-adaptive-1024",
+    "batch": 1024,
+    "guest_examples_requested": 512,
+    "adaptive": true,
+    "warmup": 2,
+    "measured": 8,
+    "targets": 1040384,
+    "warm_seconds": 515.7443146630176,
+    "whole_job_seconds": 759.1320636000019,
+    "targets_per_second": 2017.247636902749,
+    "update_window_seconds": 624.3220544490177,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "adapter_and_gradient_bytes_per_worker": [
+      1094464,
+      1094464
+    ],
+    "trace": [
+      {
+        "step": 2,
+        "split": {
+          "guest": 512,
+          "host": 512
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.01175491599860834,
+            "result_headers": 29.768948486998852,
+            "receipt_body_ready": 29.76992315700045,
+            "actual_compute_seconds": 26.871230870994623,
+            "adapter_download_seconds": 0.013335336996533442,
+            "gradient_upload_seconds": 0.014643686001363676,
+            "peer_wait_seconds": 75.95016808491346
+          },
+          "guest": {
+            "dispatch_begin": 1.6473442679998698,
+            "dispatch_write_end": 1.6503260979952756,
+            "result_headers": 92.03468705499836,
+            "receipt_body_ready": 105.80641232299968,
+            "actual_compute_seconds": 86.47268400699977,
+            "adapter_download_seconds": 2.636451245000899,
+            "gradient_upload_seconds": 15.433879058999082,
+            "peer_wait_seconds": 1.660999987507239e-05
+          }
+        },
+        "commit_s": 107.22723815000063,
+        "compute_overlap_lower_bound_s": 6.116676727993763,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.302535656002874,
+        "from_previous_commit_seconds": 107.23150289500336
+      },
+      {
+        "step": 3,
+        "split": {
+          "guest": 384,
+          "host": 640
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.009796664999157656,
+            "result_headers": 37.30937634599832,
+            "receipt_body_ready": 37.310444076996646,
+            "actual_compute_seconds": 33.77291183700436,
+            "adapter_download_seconds": 0.011375724003301002,
+            "gradient_upload_seconds": 0.014542894998157863,
+            "peer_wait_seconds": 47.913117906857224
+          },
+          "guest": {
+            "dispatch_begin": 1.6470010269986233,
+            "dispatch_write_end": 1.6498831630015047,
+            "result_headers": 71.58040600599634,
+            "receipt_body_ready": 85.30339361199731,
+            "actual_compute_seconds": 65.96972341000037,
+            "adapter_download_seconds": 2.9132635789983397,
+            "gradient_upload_seconds": 15.366491802999917,
+            "peer_wait_seconds": 2.1743999241152778e-05
+          }
+        },
+        "commit_s": 87.22571248799795,
+        "compute_overlap_lower_bound_s": 12.516922759006775,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.7998101210032473,
+        "from_previous_commit_seconds": 87.22915137300151
+      },
+      {
+        "step": 4,
+        "split": {
+          "guest": 256,
+          "host": 768
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.010685168999771122,
+            "result_headers": 44.54534678300115,
+            "receipt_body_ready": 44.54663769200124,
+            "actual_compute_seconds": 40.2568877090016,
+            "adapter_download_seconds": 0.012433709998731501,
+            "gradient_upload_seconds": 0.015195760999631602,
+            "peer_wait_seconds": 17.792518260095676
+          },
+          "guest": {
+            "dispatch_begin": 1.6460555379962898,
+            "dispatch_write_end": 1.648747043000185,
+            "result_headers": 48.780554548997316,
+            "receipt_body_ready": 62.43234102900169,
+            "actual_compute_seconds": 43.27582355100003,
+            "adapter_download_seconds": 2.6234864879997986,
+            "gradient_upload_seconds": 15.295518774005359,
+            "peer_wait_seconds": 2.3981999220268335e-05
+          }
+        },
+        "commit_s": 64.33498859199608,
+        "compute_overlap_lower_bound_s": 19.197722668005554,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.7849883460003184,
+        "from_previous_commit_seconds": 64.33797763899929
+      },
+      {
+        "step": 5,
+        "split": {
+          "guest": 172,
+          "host": 852
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.01031641799636418,
+            "result_headers": 49.404591838996566,
+            "receipt_body_ready": 49.40608628499467,
+            "actual_compute_seconds": 44.66072066400375,
+            "adapter_download_seconds": 0.013725803997658659,
+            "gradient_upload_seconds": 0.018147481001506094,
+            "peer_wait_seconds": 1.2181000784039497e-05
+          },
+          "guest": {
+            "dispatch_begin": 1.6484242410006118,
+            "dispatch_write_end": 1.651871713998844,
+            "result_headers": 34.800859440998465,
+            "receipt_body_ready": 48.407417864997115,
+            "actual_compute_seconds": 29.29729649300043,
+            "adapter_download_seconds": 2.829827732999547,
+            "gradient_upload_seconds": 15.252576559000772,
+            "peer_wait_seconds": 1.8632000319485087e-05
+          }
+        },
+        "commit_s": 51.31585745999473,
+        "compute_overlap_lower_bound_s": 22.642159697009447,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.7837681309974869,
+        "from_previous_commit_seconds": 51.31970131900016
+      },
+      {
+        "step": 6,
+        "split": {
+          "guest": 170,
+          "host": 854
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.017338859994197264,
+            "dispatch_write_end": 0.020762909000040963,
+            "result_headers": 49.6129173349982,
+            "receipt_body_ready": 49.61412605700025,
+            "actual_compute_seconds": 44.84230549899803,
+            "adapter_download_seconds": 0.005920670009800233,
+            "gradient_upload_seconds": 0.013940348006144632,
+            "peer_wait_seconds": 9.290997695643455e-06
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.004702030993939843,
+            "result_headers": 32.98907203199633,
+            "receipt_body_ready": 46.585551166994264,
+            "actual_compute_seconds": 29.102284571999917,
+            "adapter_download_seconds": 2.714659052996467,
+            "gradient_upload_seconds": 15.240525304996481,
+            "peer_wait_seconds": 1.639039686000615
+          }
+        },
+        "commit_s": 51.54250970999419,
+        "compute_overlap_lower_bound_s": 22.402080361003755,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.8026664779972634,
+        "from_previous_commit_seconds": 51.54798420800216
+      },
+      {
+        "step": 7,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.016347484997822903,
+            "dispatch_write_end": 0.020322071999544278,
+            "result_headers": 49.520807829998375,
+            "receipt_body_ready": 49.521838458000275,
+            "actual_compute_seconds": 44.78766685700248,
+            "adapter_download_seconds": 0.007568809007352684,
+            "gradient_upload_seconds": 0.013936064999143127,
+            "peer_wait_seconds": 1.0272000508848578e-05
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.010147467997740023,
+            "result_headers": 32.606187917997886,
+            "receipt_body_ready": 46.22710505100258,
+            "actual_compute_seconds": 28.725279216999297,
+            "adapter_download_seconds": 2.710975519996282,
+            "gradient_upload_seconds": 15.262849071000346,
+            "peer_wait_seconds": 1.6398259409934326
+          }
+        },
+        "commit_s": 51.45595071400021,
+        "compute_overlap_lower_bound_s": 22.056995360001565,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.7889627900003688,
+        "from_previous_commit_seconds": 51.45935605500563
+      },
+      {
+        "step": 8,
+        "split": {
+          "guest": 168,
+          "host": 856
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.01609641800314421,
+            "dispatch_write_end": 0.019518338005582336,
+            "result_headers": 49.58685688600235,
+            "receipt_body_ready": 49.588014054003,
+            "actual_compute_seconds": 44.87847899199551,
+            "adapter_download_seconds": 0.005385522003052756,
+            "gradient_upload_seconds": 0.013751587997830939,
+            "peer_wait_seconds": 1.0962001397274435e-05
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.010215477006568108,
+            "result_headers": 32.77353108600073,
+            "receipt_body_ready": 46.38865120400442,
+            "actual_compute_seconds": 28.858961262000776,
+            "adapter_download_seconds": 2.7288414890008426,
+            "gradient_upload_seconds": 15.257617427001605,
+            "peer_wait_seconds": 1.6392879749946587
+          }
+        },
+        "commit_s": 50.955519564005954,
+        "compute_overlap_lower_bound_s": 22.78192068999033,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.24049733299762,
+        "from_previous_commit_seconds": 50.958576142998936
+      },
+      {
+        "step": 9,
+        "split": {
+          "guest": 167,
+          "host": 857
+        },
+        "workers": {
+          "host": {
+            "dispatch_begin": 0.01512071300385287,
+            "dispatch_write_end": 0.018531513000198174,
+            "result_headers": 49.74056972800463,
+            "receipt_body_ready": 49.74156927600416,
+            "actual_compute_seconds": 44.983100360004755,
+            "adapter_download_seconds": 0.006828974997915793,
+            "gradient_upload_seconds": 0.012908456999866758,
+            "peer_wait_seconds": 0.003946065000491217
+          },
+          "guest": {
+            "dispatch_begin": 0.0,
+            "dispatch_write_end": 0.008681185005116276,
+            "result_headers": 32.16270660200098,
+            "receipt_body_ready": 45.77888948100008,
+            "actual_compute_seconds": 28.254943552999976,
+            "adapter_download_seconds": 2.711819922002178,
+            "gradient_upload_seconds": 15.259860437995485,
+            "peer_wait_seconds": 4.114086120003776
+          }
+        },
+        "commit_s": 51.65573222600506,
+        "compute_overlap_lower_bound_s": 21.582311686999674,
+        "cpu_aggregation_optimizer_checkpoint_s": 1.788788896999904,
+        "from_previous_commit_seconds": 51.660065031006525
+      }
+    ],
+    "all_splits": [
+      {
+        "guest": 512,
+        "host": 512
+      },
+      {
+        "guest": 512,
+        "host": 512
+      },
+      {
+        "guest": 512,
+        "host": 512
+      },
+      {
+        "guest": 384,
+        "host": 640
+      },
+      {
+        "guest": 256,
+        "host": 768
+      },
+      {
+        "guest": 172,
+        "host": 852
+      },
+      {
+        "guest": 170,
+        "host": 854
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 168,
+        "host": 856
+      },
+      {
+        "guest": 167,
+        "host": 857
+      }
+    ]
+  },
+  "adaptive_over_fixed_warm": 0.8369637512844652,
+  "adaptive_over_fixed_wall": 0.7507917784385862
+}

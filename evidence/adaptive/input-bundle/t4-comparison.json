@@ -1,0 +1,233 @@
+{
+  "rtx-only": {
+    "label": "bun-t4-rtx",
+    "job": "bun-t4-rtx",
+    "mode": "solo",
+    "steps": 3,
+    "batch": 2048,
+    "prefetch": false,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "guest_input_bytes": 0,
+    "guest_input_requests": null,
+    "input_bundle": false,
+    "guest_data_wait_seconds": [],
+    "guest_prefetch_overlap_seconds": [],
+    "guest_prefetch_invalidated": [],
+    "whole_job_seconds": 417.6349732999952,
+    "work_targets": 780288,
+    "step_seconds": [
+      152.68445222999435,
+      125.00137577900023,
+      125.12397475300531
+    ],
+    "warm_targets_per_second": 2079.725221348315,
+    "last_worker_timing": {
+      "host": {
+        "count": 260096,
+        "actual_compute_seconds": 110.98946033499669,
+        "adapter_download_seconds": 0.0067291520099388435,
+        "gradient_upload_seconds": 0.005255259005934931
+      }
+    },
+    "splits": [
+      {
+        "host": 2048
+      },
+      {
+        "host": 2048
+      },
+      {
+        "host": 2048
+      }
+    ]
+  },
+  "individual-off": {
+    "label": "bun-t4-individual-off",
+    "job": "bun-t4-individual-off",
+    "mode": "fixed",
+    "steps": 3,
+    "batch": 2048,
+    "prefetch": false,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "guest_input_bytes": 1603280,
+    "guest_input_requests": 1260,
+    "input_bundle": false,
+    "guest_data_wait_seconds": [
+      394.2243063190001,
+      445.3815254169999,
+      457.89982766
+    ],
+    "guest_prefetch_overlap_seconds": [
+      0,
+      0,
+      0
+    ],
+    "guest_prefetch_invalidated": [
+      false,
+      false,
+      false
+    ],
+    "whole_job_seconds": 1626.5625737999944,
+    "work_targets": 780288,
+    "step_seconds": [
+      514.7966882439941,
+      537.434913568999,
+      553.5332592979976
+    ],
+    "warm_targets_per_second": 476.81684300007373,
+    "last_worker_timing": {
+      "host": {
+        "count": 206756,
+        "actual_compute_seconds": 84.21873829299875,
+        "adapter_download_seconds": 0.00711705899448134,
+        "gradient_upload_seconds": 0.004931286006467417
+      },
+      "guest": {
+        "count": 53340,
+        "actual_compute_seconds": 73.2605604170003,
+        "adapter_download_seconds": 3.4369355970043216,
+        "gradient_upload_seconds": 15.274563469990426
+      }
+    },
+    "splits": [
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      }
+    ]
+  },
+  "bundle-off": {
+    "label": "bun-t4-bundle-off",
+    "job": "bun-t4-bundle-off",
+    "mode": "fixed",
+    "steps": 3,
+    "batch": 2048,
+    "prefetch": false,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "guest_input_bytes": 1604543,
+    "guest_input_requests": 3,
+    "input_bundle": true,
+    "guest_data_wait_seconds": [
+      2.3946364899998116,
+      2.671698319999905,
+      2.3945902089999436
+    ],
+    "guest_prefetch_overlap_seconds": [
+      0,
+      0,
+      0
+    ],
+    "guest_prefetch_invalidated": [
+      false,
+      false,
+      false
+    ],
+    "whole_job_seconds": 337.09458319999976,
+    "work_targets": 780288,
+    "step_seconds": [
+      121.56029858699185,
+      97.0692497889977,
+      98.95346427700133
+    ],
+    "warm_targets_per_second": 2653.733280240453,
+    "last_worker_timing": {
+      "host": {
+        "count": 206756,
+        "actual_compute_seconds": 84.06718667499081,
+        "adapter_download_seconds": 0.005412469996372238,
+        "gradient_upload_seconds": 0.004511965002166107
+      },
+      "guest": {
+        "count": 53340,
+        "actual_compute_seconds": 74.87122634299976,
+        "adapter_download_seconds": 2.9610682089937654,
+        "gradient_upload_seconds": 15.004578628997933
+      }
+    },
+    "splits": [
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      }
+    ]
+  },
+  "bundle-on": {
+    "label": "bun-t4-bundle-on",
+    "job": "bun-t4-bundle-on",
+    "mode": "fixed",
+    "steps": 3,
+    "batch": 2048,
+    "prefetch": true,
+    "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+    "guest_input_bytes": 1604543,
+    "guest_input_requests": 3,
+    "input_bundle": true,
+    "guest_data_wait_seconds": [
+      2.525108012000146,
+      0.0015932850001263432,
+      0.001966690000244853
+    ],
+    "guest_prefetch_overlap_seconds": [
+      2.4474756139998135,
+      2.3935626359998423,
+      0
+    ],
+    "guest_prefetch_invalidated": [
+      false,
+      false,
+      false
+    ],
+    "whole_job_seconds": 327.2940940000117,
+    "work_targets": 780288,
+    "step_seconds": [
+      120.56385604500247,
+      92.88881913699151,
+      94.86372926400509
+    ],
+    "warm_targets_per_second": 2770.6255091088756,
+    "last_worker_timing": {
+      "host": {
+        "count": 206756,
+        "actual_compute_seconds": 84.14852844999405,
+        "adapter_download_seconds": 0.10345066999434493,
+        "gradient_upload_seconds": 0.005043645011028275
+      },
+      "guest": {
+        "count": 53340,
+        "actual_compute_seconds": 73.64769577600009,
+        "adapter_download_seconds": 3.024135262996424,
+        "gradient_upload_seconds": 15.002681163993657
+      }
+    },
+    "splits": [
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      },
+      {
+        "guest": 420,
+        "host": 1628
+      }
+    ]
+  }
+}

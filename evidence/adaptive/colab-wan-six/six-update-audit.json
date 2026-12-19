@@ -1,0 +1,276 @@
+{
+  "protocol_pass": true,
+  "optimizer": {
+    "lr": 0.0001,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "weight_decay": 0,
+    "amsgrad": false,
+    "maximize": false,
+    "foreach": false,
+    "capturable": false,
+    "differentiable": false,
+    "fused": null,
+    "decoupled_weight_decay": true
+  },
+  "step_drift": [
+    {
+      "step": 0,
+      "input_version": 0,
+      "committed_version": 1,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000001",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000003",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000005",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000007"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000000",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000002",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000004",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000006"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 2.8813462449761573e-05,
+        "max_relative_l2": 0.00652949178746521,
+        "failing_tensors": [
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight"
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "input_version": 1,
+      "committed_version": 2,
+      "initial_adapter_sha256": "3e9e5e4a6017cb835e4521c38b5e2c6221945cff73be8adb537210104fc64126",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000009",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000011",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000013",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000015"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000008",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000010",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000012",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000014"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 7.90078192949295e-05,
+        "max_relative_l2": 0.02495773175643734,
+        "failing_tensors": [
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.13.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "input_version": 2,
+      "committed_version": 3,
+      "initial_adapter_sha256": "69dc9cf7f6c773a5fe4c4e28a521a1cfd500884cbd01ca5710b8bb1688cfd284",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000017",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000019",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000021",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000023"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000016",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000018",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000020",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000022"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 7.946789264678955e-05,
+        "max_relative_l2": 0.013868020828278264,
+        "failing_tensors": [
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.13.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.5.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "input_version": 3,
+      "committed_version": 4,
+      "initial_adapter_sha256": "a2ebdf5dda3f74fbf9f9936a66595fccb4616725388f9cbb4371afb08d1ad911",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000025",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000027",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000029",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000031"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000024",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000026",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000028",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000030"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 7.956661283969879e-05,
+        "max_relative_l2": 0.009637847723588043,
+        "failing_tensors": [
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.13.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.5.self_attn.v_proj.lora_A.default.weight"
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "input_version": 4,
+      "committed_version": 5,
+      "initial_adapter_sha256": "1d9c6fd2e7f5e614f562066696dba7f0b81e66ceee0c3215566132ba476957de",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000033",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000035",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000037",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000039"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000032",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000034",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000036",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000038"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 7.964298129081726e-05,
+        "max_relative_l2": 0.007419556839600078,
+        "failing_tensors": [
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight",
+          "base_model.model.model.layers.5.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.13.self_attn.q_proj.lora_A.default.weight"
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "input_version": 5,
+      "committed_version": 6,
+      "initial_adapter_sha256": "d7a629e2ea5009e2cabe476a3bff6564b1846b30037cc6fe7fdff3aab2ab8160",
+      "targets": {
+        "guest": 508,
+        "host": 508
+      },
+      "examples": {
+        "guest": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000041",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000043",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000045",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000047"
+        ],
+        "host": [
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000040",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000042",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000044",
+          "b08601e04326c79dfdd32d625aee71d232d685c3:train:000046"
+        ]
+      },
+      "parameter_drift": {
+        "atol": 1e-05,
+        "rtol": 0.0001,
+        "pass": false,
+        "max_abs": 7.958151400089264e-05,
+        "max_relative_l2": 0.006140241938794506,
+        "failing_tensors": [
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_B.default.weight",
+          "base_model.model.model.layers.13.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.5.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_A.default.weight",
+          "base_model.model.model.layers.14.self_attn.q_proj.lora_B.default.weight",
+          "base_model.model.model.layers.21.self_attn.v_proj.lora_A.default.weight",
+          "base_model.model.model.layers.6.self_attn.q_proj.lora_B.default.weight"
+        ]
+      }
+    }
+  ],
+  "commit_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "checkpoint_replay_bit_identical": true,
+  "held_out": {
+    "before_both": 3.073161001280537,
+    "after_rtx": 3.064788870924101,
+    "after_wan": 3.0647888521509845,
+    "valid_targets": 8128
+  }
+}

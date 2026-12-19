@@ -1,0 +1,16 @@
+{
+  "live_chrome": [
+    "idle",
+    "queue",
+    "active",
+    "compare",
+    "error"
+  ],
+  "recorded_shared_gpu_replay": "replay",
+  "queue_preserved_after_controller_stop": true,
+  "cancelled_job_retained": true,
+  "vision_updates": 4,
+  "causal_updates": 2,
+  "report_comparison": true,
+  "failure_fixture": "cache path was a file"
+}

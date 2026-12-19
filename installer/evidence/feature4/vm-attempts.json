@@ -1,0 +1,82 @@
+{
+  "host": {
+    "attempts": [
+      {
+        "role": "host",
+        "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+        "initial_step": 0,
+        "committed_step": 4,
+        "cuda_smoke": true
+      }
+    ],
+    "hash": "df207a3ad09ec5aa35908c97037e3ea7462a044e97576670e33deaf3946b4dbe",
+    "commits": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ],
+    "receipts": [
+      [
+        0,
+        "guest"
+      ],
+      [
+        0,
+        "host"
+      ],
+      [
+        1,
+        "guest"
+      ],
+      [
+        1,
+        "host"
+      ],
+      [
+        2,
+        "guest"
+      ],
+      [
+        2,
+        "host"
+      ],
+      [
+        3,
+        "guest"
+      ],
+      [
+        3,
+        "host"
+      ]
+    ],
+    "slots": 1
+  },
+  "guest": {
+    "attempts": [
+      {
+        "role": "guest",
+        "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+        "initial_step": 0,
+        "committed_step": 1,
+        "cuda_smoke": true
+      },
+      {
+        "role": "guest",
+        "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+        "initial_step": 1,
+        "committed_step": 4,
+        "cuda_smoke": true
+      }
+    ],
+    "hash": "df207a3ad09ec5aa35908c97037e3ea7462a044e97576670e33deaf3946b4dbe"
+  }
+}

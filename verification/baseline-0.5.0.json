@@ -1,0 +1,361 @@
+[
+  {
+    "model": "Qwen/Qwen2.5-0.5B",
+    "version": "0.5.0",
+    "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+    "steps": 2,
+    "examples_per_update": 8,
+    "controller_and_authority_restarted": true,
+    "cancelled_job_survived_restart": true,
+    "submission_to_completed_report_seconds": 160.594,
+    "held_out_loss": 6.328150749206543,
+    "independent_reload_loss": 6.328152656555176,
+    "checkpoint_bytes": 8962048,
+    "checkpoint_sha256": "66a0af07f21fda0d7b6f487a94ebf8f03cd96a17de2fb5c81855a3c522c5e373",
+    "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58",
+    "recipe": {
+      "workload": "qwen",
+      "precision": "fp32",
+      "seed": 315,
+      "global_batch": 8,
+      "microbatch": 1,
+      "optimizer": "adamw",
+      "lr": 0.0002,
+      "weight_decay": 0,
+      "max_steps": 2,
+      "window": 128,
+      "lora_rank": 4,
+      "lora_alpha": 8,
+      "lora_dropout": 0,
+      "batch_policy": "submitted sequential full batches",
+      "tf32": false,
+      "stochastic_operations": false,
+      "policy": "equal",
+      "workers": [
+        "host"
+      ],
+      "prefetch": true,
+      "data_latency_seconds": 0,
+      "input_bundle": true,
+      "allow_input_bundle": true,
+      "bundle_subset": true,
+      "robust_scheduler": false,
+      "release_smoke": true,
+      "worker_program": "9dafd9c5190b6576c694a4b3a30d615e3933990301ebd62d88063f6edcce1eab"
+    },
+    "updates": [
+      {
+        "update": 1,
+        "valid_targets": 93,
+        "seconds": 56.88582413800032,
+        "training_loss": 6.036493568010227,
+        "targets_per_second": 1.634853698777215,
+        "gradient_bytes": 1094464,
+        "aggregation_seconds": 0.003179879997333046,
+        "optimizer_seconds": 0.007290590001503006,
+        "commit_time": 1797183314.1374164,
+        "recovered": false,
+        "workers": {
+          "host": {
+            "examples": 8,
+            "targets": 93,
+            "compute_seconds": 14.703818974001479,
+            "targets_per_compute_second": 6.324887443489186,
+            "transfer_seconds": 0.24493038800210343,
+            "adapter_download_seconds": 0.0042680810001911595,
+            "data_transfer_seconds": 0.22051071200257866,
+            "input_bytes": 2604,
+            "microbatch": null,
+            "precision": null,
+            "precision_fallback": null,
+            "calibration_seconds": null,
+            "peak_reserved_vram_bytes": null,
+            "gradient_upload_seconds": 0.004774320997967152,
+            "coordinator_wait_seconds": 7.700000423938036e-07,
+            "peer_wait_seconds": 8.994004019768909e-06,
+            "prefetch_overlap_seconds": 0.111853977003193
+          }
+        }
+      },
+      {
+        "update": 2,
+        "valid_targets": 86,
+        "seconds": 55.97366012800194,
+        "training_loss": 6.271808491196743,
+        "targets_per_second": 1.5364369562993216,
+        "gradient_bytes": 1094464,
+        "aggregation_seconds": 0.004290674001822481,
+        "optimizer_seconds": 0.006196735997946234,
+        "commit_time": 1797183374.9282517,
+        "recovered": true,
+        "workers": {
+          "host": {
+            "examples": 8,
+            "targets": 86,
+            "compute_seconds": 14.681481476000044,
+            "targets_per_compute_second": 5.857719477464519,
+            "transfer_seconds": 0.02537018399743829,
+            "adapter_download_seconds": 0.003713163998327218,
+            "data_transfer_seconds": 0.0,
+            "input_bytes": 0,
+            "microbatch": null,
+            "precision": null,
+            "precision_fallback": null,
+            "calibration_seconds": null,
+            "peak_reserved_vram_bytes": null,
+            "gradient_upload_seconds": 0.004417344000103185,
+            "coordinator_wait_seconds": 9.899995347950608e-07,
+            "peer_wait_seconds": 0.013912970000092173,
+            "prefetch_overlap_seconds": 0
+          }
+        }
+      }
+    ],
+    "replay": {
+      "bitwise_adapter": true,
+      "bitwise_optimizer": true,
+      "optimizer_max_abs": {
+        "step": 0,
+        "exp_avg": 0,
+        "exp_avg_sq": 0
+      },
+      "optimizer_tolerances": {
+        "atol": 1e-05,
+        "rtol": 0.0001
+      },
+      "accepted_receipts": 2,
+      "updates": [
+        {
+          "update": 1,
+          "generation": null,
+          "split": {
+            "host": 8
+          },
+          "targets": 93
+        },
+        {
+          "update": 2,
+          "generation": null,
+          "split": {
+            "host": 8
+          },
+          "targets": 86
+        }
+      ]
+    },
+    "checkpoint_schema": {
+      "state": "CREATE TABLE state(id INTEGER PRIMARY KEY, blob BLOB NOT NULL)",
+      "receipts": "CREATE TABLE receipts(key TEXT PRIMARY KEY,digest TEXT,step INTEGER,worker TEXT,blob BLOB,count INTEGER,metadata BLOB,UNIQUE(step,worker))",
+      "commits": "CREATE TABLE commits(step INTEGER PRIMARY KEY, metadata BLOB)",
+      "plans": "CREATE TABLE plans(step INTEGER PRIMARY KEY,metadata BLOB)"
+    },
+    "workload_input": {
+      "batch": 8,
+      "dataset_fingerprint": "9e13b58430dbdf7ff0c830b8d6a273cbed61115fe9e140f2712bf9b68b9c8501",
+      "frozen_sha256": "c9b91497baf6f4f4f62b0b38a046bf43f5524321c4975be427ad0001485dba8f",
+      "learning_rate": 0.0002,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "steps": 2,
+      "validation_fingerprint": "02074dc8413368681580d35211535b63a7f3d27895f7ff3781ffbf9eec47ba7f"
+    },
+    "model_files": [
+      {
+        "path": "model/LICENSE",
+        "bytes": 11343,
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      {
+        "path": "model/README.md",
+        "bytes": 3850,
+        "sha256": "3c93cbc9f60417337fcbf093da872007586b9d886b0f0187f21aec35b869616a"
+      },
+      {
+        "path": "model/config.json",
+        "bytes": 681,
+        "sha256": "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b"
+      },
+      {
+        "path": "model/generation_config.json",
+        "bytes": 138,
+        "sha256": "8c970692323e3ea0e9b8b0a4dca79388d31226e41f83c9fd6014804280ebf6e8"
+      },
+      {
+        "path": "model/merges.txt",
+        "bytes": 1671839,
+        "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      },
+      {
+        "path": "model/model.safetensors",
+        "bytes": 988097824,
+        "sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
+      },
+      {
+        "path": "model/tokenizer.json",
+        "bytes": 7031645,
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      {
+        "path": "model/tokenizer_config.json",
+        "bytes": 7228,
+        "sha256": "c91efca15ceff6e9ee9424db58a6f59cd41294e550a86cbd07e3c1fb500b34f9"
+      },
+      {
+        "path": "model/vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ],
+    "initial_adapter_sha256": "4c676bcfcea276fb12051c0a8a63f4c6f5adeee595524c1d6040c1c1691f0057"
+  },
+  {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "version": "0.5.0",
+    "image": "sha256:9cfa492a70ab7dfdae168bbedbf177fc2523920291ef5ab1fff064bb608624fa",
+    "steps": 1,
+    "examples_per_update": 8,
+    "controller_and_authority_restarted": false,
+    "cancelled_job_survived_restart": false,
+    "submission_to_completed_report_seconds": 55.437,
+    "held_out_loss": 5.196317049173208,
+    "independent_reload_loss": 5.196316719055176,
+    "checkpoint_bytes": 4853760,
+    "checkpoint_sha256": "f304f346f6beb165b3fd53af947b625b68941f4b0bdf8b1a07b3a6b58083e7f4",
+    "dataset_sha256": "ffeb92e732f109fa022b151e73aa2c94dc91d82b5892e5daaefd22c1afd67f58",
+    "recipe": {
+      "workload": "qwen",
+      "precision": "fp32",
+      "seed": 315,
+      "global_batch": 8,
+      "microbatch": 1,
+      "optimizer": "adamw",
+      "lr": 0.0002,
+      "weight_decay": 0,
+      "max_steps": 1,
+      "window": 128,
+      "lora_rank": 4,
+      "lora_alpha": 8,
+      "lora_dropout": 0,
+      "batch_policy": "submitted sequential full batches",
+      "tf32": false,
+      "stochastic_operations": false,
+      "policy": "equal",
+      "workers": [
+        "host"
+      ],
+      "prefetch": true,
+      "data_latency_seconds": 0,
+      "input_bundle": true,
+      "allow_input_bundle": true,
+      "bundle_subset": true,
+      "robust_scheduler": false,
+      "release_smoke": true,
+      "worker_program": "9dafd9c5190b6576c694a4b3a30d615e3933990301ebd62d88063f6edcce1eab",
+      "worker_optimization": "auto",
+      "model_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "tuning_window": 14
+    },
+    "updates": [
+      {
+        "update": 1,
+        "valid_targets": 93,
+        "seconds": 39.387311738999415,
+        "training_loss": 5.914991809475806,
+        "targets_per_second": 2.3611664745303216,
+        "gradient_bytes": 937984,
+        "aggregation_seconds": 0.004365067001344869,
+        "optimizer_seconds": 0.005480928000906715,
+        "commit_time": 1797183437.491897,
+        "recovered": false,
+        "workers": {
+          "host": {
+            "examples": 8,
+            "targets": 93,
+            "compute_seconds": 0.14845788599996013,
+            "targets_per_compute_second": 626.4402821957533,
+            "transfer_seconds": 0.12370172900045873,
+            "adapter_download_seconds": 0.002788780999253504,
+            "data_transfer_seconds": 0.10167644999819458,
+            "input_bytes": 1306,
+            "microbatch": 4,
+            "precision": "bf16",
+            "precision_fallback": null,
+            "calibration_seconds": 15.355298660997505,
+            "peak_reserved_vram_bytes": 983564288,
+            "gradient_upload_seconds": 0.004025406997243408,
+            "coordinator_wait_seconds": 7.00001692166552e-07,
+            "peer_wait_seconds": 0.012993203999940306,
+            "prefetch_overlap_seconds": 0
+          }
+        }
+      }
+    ],
+    "replay": {
+      "bitwise_adapter": true,
+      "bitwise_optimizer": true,
+      "optimizer_max_abs": {
+        "step": 0,
+        "exp_avg": 0,
+        "exp_avg_sq": 0
+      },
+      "optimizer_tolerances": {
+        "atol": 1e-05,
+        "rtol": 0.0001
+      },
+      "accepted_receipts": 1,
+      "updates": [
+        {
+          "update": 1,
+          "generation": null,
+          "split": {
+            "host": 8
+          },
+          "targets": 93
+        }
+      ]
+    },
+    "checkpoint_schema": {
+      "state": "CREATE TABLE state(id INTEGER PRIMARY KEY, blob BLOB NOT NULL)",
+      "receipts": "CREATE TABLE receipts(key TEXT PRIMARY KEY,digest TEXT,step INTEGER,worker TEXT,blob BLOB,count INTEGER,metadata BLOB,UNIQUE(step,worker))",
+      "commits": "CREATE TABLE commits(step INTEGER PRIMARY KEY, metadata BLOB)",
+      "plans": "CREATE TABLE plans(step INTEGER PRIMARY KEY,metadata BLOB)"
+    },
+    "workload_input": {
+      "batch": 8,
+      "dataset_fingerprint": "e7df7c156301f0f5209eaae8e23bb4b28cc2263ae6af2e9f06581c8e562c5fc9",
+      "frozen_sha256": "7f7b0bb5f31713a7d70645c8b826caa8d22d6e9b25ba9ce176545d4d69a5e674",
+      "learning_rate": 0.0002,
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "model_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "steps": 1,
+      "validation_fingerprint": "36be21ed100fcfdf4febb8fb38081149b119b870b191ffa995ab0e53439cd620"
+    },
+    "model_files": [
+      {
+        "path": "model/config.json",
+        "bytes": 704,
+        "sha256": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843"
+      },
+      {
+        "path": "model/model.safetensors",
+        "bytes": 269060552,
+        "sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+      },
+      {
+        "path": "model/special_tokens_map.json",
+        "bytes": 831,
+        "sha256": "e786b595b9a23148bf1630df78d9037a048ea671e48bfd3549a1e3c233742bb3"
+      },
+      {
+        "path": "model/tokenizer.json",
+        "bytes": 2104556,
+        "sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+      },
+      {
+        "path": "model/tokenizer_config.json",
+        "bytes": 3658,
+        "sha256": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424"
+      }
+    ],
+    "initial_adapter_sha256": "12b522682aa90093007a45790ce690c6d1c19727a5f00efd531d92fac817cce1"
+  }
+]

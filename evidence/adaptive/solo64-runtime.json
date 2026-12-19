@@ -1,0 +1,10 @@
+{
+  "image_id": "sha256:6daedc1ea027aa388a0de98372c8bfbba5d73fd6fe5ef5d1b5c64d2e8bb6ef6a",
+  "platform": "linux/amd64",
+  "docker_inspect_size_bytes": 4019753548,
+  "archive_sha256": "40ed257001c6143d2b17c7815b986b06de36102f91728b27feff902ef4d003b9",
+  "archive_bytes": 4011649454,
+  "export_seconds": 88.77363369999875,
+  "archive_path": "artifacts\\adaptive-worker-release-v2.tar.gz",
+  "gzip_level": 1
+}

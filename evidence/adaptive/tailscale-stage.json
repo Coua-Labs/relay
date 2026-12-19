@@ -1,0 +1,12 @@
+{
+  "scope": "host staging only; independent network not tested",
+  "installed": true,
+  "backend_state": "Running",
+  "serve_configured": true,
+  "host_https_authenticated": true,
+  "worker_https_authenticated": true,
+  "owner_action": "When the guest is available, share the host device with that trusted owner and restrict access to TCP 443; tell the implementation agent to begin P3.",
+  "version": "1.104.5",
+  "serve_exit_code": 0,
+  "worker_https_exit_code": 0
+}

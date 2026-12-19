@@ -1,0 +1,127 @@
+{
+  "commits": [
+    {
+      "step": 1,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "decision": "warming",
+      "reason": "bootstrap allocation: rates warming",
+      "inputs": {
+        "bytes": 5233,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      },
+      "discarded": null,
+      "wait": 0.04649663599991527,
+      "slow": 0.0,
+      "plan": "e09680448ab0ff1d18493d15eee2480c0c4a8d40fcadbeee38f68bcbe14c91c3",
+      "targets": 1016
+    },
+    {
+      "step": 2,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "decision": "warming",
+      "reason": "bootstrap allocation: rates warming",
+      "inputs": {
+        "bytes": 5193,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      },
+      "discarded": null,
+      "wait": 2.911100000346778E-05,
+      "slow": 0.0,
+      "plan": "25c7de93edae4b154a46408c2792fdbc66bc07a24caa091e3ea71ff9d1cbcdac",
+      "targets": 1016
+    },
+    {
+      "step": 3,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "decision": "warming",
+      "reason": "bootstrap allocation: rates warming",
+      "inputs": {
+        "bytes": 0,
+        "cached_examples": 4,
+        "mode": "cache",
+        "requests": 0
+      },
+      "discarded": null,
+      "wait": 0.0012097729999140938,
+      "slow": 0.0,
+      "plan": "02c526cf7ebeebebfeb7fd00903dd8cb00da7e325f89c452f8de32b3527e1f82",
+      "targets": 1016
+    },
+    {
+      "step": 4,
+      "split": {
+        "guest": 3,
+        "host": 5
+      },
+      "decision": "changed",
+      "reason": "minimize slowest predicted finish with measured rates, transfers, cache misses and bounded changes",
+      "inputs": {
+        "bytes": 0,
+        "cached_examples": 3,
+        "mode": "cache",
+        "requests": 0
+      },
+      "discarded": {
+        "bytes": 5147,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      },
+      "wait": 0.0009379770000350618,
+      "slow": 0.0,
+      "plan": "fd5f71a88e4626b3f9940992fe50a6eb594481881463613f2192c4fe46ee18a7",
+      "targets": 1016
+    }
+  ],
+  "accepted_receipts": 8,
+  "checkpoint_replay": {
+    "replay": "bitwise identical adapters and AdamW state",
+    "steps": [
+      {
+        "step": 1,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 2,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 3,
+        "targets": 1016,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 4,
+        "targets": 1016,
+        "split": {
+          "guest": 3,
+          "host": 5
+        }
+      }
+    ]
+  }
+}

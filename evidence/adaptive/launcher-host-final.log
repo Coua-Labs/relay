@@ -1,0 +1,23 @@
+[preflight] Checking GPU, Docker, network and disk before large downloads.
+GPU 0: NVIDIA GeForce RTX 5060 Ti; 14519 MiB free; driver 616.92
+Connectivity passed. Manifest static content: 5,011,252,346 bytes; authorized input examples are separate. Disk has 45.1 GiB free.
+[preflight]
+[downloading]
+Verifying model/LICENSE
+Verifying model/README.md
+Verifying model/config.json
+Verifying model/generation_config.json
+Verifying model/merges.txt
+Verifying model/model.safetensors
+Verifying model/tokenizer.json
+Verifying model/tokenizer_config.json
+Verifying model/vocab.json
+Verifying source.json
+[verifying]
+Running FP32 CUDA forward/backward, microbatch 1, in the exact image.
+[Ready]
+Ready. You may step away. Stop.cmd or Ctrl+C leaves; caches are kept.
+[running]
+Committed through step 0, version 1.
+Committed through step 1, version 2.
+[complete]

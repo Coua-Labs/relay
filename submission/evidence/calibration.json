@@ -1,0 +1,1466 @@
+[
+  {
+    "solo": {
+      "label": "fs-cal-256-0",
+      "job": "fs-cal-256-0",
+      "batch": 256,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 65024,
+      "warm_seconds": 32.406208369000524,
+      "whole_job_seconds": 74.5879028000054,
+      "targets_per_second": 2006.529096511067,
+      "update_window_seconds": 32.406208369000524,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 256
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.00369249600043986,
+              "result_headers": 14.949717800001963,
+              "receipt_body_ready": 14.950733019999461,
+              "actual_compute_seconds": 13.36485161100427,
+              "adapter_download_seconds": 0.005920485004025977,
+              "gradient_upload_seconds": 0.012385897993226536,
+              "peer_wait_seconds": 7.863003702368587e-06
+            }
+          },
+          "commit_s": 16.183877310002572,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1540064799992251,
+          "from_previous_commit_seconds": 16.20181813900126
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 256
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0029442559971357696,
+              "result_headers": 14.968202579002536,
+              "receipt_body_ready": 14.969397159999062,
+              "actual_compute_seconds": 13.46858401499776,
+              "adapter_download_seconds": 0.004541681002592668,
+              "gradient_upload_seconds": 0.011959220995777287,
+              "peer_wait_seconds": 0.0037506719963857904
+            }
+          },
+          "commit_s": 16.188483448000625,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1408905410062289,
+          "from_previous_commit_seconds": 16.204390229999262
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 256
+        },
+        {
+          "host": 256
+        },
+        {
+          "host": 256
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-256-1",
+      "job": "fs-cal-256-1",
+      "batch": 256,
+      "guest_examples_requested": 1,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 65024,
+      "warm_seconds": 38.52727720999974,
+      "whole_job_seconds": 88.92794819999835,
+      "targets_per_second": 1687.7393033921185,
+      "update_window_seconds": 38.52727720999974,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 1,
+            "host": 255
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0036921600039931946,
+              "result_headers": 14.809692918999644,
+              "receipt_body_ready": 14.810925928999495,
+              "actual_compute_seconds": 13.384711227998196,
+              "adapter_download_seconds": 0.005878436000784859,
+              "gradient_upload_seconds": 0.015360949997557327,
+              "peer_wait_seconds": 2.467009146013879
+            },
+            "guest": {
+              "dispatch_begin": 0.08681485499982955,
+              "dispatch_write_end": 0.09020324800076196,
+              "result_headers": 4.103869512000529,
+              "receipt_body_ready": 17.36201170700224,
+              "actual_compute_seconds": 0.24123243000008188,
+              "adapter_download_seconds": 2.597309778000863,
+              "gradient_upload_seconds": 14.389459451004086,
+              "peer_wait_seconds": 1.697399989097903e-05
+            }
+          },
+          "commit_s": 18.722322278998035,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.2495113819968537,
+          "from_previous_commit_seconds": 18.738873219997913
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 1,
+            "host": 255
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.010307395001291297,
+              "result_headers": 14.928963897000358,
+              "receipt_body_ready": 14.929920289003348,
+              "actual_compute_seconds": 13.473481518994959,
+              "adapter_download_seconds": 0.011817167993285693,
+              "gradient_upload_seconds": 0.013786137002171017,
+              "peer_wait_seconds": 3.3412975039027515
+            },
+            "guest": {
+              "dispatch_begin": 1.1210053579998203,
+              "dispatch_write_end": 1.1236926729980041,
+              "result_headers": 5.071638934998191,
+              "receipt_body_ready": 18.351282634997915,
+              "actual_compute_seconds": 0.16348840799992104,
+              "adapter_download_seconds": 2.605392874998188,
+              "gradient_upload_seconds": 14.126467588000196,
+              "peer_wait_seconds": 0.8337045129994749
+            }
+          },
+          "commit_s": 19.78484878299787,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.3222512139982427,
+          "from_previous_commit_seconds": 19.788403990001825
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 1,
+          "host": 255
+        },
+        {
+          "guest": 1,
+          "host": 255
+        },
+        {
+          "guest": 1,
+          "host": 255
+        }
+      ]
+    },
+    "warm_speedup": 0.8411237625842272,
+    "whole_job_speedup": 0.8387453473261038,
+    "rtx_compute_saved_seconds_per_step": -0.012378560495562851,
+    "commit_time_saved_seconds_per_step": -3.0605344204996072
+  },
+  {
+    "solo": {
+      "label": "fs-cal-256-0",
+      "job": "fs-cal-256-0",
+      "batch": 256,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 65024,
+      "warm_seconds": 32.406208369000524,
+      "whole_job_seconds": 74.5879028000054,
+      "targets_per_second": 2006.529096511067,
+      "update_window_seconds": 32.406208369000524,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 256
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.00369249600043986,
+              "result_headers": 14.949717800001963,
+              "receipt_body_ready": 14.950733019999461,
+              "actual_compute_seconds": 13.36485161100427,
+              "adapter_download_seconds": 0.005920485004025977,
+              "gradient_upload_seconds": 0.012385897993226536,
+              "peer_wait_seconds": 7.863003702368587e-06
+            }
+          },
+          "commit_s": 16.183877310002572,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1540064799992251,
+          "from_previous_commit_seconds": 16.20181813900126
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 256
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0029442559971357696,
+              "result_headers": 14.968202579002536,
+              "receipt_body_ready": 14.969397159999062,
+              "actual_compute_seconds": 13.46858401499776,
+              "adapter_download_seconds": 0.004541681002592668,
+              "gradient_upload_seconds": 0.011959220995777287,
+              "peer_wait_seconds": 0.0037506719963857904
+            }
+          },
+          "commit_s": 16.188483448000625,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1408905410062289,
+          "from_previous_commit_seconds": 16.204390229999262
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 256
+        },
+        {
+          "host": 256
+        },
+        {
+          "host": 256
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-256-16",
+      "job": "fs-cal-256-16",
+      "batch": 256,
+      "guest_examples_requested": 16,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 65024,
+      "warm_seconds": 44.54236975598906,
+      "whole_job_seconds": 93.9776761999965,
+      "targets_per_second": 1459.8235423084338,
+      "update_window_seconds": 44.54236975598906,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 16,
+            "host": 240
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.014772896000067703,
+              "dispatch_write_end": 0.01841089699883014,
+              "result_headers": 13.974320631998125,
+              "receipt_body_ready": 13.976094562996877,
+              "actual_compute_seconds": 12.622290272003738,
+              "adapter_download_seconds": 0.005451409000670537,
+              "gradient_upload_seconds": 0.014588881000236142,
+              "peer_wait_seconds": 5.7390959649928845
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.009769268996024039,
+              "result_headers": 6.510288664001564,
+              "receipt_body_ready": 19.795264471002156,
+              "actual_compute_seconds": 2.7698738349999985,
+              "adapter_download_seconds": 2.6027298809970034,
+              "gradient_upload_seconds": 14.402496931000087,
+              "peer_wait_seconds": 1.6534999986106413e-05
+            }
+          },
+          "commit_s": 21.122122765002132,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.218864039001346,
+          "from_previous_commit_seconds": 21.12803989099484
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 16,
+            "host": 240
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.00924383999517886,
+              "result_headers": 14.147823565996077,
+              "receipt_body_ready": 14.149325020000106,
+              "actual_compute_seconds": 12.748826726005063,
+              "adapter_download_seconds": 0.010618269996484742,
+              "gradient_upload_seconds": 0.018217705001006834,
+              "peer_wait_seconds": 7.6055023410590366
+            },
+            "guest": {
+              "dispatch_begin": 1.1202923539967742,
+              "dispatch_write_end": 1.1228919619970839,
+              "result_headers": 8.543718793996959,
+              "receipt_body_ready": 21.840831629000604,
+              "actual_compute_seconds": 3.6706691230001525,
+              "adapter_download_seconds": 2.5972720560000653,
+              "gradient_upload_seconds": 14.146432582004081,
+              "peer_wait_seconds": 0.8351718619978783
+            }
+          },
+          "commit_s": 23.410333745996468,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.455872578000708,
+          "from_previous_commit_seconds": 23.414329864994215
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 16,
+          "host": 240
+        },
+        {
+          "guest": 16,
+          "host": 240
+        },
+        {
+          "guest": 16,
+          "host": 240
+        }
+      ]
+    },
+    "warm_speedup": 0.7275366925138343,
+    "whole_job_speedup": 0.7936768157713627,
+    "rtx_compute_saved_seconds_per_step": 0.7311593139966135,
+    "commit_time_saved_seconds_per_step": -6.068080693494267
+  },
+  {
+    "solo": {
+      "label": "fs-cal-512-0",
+      "job": "fs-cal-512-0",
+      "batch": 512,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 61.46625688199856,
+      "whole_job_seconds": 119.66000799999892,
+      "targets_per_second": 2115.762478422316,
+      "update_window_seconds": 61.46625688199856,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.004025631002150476,
+              "result_headers": 29.66336266300641,
+              "receipt_body_ready": 29.665043565000815,
+              "actual_compute_seconds": 26.795098453003448,
+              "adapter_download_seconds": 0.00574322300235508,
+              "gradient_upload_seconds": 0.013307617002283223,
+              "peer_wait_seconds": 8.330993296112865e-06
+            }
+          },
+          "commit_s": 30.945944734005025,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1948556870047469,
+          "from_previous_commit_seconds": 30.96219401399867
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0032911719972616993,
+              "result_headers": 29.80477573099779,
+              "receipt_body_ready": 29.80628711299505,
+              "actual_compute_seconds": 26.94169681999483,
+              "adapter_download_seconds": 0.0049019800062524155,
+              "gradient_upload_seconds": 0.012576759989315178,
+              "peer_wait_seconds": 0.0037224050029180944
+            }
+          },
+          "commit_s": 30.487587329000235,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.5963743629981764,
+          "from_previous_commit_seconds": 30.50406286799989
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-512-24",
+      "job": "fs-cal-512-24",
+      "batch": 512,
+      "guest_examples_requested": 24,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 59.05068936599855,
+      "whole_job_seconds": 124.46256389999326,
+      "targets_per_second": 2202.31129215033,
+      "update_window_seconds": 59.05068936599855,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 24,
+            "host": 488
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0034765430027619004,
+              "result_headers": 28.49145904800389,
+              "receipt_body_ready": 28.492448103999777,
+              "actual_compute_seconds": 25.66214499600028,
+              "adapter_download_seconds": 0.005170977005036548,
+              "gradient_upload_seconds": 0.01281101000495255,
+              "peer_wait_seconds": 9.530995157547295e-06
+            },
+            "guest": {
+              "dispatch_begin": 0.21075965499767335,
+              "dispatch_write_end": 0.21379820800211746,
+              "result_headers": 8.981177209003363,
+              "receipt_body_ready": 22.295827059002477,
+              "actual_compute_seconds": 4.955897690000029,
+              "adapter_download_seconds": 2.6209197600010157,
+              "gradient_upload_seconds": 14.702649475005273,
+              "peer_wait_seconds": 5.549168961996884
+            }
+          },
+          "commit_s": 29.84038690500165,
+          "compute_overlap_lower_bound_s": 0.7776557809986571,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.2270803379942663,
+          "from_previous_commit_seconds": 29.856372807997104
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 24,
+            "host": 488
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.014995236000686418,
+              "dispatch_write_end": 0.019667439002660103,
+              "result_headers": 28.35205649099953,
+              "receipt_body_ready": 28.35340248599823,
+              "actual_compute_seconds": 25.57431100300164,
+              "adapter_download_seconds": 0.006477472008555196,
+              "gradient_upload_seconds": 0.012860545997682493,
+              "peer_wait_seconds": 0.003878335002809763
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.009280723003030289,
+              "result_headers": 7.5876469729992095,
+              "receipt_body_ready": 20.936876314000983,
+              "actual_compute_seconds": 3.732457161999946,
+              "adapter_download_seconds": 2.853890249002461,
+              "gradient_upload_seconds": 14.735305734000576,
+              "peer_wait_seconds": 7.772599476994628
+            }
+          },
+          "commit_s": 29.191040418998455,
+          "compute_overlap_lower_bound_s": 0.11572774600313096,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.7174325059968396,
+          "from_previous_commit_seconds": 29.194316558001447
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 24,
+          "host": 488
+        },
+        {
+          "guest": 24,
+          "host": 488
+        },
+        {
+          "guest": 24,
+          "host": 488
+        }
+      ]
+    },
+    "warm_speedup": 1.0409066776685405,
+    "whole_job_speedup": 0.961413651225655,
+    "rtx_compute_saved_seconds_per_step": 1.25016963699818,
+    "commit_time_saved_seconds_per_step": 1.207783758000005
+  },
+  {
+    "solo": {
+      "label": "fs-cal-512-0",
+      "job": "fs-cal-512-0",
+      "batch": 512,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 61.46625688199856,
+      "whole_job_seconds": 119.66000799999892,
+      "targets_per_second": 2115.762478422316,
+      "update_window_seconds": 61.46625688199856,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.004025631002150476,
+              "result_headers": 29.66336266300641,
+              "receipt_body_ready": 29.665043565000815,
+              "actual_compute_seconds": 26.795098453003448,
+              "adapter_download_seconds": 0.00574322300235508,
+              "gradient_upload_seconds": 0.013307617002283223,
+              "peer_wait_seconds": 8.330993296112865e-06
+            }
+          },
+          "commit_s": 30.945944734005025,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1948556870047469,
+          "from_previous_commit_seconds": 30.96219401399867
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0032911719972616993,
+              "result_headers": 29.80477573099779,
+              "receipt_body_ready": 29.80628711299505,
+              "actual_compute_seconds": 26.94169681999483,
+              "adapter_download_seconds": 0.0049019800062524155,
+              "gradient_upload_seconds": 0.012576759989315178,
+              "peer_wait_seconds": 0.0037224050029180944
+            }
+          },
+          "commit_s": 30.487587329000235,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.5963743629981764,
+          "from_previous_commit_seconds": 30.50406286799989
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-512-48",
+      "job": "fs-cal-512-48",
+      "batch": 512,
+      "guest_examples_requested": 48,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 59.01639721899846,
+      "whole_job_seconds": 123.89804249999725,
+      "targets_per_second": 2203.590970106443,
+      "update_window_seconds": 59.01639721899846,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 48,
+            "host": 464
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.003488382004434243,
+              "result_headers": 28.410600066999905,
+              "receipt_body_ready": 28.411967776999518,
+              "actual_compute_seconds": 24.548030501995527,
+              "adapter_download_seconds": 0.0056655829976079985,
+              "gradient_upload_seconds": 0.015076985990162939,
+              "peer_wait_seconds": 1.0021001799032092e-05
+            },
+            "guest": {
+              "dispatch_begin": 0.43146433500078274,
+              "dispatch_write_end": 0.4341837860047235,
+              "result_headers": 13.233775633998448,
+              "receipt_body_ready": 26.628420681001444,
+              "actual_compute_seconds": 8.95597009000005,
+              "adapter_download_seconds": 2.8394271990024436,
+              "gradient_upload_seconds": 14.78393421799774,
+              "peer_wait_seconds": 1.3882449239996504
+            }
+          },
+          "commit_s": 29.749869675004447,
+          "compute_overlap_lower_bound_s": 3.75413091699113,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.2174679689996992,
+          "from_previous_commit_seconds": 29.765754503998323
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 48,
+            "host": 464
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.015145085999392904,
+              "dispatch_write_end": 0.019674353003210854,
+              "result_headers": 28.386248868999246,
+              "receipt_body_ready": 28.387406419999024,
+              "actual_compute_seconds": 24.497685135997017,
+              "adapter_download_seconds": 0.0062213220007834025,
+              "gradient_upload_seconds": 0.013064667997241486,
+              "peer_wait_seconds": 0.0037439899970195256
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.01035777999641141,
+              "result_headers": 12.123312251002062,
+              "receipt_body_ready": 25.467854269998497,
+              "actual_compute_seconds": 8.28578191500003,
+              "adapter_download_seconds": 2.6549665430011373,
+              "gradient_upload_seconds": 14.732764868000231,
+              "peer_wait_seconds": 3.623950444009438
+            }
+          },
+          "commit_s": 29.244368170002417,
+          "compute_overlap_lower_bound_s": 3.5390988809946293,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.7369300730060786,
+          "from_previous_commit_seconds": 29.25064271500014
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 48,
+          "host": 464
+        },
+        {
+          "guest": 48,
+          "host": 464
+        },
+        {
+          "guest": 48,
+          "host": 464
+        }
+      ]
+    },
+    "warm_speedup": 1.0415115083001278,
+    "whole_job_speedup": 0.9657941770952643,
+    "rtx_compute_saved_seconds_per_step": 2.3455398175028677,
+    "commit_time_saved_seconds_per_step": 1.2249298315000487
+  },
+  {
+    "solo": {
+      "label": "fs-cal-512-0",
+      "job": "fs-cal-512-0",
+      "batch": 512,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 61.46625688199856,
+      "whole_job_seconds": 119.66000799999892,
+      "targets_per_second": 2115.762478422316,
+      "update_window_seconds": 61.46625688199856,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.004025631002150476,
+              "result_headers": 29.66336266300641,
+              "receipt_body_ready": 29.665043565000815,
+              "actual_compute_seconds": 26.795098453003448,
+              "adapter_download_seconds": 0.00574322300235508,
+              "gradient_upload_seconds": 0.013307617002283223,
+              "peer_wait_seconds": 8.330993296112865e-06
+            }
+          },
+          "commit_s": 30.945944734005025,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.1948556870047469,
+          "from_previous_commit_seconds": 30.96219401399867
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 512
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0032911719972616993,
+              "result_headers": 29.80477573099779,
+              "receipt_body_ready": 29.80628711299505,
+              "actual_compute_seconds": 26.94169681999483,
+              "adapter_download_seconds": 0.0049019800062524155,
+              "gradient_upload_seconds": 0.012576759989315178,
+              "peer_wait_seconds": 0.0037224050029180944
+            }
+          },
+          "commit_s": 30.487587329000235,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.5963743629981764,
+          "from_previous_commit_seconds": 30.50406286799989
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        },
+        {
+          "host": 512
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-512-72",
+      "job": "fs-cal-512-72",
+      "batch": 512,
+      "guest_examples_requested": 72,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 130048,
+      "warm_seconds": 63.43180208400008,
+      "whole_job_seconds": 124.94095740000193,
+      "targets_per_second": 2050.201881822353,
+      "update_window_seconds": 63.43180208400008,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 72,
+            "host": 440
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.015064289000292774,
+              "dispatch_write_end": 0.018742086002021097,
+              "result_headers": 25.65536935399723,
+              "receipt_body_ready": 25.65821778499958,
+              "actual_compute_seconds": 23.171512660999724,
+              "adapter_download_seconds": 0.00552251300541684,
+              "gradient_upload_seconds": 0.015844453999307007,
+              "peer_wait_seconds": 4.165105637024681
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.009716055996250361,
+              "result_headers": 16.536448954997468,
+              "receipt_body_ready": 29.90789934899658,
+              "actual_compute_seconds": 12.593708060999916,
+              "adapter_download_seconds": 2.7537244069983444,
+              "gradient_upload_seconds": 14.760172202995363,
+              "peer_wait_seconds": 1.915600023494335e-05
+            }
+          },
+          "commit_s": 31.29617377500108,
+          "compute_overlap_lower_bound_s": 4.46904694699856,
+          "cpu_aggregation_optimizer_checkpoint_s": 1.2722979819955071,
+          "from_previous_commit_seconds": 31.3005706010008
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 72,
+            "host": 440
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.010295986998244189,
+              "result_headers": 25.546401218998653,
+              "receipt_body_ready": 25.54781883499527,
+              "actual_compute_seconds": 23.086084554997797,
+              "adapter_download_seconds": 0.011766294999688398,
+              "gradient_upload_seconds": 0.01450505800312385,
+              "peer_wait_seconds": 5.636554753000382
+            },
+            "guest": {
+              "dispatch_begin": 1.4093431619985495,
+              "dispatch_write_end": 1.4121288759997697,
+              "result_headers": 17.891366338000807,
+              "receipt_body_ready": 31.260492402994714,
+              "actual_compute_seconds": 12.686425526999983,
+              "adapter_download_seconds": 2.6299124909960483,
+              "gradient_upload_seconds": 14.22133905699502,
+              "peer_wait_seconds": 0.8343989550032802
+            }
+          },
+          "commit_s": 32.12771288899967,
+          "compute_overlap_lower_bound_s": 3.6447971929981122,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.7484979090004344,
+          "from_previous_commit_seconds": 32.13123148299928
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 72,
+          "host": 440
+        },
+        {
+          "guest": 72,
+          "host": 440
+        },
+        {
+          "guest": 72,
+          "host": 440
+        }
+      ]
+    },
+    "warm_speedup": 0.9690132530146529,
+    "whole_job_speedup": 0.9577324401069226,
+    "rtx_compute_saved_seconds_per_step": 3.739599028500379,
+    "commit_time_saved_seconds_per_step": -0.9827726010007609
+  },
+  {
+    "solo": {
+      "label": "fs-cal-1024-0",
+      "job": "fs-cal-1024-0",
+      "batch": 1024,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 119.89433989799727,
+      "whole_job_seconds": 205.78398310000193,
+      "targets_per_second": 2169.3768047873014,
+      "update_window_seconds": 119.89433989799727,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0035726290007005446,
+              "result_headers": 59.19792490100372,
+              "receipt_body_ready": 59.1990384439996,
+              "actual_compute_seconds": 53.45065178000368,
+              "adapter_download_seconds": 0.005687395001586992,
+              "gradient_upload_seconds": 0.013361709003220312,
+              "peer_wait_seconds": 7.990995072759688e-06
+            }
+          },
+          "commit_s": 59.889264434001234,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6029143119958462,
+          "from_previous_commit_seconds": 59.904617725995195
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0036136530034127645,
+              "result_headers": 59.278743663999194,
+              "receipt_body_ready": 59.27996058000281,
+              "actual_compute_seconds": 53.51625247999618,
+              "adapter_download_seconds": 0.005577361000177916,
+              "gradient_upload_seconds": 0.013104415003908798,
+              "peer_wait_seconds": 0.004117260992643423
+            }
+          },
+          "commit_s": 59.97353238800133,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6066371570050251,
+          "from_previous_commit_seconds": 59.989722172002075
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-1024-96",
+      "job": "fs-cal-1024-96",
+      "batch": 1024,
+      "guest_examples_requested": 96,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 109.2822982590078,
+      "whole_job_seconds": 198.47520319999603,
+      "targets_per_second": 2380.0377933446425,
+      "update_window_seconds": 109.2822982590078,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 96,
+            "host": 928
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.015096283997991122,
+              "dispatch_write_end": 0.01866659100051038,
+              "result_headers": 53.804313695996825,
+              "receipt_body_ready": 53.80540625900176,
+              "actual_compute_seconds": 48.59982840000157,
+              "adapter_download_seconds": 0.007771508004225325,
+              "gradient_upload_seconds": 0.013280177998240106,
+              "peer_wait_seconds": 1.040999632095918e-05
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.008552070998121053,
+              "result_headers": 19.99073805700027,
+              "receipt_body_ready": 22.07005602499703,
+              "actual_compute_seconds": 16.184666279000112,
+              "adapter_download_seconds": 2.8515833930018744,
+              "gradient_upload_seconds": 3.9046883779947166,
+              "peer_wait_seconds": 31.05957319500976
+            }
+          },
+          "commit_s": 54.601709827999,
+          "compute_overlap_lower_bound_s": 10.18278485100268,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.670822563006368,
+          "from_previous_commit_seconds": 54.6058851370035
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 96,
+            "host": 928
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0035393569996813312,
+              "result_headers": 53.7707605550022,
+              "receipt_body_ready": 53.771959423000226,
+              "actual_compute_seconds": 48.61145627099904,
+              "adapter_download_seconds": 0.005720631997974124,
+              "gradient_upload_seconds": 0.012855418994149659,
+              "peer_wait_seconds": 0.003910865001671482
+            },
+            "guest": {
+              "dispatch_begin": 0.421093427001324,
+              "dispatch_write_end": 0.4244059330012533,
+              "result_headers": 21.72598117600137,
+              "receipt_body_ready": 23.736865908002073,
+              "actual_compute_seconds": 17.455675452999913,
+              "adapter_download_seconds": 2.8443810450003184,
+              "gradient_upload_seconds": 3.8786454900030094,
+              "peer_wait_seconds": 30.14517861901868
+            }
+          },
+          "commit_s": 54.661143197001365,
+          "compute_overlap_lower_bound_s": 11.40598852699759,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6856072619993938,
+          "from_previous_commit_seconds": 54.676413122004305
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 96,
+          "host": 928
+        },
+        {
+          "guest": 96,
+          "host": 928
+        },
+        {
+          "guest": 96,
+          "host": 928
+        }
+      ]
+    },
+    "warm_speedup": 1.0971066843217194,
+    "whole_job_speedup": 1.0368246500427618,
+    "rtx_compute_saved_seconds_per_step": 4.877809794499626,
+    "commit_time_saved_seconds_per_step": 5.306020819494734
+  },
+  {
+    "solo": {
+      "label": "fs-cal-1024-0",
+      "job": "fs-cal-1024-0",
+      "batch": 1024,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 119.89433989799727,
+      "whole_job_seconds": 205.78398310000193,
+      "targets_per_second": 2169.3768047873014,
+      "update_window_seconds": 119.89433989799727,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0035726290007005446,
+              "result_headers": 59.19792490100372,
+              "receipt_body_ready": 59.1990384439996,
+              "actual_compute_seconds": 53.45065178000368,
+              "adapter_download_seconds": 0.005687395001586992,
+              "gradient_upload_seconds": 0.013361709003220312,
+              "peer_wait_seconds": 7.990995072759688e-06
+            }
+          },
+          "commit_s": 59.889264434001234,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6029143119958462,
+          "from_previous_commit_seconds": 59.904617725995195
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0036136530034127645,
+              "result_headers": 59.278743663999194,
+              "receipt_body_ready": 59.27996058000281,
+              "actual_compute_seconds": 53.51625247999618,
+              "adapter_download_seconds": 0.005577361000177916,
+              "gradient_upload_seconds": 0.013104415003908798,
+              "peer_wait_seconds": 0.004117260992643423
+            }
+          },
+          "commit_s": 59.97353238800133,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6066371570050251,
+          "from_previous_commit_seconds": 59.989722172002075
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-1024-168",
+      "job": "fs-cal-1024-168",
+      "batch": 1024,
+      "guest_examples_requested": 168,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 100.88366622700414,
+      "whole_job_seconds": 184.16518099999666,
+      "targets_per_second": 2578.177516018728,
+      "update_window_seconds": 100.88366622700414,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 168,
+            "host": 856
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.003633667998656165,
+              "result_headers": 49.56487140899844,
+              "receipt_body_ready": 49.56587480499729,
+              "actual_compute_seconds": 44.833241832995554,
+              "adapter_download_seconds": 0.005525861008209176,
+              "gradient_upload_seconds": 0.01481251999939559,
+              "peer_wait_seconds": 9.55999712459743e-06
+            },
+            "guest": {
+              "dispatch_begin": 0.6135578210014501,
+              "dispatch_write_end": 0.6163023030021577,
+              "result_headers": 33.09412981999776,
+              "receipt_body_ready": 35.17512300499948,
+              "actual_compute_seconds": 28.638024802000018,
+              "adapter_download_seconds": 2.8545348370012107,
+              "gradient_upload_seconds": 3.9158576779987015,
+              "peer_wait_seconds": 12.765398951003135
+            }
+          },
+          "commit_s": 50.366025975999946,
+          "compute_overlap_lower_bound_s": 23.105240658995626,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6762672789991484,
+          "from_previous_commit_seconds": 50.38298065900017
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 168,
+            "host": 856
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.015624289997504093,
+              "dispatch_write_end": 0.019387430998904165,
+              "result_headers": 49.61096700900089,
+              "receipt_body_ready": 49.61246676299925,
+              "actual_compute_seconds": 44.87254251400009,
+              "adapter_download_seconds": 0.005755833997682203,
+              "gradient_upload_seconds": 0.012744371000735555,
+              "peer_wait_seconds": 0.00443661800090922
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.008829487996990792,
+              "result_headers": 31.98341906999849,
+              "receipt_body_ready": 34.05325283900311,
+              "actual_compute_seconds": 28.162175483000283,
+              "adapter_download_seconds": 2.8606449709977824,
+              "gradient_upload_seconds": 3.8934488979998605,
+              "peer_wait_seconds": 15.512469139011046
+            }
+          },
+          "commit_s": 50.49382765300106,
+          "compute_overlap_lower_bound_s": 22.54089034399931,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6715733119999641,
+          "from_previous_commit_seconds": 50.50068556800397
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 168,
+          "host": 856
+        },
+        {
+          "guest": 168,
+          "host": 856
+        },
+        {
+          "guest": 168,
+          "host": 856
+        }
+      ]
+    },
+    "warm_speedup": 1.188441542441728,
+    "whole_job_speedup": 1.1173881076901593,
+    "rtx_compute_saved_seconds_per_step": 8.630559956502111,
+    "commit_time_saved_seconds_per_step": 9.505336835496564
+  },
+  {
+    "solo": {
+      "label": "fs-cal-1024-0",
+      "job": "fs-cal-1024-0",
+      "batch": 1024,
+      "guest_examples_requested": 0,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 119.89433989799727,
+      "whole_job_seconds": 205.78398310000193,
+      "targets_per_second": 2169.3768047873014,
+      "update_window_seconds": 119.89433989799727,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0035726290007005446,
+              "result_headers": 59.19792490100372,
+              "receipt_body_ready": 59.1990384439996,
+              "actual_compute_seconds": 53.45065178000368,
+              "adapter_download_seconds": 0.005687395001586992,
+              "gradient_upload_seconds": 0.013361709003220312,
+              "peer_wait_seconds": 7.990995072759688e-06
+            }
+          },
+          "commit_s": 59.889264434001234,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6029143119958462,
+          "from_previous_commit_seconds": 59.904617725995195
+        },
+        {
+          "step": 2,
+          "split": {
+            "host": 1024
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0036136530034127645,
+              "result_headers": 59.278743663999194,
+              "receipt_body_ready": 59.27996058000281,
+              "actual_compute_seconds": 53.51625247999618,
+              "adapter_download_seconds": 0.005577361000177916,
+              "gradient_upload_seconds": 0.013104415003908798,
+              "peer_wait_seconds": 0.004117260992643423
+            }
+          },
+          "commit_s": 59.97353238800133,
+          "compute_overlap_lower_bound_s": 0,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6066371570050251,
+          "from_previous_commit_seconds": 59.989722172002075
+        }
+      ],
+      "all_splits": [
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        },
+        {
+          "host": 1024
+        }
+      ]
+    },
+    "two_gpu": {
+      "label": "fs-cal-1024-224",
+      "job": "fs-cal-1024-224",
+      "batch": 1024,
+      "guest_examples_requested": 224,
+      "adaptive": false,
+      "warmup": 1,
+      "measured": 2,
+      "targets": 260096,
+      "warm_seconds": 103.87502926700108,
+      "whole_job_seconds": 185.3218321999957,
+      "targets_per_second": 2503.931905823559,
+      "update_window_seconds": 103.87502926700108,
+      "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+      "adapter_and_gradient_bytes_per_worker": [
+        1094464,
+        1094464
+      ],
+      "trace": [
+        {
+          "step": 1,
+          "split": {
+            "guest": 224,
+            "host": 800
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.015831146003620233,
+              "dispatch_write_end": 0.019455915004073177,
+              "result_headers": 46.289436357998056,
+              "receipt_body_ready": 46.29040516399982,
+              "actual_compute_seconds": 41.80711373899976,
+              "adapter_download_seconds": 0.007677393004996702,
+              "gradient_upload_seconds": 0.013528176990803331,
+              "peer_wait_seconds": 8.030001481529325e-06
+            },
+            "guest": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.00939677600399591,
+              "result_headers": 41.535539172000426,
+              "receipt_body_ready": 43.60502486000041,
+              "actual_compute_seconds": 37.515080809999745,
+              "adapter_download_seconds": 3.015173504004906,
+              "gradient_upload_seconds": 3.9007219309987704,
+              "peer_wait_seconds": 1.820904355003222
+            }
+          },
+          "commit_s": 47.09068852200289,
+          "compute_overlap_lower_bound_s": 32.23150602699661,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.6763348009990295,
+          "from_previous_commit_seconds": 47.09513427300408
+        },
+        {
+          "step": 2,
+          "split": {
+            "guest": 224,
+            "host": 800
+          },
+          "workers": {
+            "host": {
+              "dispatch_begin": 0.0,
+              "dispatch_write_end": 0.0031696020014351234,
+              "result_headers": 46.31543626500206,
+              "receipt_body_ready": 46.31716487700032,
+              "actual_compute_seconds": 41.85843498699978,
+              "adapter_download_seconds": 0.005141160007042345,
+              "gradient_upload_seconds": 0.014781464997213334,
+              "peer_wait_seconds": 9.474972833042557
+            },
+            "guest": {
+              "dispatch_begin": 0.21153053399757482,
+              "dispatch_write_end": 0.21441681300348137,
+              "result_headers": 42.386259001003054,
+              "receipt_body_ready": 55.88301006999973,
+              "actual_compute_seconds": 38.31636035500014,
+              "adapter_download_seconds": 2.7314600859954226,
+              "gradient_upload_seconds": 14.340482232998056,
+              "peer_wait_seconds": 0.8309846649976862
+            }
+          },
+          "commit_s": 56.763867476001906,
+          "compute_overlap_lower_bound_s": 23.41092786599802,
+          "cpu_aggregation_optimizer_checkpoint_s": 0.7661434719993849,
+          "from_previous_commit_seconds": 56.779894993997004
+        }
+      ],
+      "all_splits": [
+        {
+          "guest": 224,
+          "host": 800
+        },
+        {
+          "guest": 224,
+          "host": 800
+        },
+        {
+          "guest": 224,
+          "host": 800
+        }
+      ]
+    },
+    "warm_speedup": 1.1542171467390883,
+    "whole_job_speedup": 1.1104141409411703,
+    "rtx_compute_saved_seconds_per_step": 11.650677767000161,
+    "commit_time_saved_seconds_per_step": 8.009655315498094
+  }
+]

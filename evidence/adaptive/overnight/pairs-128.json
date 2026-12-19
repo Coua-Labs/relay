@@ -1,0 +1,944 @@
+[
+  {
+    "block": 0,
+    "trials": [
+      {
+        "name": "on-b128-0-solo",
+        "block": 0,
+        "mode": "solo",
+        "batch": 128,
+        "share": 128,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 59.43693847400209,
+        "whole_job_wall_seconds": 110.74576159999924,
+        "steady_commit_seconds_including_later_warmups": 76.61036008300653,
+        "targets": 113792,
+        "tps": 1914.4996852382124,
+        "splits": [
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.707683387998259,
+            "_arrival_elapsed_seconds": 7.434183499997744,
+            "adapter_download_seconds": 0.0032075050003186334,
+            "gradient_upload_seconds": 0.0035872799999197014,
+            "peer_wait_seconds": 7.630002073710784e-06
+          }
+        }
+      },
+      {
+        "name": "on-b128-0-equal",
+        "block": 0,
+        "mode": "equal",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 220.60777398400023,
+        "whole_job_wall_seconds": 347.145554499999,
+        "steady_commit_seconds_including_later_warmups": 284.0985567350035,
+        "targets": 113792,
+        "tps": 515.8113784705197,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 3.5756081269973947,
+            "_arrival_elapsed_seconds": 3.9686831969993364,
+            "adapter_download_seconds": 0.003606168997066561,
+            "gradient_upload_seconds": 0.003676022999570705,
+            "peer_wait_seconds": 26.31407056183889
+          },
+          "guest": {
+            "actual_compute_seconds": 11.619458733000101,
+            "_arrival_elapsed_seconds": 30.249980970998877,
+            "adapter_download_seconds": 2.714036342998952,
+            "gradient_upload_seconds": 14.678073273999416,
+            "peer_wait_seconds": 1.8281999928149162e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-0-fixed",
+        "block": 0,
+        "mode": "fixed",
+        "batch": 128,
+        "share": 127,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 138.29026316100135,
+        "whole_job_wall_seconds": 223.5486478999992,
+        "steady_commit_seconds_including_later_warmups": 178.0943338410034,
+        "targets": 113792,
+        "tps": 822.8489656391803,
+        "splits": [
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.823344036998606,
+            "_arrival_elapsed_seconds": 7.579025523999007,
+            "adapter_download_seconds": 0.003665852997073671,
+            "gradient_upload_seconds": 0.003473084001598181,
+            "peer_wait_seconds": 10.92175062003298
+          },
+          "guest": {
+            "actual_compute_seconds": 0.16595246799988672,
+            "_arrival_elapsed_seconds": 18.565530215000763,
+            "adapter_download_seconds": 2.710328401999959,
+            "gradient_upload_seconds": 14.446252003000609,
+            "peer_wait_seconds": 1.8850999822461745e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-0-adaptive",
+        "block": 0,
+        "mode": "adaptive",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 156.5627078840007,
+        "whole_job_wall_seconds": 276.49844479999956,
+        "steady_commit_seconds_including_later_warmups": 218.98828731100002,
+        "targets": 113792,
+        "tps": 726.8142045953238,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 48,
+            "host": 80
+          },
+          {
+            "guest": 32,
+            "host": 96
+          },
+          {
+            "guest": 16,
+            "host": 112
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.839971453999169,
+            "_arrival_elapsed_seconds": 7.589258956002595,
+            "adapter_download_seconds": 0.0032359450015064795,
+            "gradient_upload_seconds": 0.003439578002144117,
+            "peer_wait_seconds": 11.145512793998932
+          },
+          "guest": {
+            "actual_compute_seconds": 0.24648365899975033,
+            "_arrival_elapsed_seconds": 18.811213523000333,
+            "adapter_download_seconds": 2.7113808179983607,
+            "gradient_upload_seconds": 14.58968742000252,
+            "peer_wait_seconds": 1.8816000192600768e-05
+          }
+        }
+      }
+    ],
+    "ratios": {
+      "solo": {
+        "over_solo": 1.0,
+        "over_equal": 3.7116274769181588
+      },
+      "equal": {
+        "over_solo": 0.26942359011479267,
+        "over_equal": 1.0
+      },
+      "fixed": {
+        "over_solo": 0.42979843349349883,
+        "over_equal": 1.595251675290852
+      },
+      "adaptive": {
+        "over_solo": 0.37963662788740005,
+        "over_equal": 1.4090697393114284
+      }
+    }
+  },
+  {
+    "block": 1,
+    "trials": [
+      {
+        "name": "on-b128-1-equal",
+        "block": 1,
+        "mode": "equal",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 218.2372696310049,
+        "whole_job_wall_seconds": 339.9736755999984,
+        "steady_commit_seconds_including_later_warmups": 281.66393531200447,
+        "targets": 113792,
+        "tps": 521.414147970231,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 3.5448374779989535,
+            "_arrival_elapsed_seconds": 3.9470489519990224,
+            "adapter_download_seconds": 0.003286645998741733,
+            "gradient_upload_seconds": 0.00352753799961647,
+            "peer_wait_seconds": 26.026403343083075
+          },
+          "guest": {
+            "actual_compute_seconds": 11.56652515099995,
+            "_arrival_elapsed_seconds": 30.044717697001033,
+            "adapter_download_seconds": 2.7183368330006488,
+            "gradient_upload_seconds": 14.682823997000014,
+            "peer_wait_seconds": 1.9109999811917078e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-1-fixed",
+        "block": 1,
+        "mode": "fixed",
+        "batch": 128,
+        "share": 127,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 138.24646456199844,
+        "whole_job_wall_seconds": 223.9888288000002,
+        "steady_commit_seconds_including_later_warmups": 178.13902415199846,
+        "targets": 113792,
+        "tps": 823.1096568040515,
+        "splits": [
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 8.029557424000814,
+            "_arrival_elapsed_seconds": 8.77435321500161,
+            "adapter_download_seconds": 0.0031638290020055138,
+            "gradient_upload_seconds": 0.0036448470018513035,
+            "peer_wait_seconds": 9.785237012023572
+          },
+          "guest": {
+            "actual_compute_seconds": 0.16838155799996457,
+            "_arrival_elapsed_seconds": 18.570068136999907,
+            "adapter_download_seconds": 2.715999355999429,
+            "gradient_upload_seconds": 14.447546959999272,
+            "peer_wait_seconds": 1.9405999864829937e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-1-adaptive",
+        "block": 1,
+        "mode": "adaptive",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 156.60778158599715,
+        "whole_job_wall_seconds": 281.679147699997,
+        "steady_commit_seconds_including_later_warmups": 220.23046191899266,
+        "targets": 113792,
+        "tps": 726.6050182666947,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 48,
+            "host": 80
+          },
+          {
+            "guest": 32,
+            "host": 96
+          },
+          {
+            "guest": 16,
+            "host": 112
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.789379525998811,
+            "_arrival_elapsed_seconds": 7.547133006999502,
+            "adapter_download_seconds": 0.0034738349968392868,
+            "gradient_upload_seconds": 0.0036932839975634124,
+            "peer_wait_seconds": 11.080872192043898
+          },
+          "guest": {
+            "actual_compute_seconds": 0.2534475239999665,
+            "_arrival_elapsed_seconds": 18.756034735000867,
+            "adapter_download_seconds": 2.712133736999931,
+            "gradient_upload_seconds": 14.598321389998091,
+            "peer_wait_seconds": 1.887500002339948e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-1-solo",
+        "block": 1,
+        "mode": "solo",
+        "batch": 128,
+        "share": 128,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 59.74899401499715,
+        "whole_job_wall_seconds": 111.23037520000071,
+        "steady_commit_seconds_including_later_warmups": 77.03267083699757,
+        "targets": 113792,
+        "tps": 1904.5006845042096,
+        "splits": [
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.753337679001561,
+            "_arrival_elapsed_seconds": 7.48515127799692,
+            "adapter_download_seconds": 0.0031260180003300775,
+            "gradient_upload_seconds": 0.003679912999359658,
+            "peer_wait_seconds": 7.351001841016114e-06
+          }
+        }
+      }
+    ],
+    "ratios": {
+      "equal": {
+        "over_solo": 0.27377997404394133,
+        "over_equal": 1.0
+      },
+      "fixed": {
+        "over_solo": 0.43219184088575324,
+        "over_equal": 1.5786101317125079
+      },
+      "adaptive": {
+        "over_solo": 0.3815199564792221,
+        "over_equal": 1.3935276230904625
+      },
+      "solo": {
+        "over_solo": 1.0,
+        "over_equal": 3.6525681014181894
+      }
+    }
+  },
+  {
+    "block": 2,
+    "trials": [
+      {
+        "name": "on-b128-2-fixed",
+        "block": 2,
+        "mode": "fixed",
+        "batch": 128,
+        "share": 127,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 138.32809980000093,
+        "whole_job_wall_seconds": 223.80533429999923,
+        "steady_commit_seconds_including_later_warmups": 178.29637986700254,
+        "targets": 113792,
+        "tps": 822.6238932257728,
+        "splits": [
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.767857312002889,
+            "_arrival_elapsed_seconds": 7.50789280599929,
+            "adapter_download_seconds": 0.0034623989995452575,
+            "gradient_upload_seconds": 0.0036685999984911177,
+            "peer_wait_seconds": 11.003830733006907
+          },
+          "guest": {
+            "actual_compute_seconds": 0.17155887199987774,
+            "_arrival_elapsed_seconds": 18.592505955999513,
+            "adapter_download_seconds": 2.71781900899623,
+            "gradient_upload_seconds": 14.446451331001299,
+            "peer_wait_seconds": 1.7993999790633097e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-2-adaptive",
+        "block": 2,
+        "mode": "adaptive",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 156.34317909799938,
+        "whole_job_wall_seconds": 276.0281034999971,
+        "steady_commit_seconds_including_later_warmups": 219.46967546799715,
+        "targets": 113792,
+        "tps": 727.8347584877537,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 48,
+            "host": 80
+          },
+          {
+            "guest": 32,
+            "host": 96
+          },
+          {
+            "guest": 16,
+            "host": 112
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          },
+          {
+            "guest": 1,
+            "host": 127
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 7.008767462000833,
+            "_arrival_elapsed_seconds": 7.7608972630005155,
+            "adapter_download_seconds": 0.003896342001098674,
+            "gradient_upload_seconds": 0.0037344529991969466,
+            "peer_wait_seconds": 10.87781360894951
+          },
+          "guest": {
+            "actual_compute_seconds": 0.249764836000395,
+            "_arrival_elapsed_seconds": 18.755140236000443,
+            "adapter_download_seconds": 2.7141899529997318,
+            "gradient_upload_seconds": 14.594143120002627,
+            "peer_wait_seconds": 1.8271999579155818e-05
+          }
+        }
+      },
+      {
+        "name": "on-b128-2-solo",
+        "block": 2,
+        "mode": "solo",
+        "batch": 128,
+        "share": 128,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 59.43910719599444,
+        "whole_job_wall_seconds": 110.70233729999745,
+        "steady_commit_seconds_including_later_warmups": 76.68312197199702,
+        "targets": 113792,
+        "tps": 1914.4298319418292,
+        "splits": [
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          },
+          {
+            "host": 128
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 6.7005883880010515,
+            "_arrival_elapsed_seconds": 7.428634981999494,
+            "adapter_download_seconds": 0.0032812079989525955,
+            "gradient_upload_seconds": 0.0037038650007161777,
+            "peer_wait_seconds": 7.460999768227339e-06
+          }
+        }
+      },
+      {
+        "name": "on-b128-2-equal",
+        "block": 2,
+        "mode": "equal",
+        "batch": 128,
+        "share": 64,
+        "optimizer": "adamw",
+        "delay": false,
+        "warmup": 3,
+        "measured": 7,
+        "initial_adapter_sha256": "11cf6acba149c2bf436593c14be5083e541f34c71048a2ed4f97caf5a545332c",
+        "adapter_bytes": 1094464,
+        "gradient_bytes_per_worker": 1094464,
+        "measured_seconds": 220.07277330299985,
+        "whole_job_wall_seconds": 340.9540706000007,
+        "steady_commit_seconds_including_later_warmups": 283.5866009019992,
+        "targets": 113792,
+        "tps": 517.0653247656824,
+        "splits": [
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          },
+          {
+            "guest": 64,
+            "host": 64
+          }
+        ],
+        "worker_median": {
+          "host": {
+            "actual_compute_seconds": 3.499587063000945,
+            "_arrival_elapsed_seconds": 3.9021561359986663,
+            "adapter_download_seconds": 0.0038713310023013037,
+            "gradient_upload_seconds": 0.003712277000886388,
+            "peer_wait_seconds": 26.29865908100328
+          },
+          "guest": {
+            "actual_compute_seconds": 11.636290954000287,
+            "_arrival_elapsed_seconds": 30.28494871699877,
+            "adapter_download_seconds": 2.727802550000888,
+            "gradient_upload_seconds": 14.682736202001252,
+            "peer_wait_seconds": 1.958600023499457e-05
+          }
+        }
+      }
+    ],
+    "ratios": {
+      "fixed": {
+        "over_solo": 0.429696549594286,
+        "over_equal": 1.590947707813437
+      },
+      "adaptive": {
+        "over_solo": 0.38018356501972295,
+        "over_equal": 1.4076263164960545
+      },
+      "solo": {
+        "over_solo": 1.0,
+        "over_equal": 3.702491233210017
+      },
+      "equal": {
+        "over_solo": 0.2700884180441426,
+        "over_equal": 1.0
+      }
+    }
+  }
+]

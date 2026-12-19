@@ -1,0 +1,3 @@
+{"created": "5d47e8cf4fd4d4e5c1622682", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"created": "4e5ddfe695fabd2bc0b2c56c", "trainable_parameters": 124, "adapter_bytes": 1120}
+{"pass": true, "fault": {"kind": "CPU guest killed after first microbatch backward, before result", "step_ids_when_stopped": [], "version_when_stopped": 0, "plan_reused": true, "examples_reused": true}, "committed_steps": [0, 1, 2, 3, 4, 5]}

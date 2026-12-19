@@ -1,0 +1,140 @@
+{
+  "result": {
+    "completed_updates": 2,
+    "job_id": "4b253a7e40c8f2f33b87a47f",
+    "receipts": {
+      "guest": 2,
+      "host": 2
+    },
+    "recipe": {
+      "allow_input_bundle": true,
+      "batch_policy": "submitted sequential full batches",
+      "bundle_subset": true,
+      "data_latency_seconds": 0,
+      "global_batch": 8,
+      "input_bundle": true,
+      "lora_alpha": 8,
+      "lora_dropout": 0,
+      "lora_rank": 4,
+      "lr": 0.0002,
+      "max_steps": 2,
+      "microbatch": 1,
+      "optimizer": "adamw",
+      "policy": "adaptive",
+      "precision": "fp32",
+      "prefetch": true,
+      "release_smoke": true,
+      "robust_scheduler": true,
+      "seed": 315,
+      "stochastic_operations": false,
+      "tf32": false,
+      "weight_decay": 0,
+      "window": 128,
+      "workers": [
+        "host",
+        "guest"
+      ],
+      "workload": "qwen"
+    },
+    "source": {
+      "dataset": "submitted",
+      "dataset_fingerprint": "1d0d10be932b373bef75ab68f2ede33de3a52f6cab1d353b6d463698bfd979fa",
+      "model": "Qwen/Qwen2.5-0.5B",
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "rows_used": 16
+    },
+    "submission": {
+      "batch": 8,
+      "dataset_fingerprint": "1d0d10be932b373bef75ab68f2ede33de3a52f6cab1d353b6d463698bfd979fa",
+      "frozen_sha256": "c9b91497baf6f4f4f62b0b38a046bf43f5524321c4975be427ad0001485dba8f",
+      "initial_adapter_sha256": "d9c5d517d33fba324fc70a0e7195219d99050d70c41f6032474860ea4c18b647",
+      "learning_rate": 0.0002,
+      "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "steps": 2
+    }
+  },
+  "commits": [
+    {
+      "step": 1,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "decision": "warming",
+      "reason": "bootstrap allocation: rates warming",
+      "inputs": {
+        "bytes": 769,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      },
+      "discarded": null,
+      "wait": 0.04953432799993607,
+      "slow": 0.0,
+      "plan": "4d6a36c653af7de3b36df1d72a35a52d44bba5f4526372445324976643dbe3fe",
+      "ids": [
+        "submitted-000000",
+        "submitted-000001",
+        "submitted-000002",
+        "submitted-000003",
+        "submitted-000004",
+        "submitted-000005",
+        "submitted-000006",
+        "submitted-000007"
+      ],
+      "targets": 112
+    },
+    {
+      "step": 2,
+      "split": {
+        "guest": 4,
+        "host": 4
+      },
+      "decision": "warming",
+      "reason": "bootstrap allocation: rates warming",
+      "inputs": {
+        "bytes": 792,
+        "cached_examples": 0,
+        "mode": "bundle",
+        "requests": 1
+      },
+      "discarded": null,
+      "wait": 2.224999991540244e-05,
+      "slow": 0.0,
+      "plan": "6da7375256b91b45cd8067c874b0285ddaa71f233836fc836572be3684c1fc5b",
+      "ids": [
+        "submitted-000008",
+        "submitted-000009",
+        "submitted-000010",
+        "submitted-000011",
+        "submitted-000012",
+        "submitted-000013",
+        "submitted-000014",
+        "submitted-000015"
+      ],
+      "targets": 118
+    }
+  ],
+  "replay": {
+    "replay": "bitwise identical adapters and AdamW state",
+    "steps": [
+      {
+        "step": 1,
+        "targets": 112,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      },
+      {
+        "step": 2,
+        "targets": 118,
+        "split": {
+          "guest": 4,
+          "host": 4
+        }
+      }
+    ]
+  },
+  "physical_gpus": 1
+}

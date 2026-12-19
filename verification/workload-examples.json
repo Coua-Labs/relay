@@ -1,0 +1,450 @@
+{
+  "hardware": "NVIDIA GeForce RTX 5060 Ti",
+  "physical_gpu_count": 1,
+  "cases": [
+    {
+      "updates": 3,
+      "examples": 12,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "loss": 6.927061885595322
+      },
+      "workload": "language",
+      "dataset": "public tiny GPT-2, supplied JSONL",
+      "dataset_sha256": "1c784aff61b89adc630f584068d503dbaf68667bc68904e0659933caf869456d",
+      "model_sha256": "6ec95936ac0e5ba6d454ef7590bcda03893488bad96121d6047a17fe1f4665b8",
+      "dashboard_labels": [
+        "Held-out loss",
+        "Targets per second"
+      ],
+      "checkpoint_sha256": "bea287b65649fa1356148b6a6de68cffe290d261a6575288fc6d54a84535080d",
+      "cpu_comparison": {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "physical_gpus": 1,
+        "workers": "two CUDA replicas on one visible physical GPU",
+        "reference": "single CPU",
+        "reopened_with_pending_receipt": true,
+        "simulated_worker_loss_before_receipt": true,
+        "max_gradient_difference": 1.1641532182693481e-08,
+        "max_parameter_difference": 1.4901161193847656e-08,
+        "updates": [
+          {
+            "update": 1,
+            "examples": 4,
+            "gradient_weight": 110,
+            "split": {
+              "guest": 2,
+              "host": 2
+            }
+          },
+          {
+            "update": 2,
+            "examples": 4,
+            "gradient_weight": 101,
+            "split": {
+              "guest": 2,
+              "host": 2
+            }
+          },
+          {
+            "update": 3,
+            "examples": 4,
+            "gradient_weight": 106,
+            "split": {
+              "guest": 2,
+              "host": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "updates": 8,
+      "examples": 384,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "accuracy": 0.390625
+      },
+      "workload": "vision",
+      "dataset": "Fashion-MNIST canonical IDX files",
+      "dataset_sha256": "d3856db3e31cdb442c9db3c78a7bed45bd93ab867766cd2810b2873c5a8e8461",
+      "model_sha256": "db7f0aea8e7b344130fe37ca74711dbf28e20f0bc90177087114f4c92829d765",
+      "dashboard_labels": [
+        "Held-out accuracy",
+        "images/s"
+      ],
+      "checkpoint_sha256": "5e6eb1e1d94e5e84ff8272f3f2027fee4f4eec63db086e62d76630c30576d742",
+      "cpu_comparison": {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "physical_gpus": 1,
+        "workers": "two CUDA replicas on one visible physical GPU",
+        "reference": "single CPU",
+        "reopened_with_pending_receipt": true,
+        "simulated_worker_loss_before_receipt": true,
+        "max_gradient_difference": 5.960464477539063e-08,
+        "max_parameter_difference": 1.0896474123001099e-07,
+        "updates": [
+          {
+            "update": 1,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 2,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 3,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 4,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 5,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 6,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 7,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          },
+          {
+            "update": 8,
+            "examples": 48,
+            "gradient_weight": 48.0,
+            "split": {
+              "guest": 24,
+              "host": 24
+            }
+          }
+        ]
+      }
+    },
+    {
+      "updates": 12,
+      "examples": 708,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "mae": 0.6517908573150635,
+        "rmse": 0.7956634163856506,
+        "original_label_rmse": 61.69639157101756
+      },
+      "workload": "tabular",
+      "dataset": "scikit-learn diabetes benchmark in CSV",
+      "dataset_sha256": "e4fa6fe0e13311d042428968bacaac541c3ca1bdb7a8851877a495157081b793",
+      "model_sha256": "ae87b0138c6417fdb94b515fafb0a0bbea90925a6b403695a4d25e94150f2fa0",
+      "dashboard_labels": [
+        "Held-out MAE",
+        "Held-out RMSE"
+      ],
+      "checkpoint_sha256": "7c1d2c0e783e9b0ebc45c05496a2480d15b708113e9294d2c4a4fac38d8bd11f",
+      "cpu_comparison": {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "physical_gpus": 1,
+        "workers": "two CUDA replicas on one visible physical GPU",
+        "reference": "single CPU",
+        "reopened_with_pending_receipt": true,
+        "simulated_worker_loss_before_receipt": true,
+        "max_gradient_difference": 1.1920928955078125e-07,
+        "max_parameter_difference": 4.470348358154297e-08,
+        "updates": [
+          {
+            "update": 1,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 2,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 3,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 4,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 5,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 6,
+            "examples": 34,
+            "gradient_weight": 34.0,
+            "split": {
+              "guest": 17,
+              "host": 17
+            }
+          },
+          {
+            "update": 7,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 8,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 9,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 10,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 11,
+            "examples": 64,
+            "gradient_weight": 64.0,
+            "split": {
+              "guest": 32,
+              "host": 32
+            }
+          },
+          {
+            "update": 12,
+            "examples": 34,
+            "gradient_weight": 34.0,
+            "split": {
+              "guest": 17,
+              "host": 17
+            }
+          }
+        ]
+      }
+    },
+    {
+      "updates": 12,
+      "examples": 159,
+      "restart_after_update": 1,
+      "interrupted_workers": 1,
+      "independent_metrics": {
+        "mae": 0.5306528210639954,
+        "rmse": 0.6752610206604004
+      },
+      "workload": "custom",
+      "dataset": "synthetic oscillator regression",
+      "dataset_sha256": "6e3fb32c311d6cacbed4cf705422a8dca6ada0066cae2a93898eda2a3846c2c6",
+      "model_sha256": "a7e06c39e5212120a1ae8483d513cc30a9ac435e693926f6e2e7655dba1b44f1",
+      "dashboard_labels": [
+        "Held-out MAE",
+        "Held-out RMSE"
+      ],
+      "checkpoint_sha256": "80e4df4df2d2755dc6ab0e951f2b52fe80dd62ef66a60beac0f45565c77d864e",
+      "cpu_comparison": {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "physical_gpus": 1,
+        "workers": "two CUDA replicas on one visible physical GPU",
+        "reference": "single CPU",
+        "reopened_with_pending_receipt": true,
+        "simulated_worker_loss_before_receipt": true,
+        "max_gradient_difference": 2.384185791015625e-07,
+        "max_parameter_difference": 2.9802322387695312e-08,
+        "updates": [
+          {
+            "update": 1,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 2,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 3,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 4,
+            "examples": 2,
+            "gradient_weight": 2.0,
+            "split": {
+              "guest": 1,
+              "host": 1
+            }
+          },
+          {
+            "update": 5,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 6,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 7,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 8,
+            "examples": 2,
+            "gradient_weight": 2.0,
+            "split": {
+              "guest": 1,
+              "host": 1
+            }
+          },
+          {
+            "update": 9,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 10,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 11,
+            "examples": 17,
+            "gradient_weight": 17.0,
+            "split": {
+              "guest": 8,
+              "host": 9
+            }
+          },
+          {
+            "update": 12,
+            "examples": 2,
+            "gradient_weight": 2.0,
+            "split": {
+              "guest": 1,
+              "host": 1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "comparison_tolerances": {
+    "gradient_atol": 0.0001,
+    "gradient_rtol": 0.01,
+    "parameter_atol": 0.0004,
+    "parameter_rtol": 0.02
+  }
+}

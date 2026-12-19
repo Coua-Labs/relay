@@ -1,0 +1,6 @@
+{
+  "batch": 1024,
+  "guest_examples": 168,
+  "reason": "Highest same-batch measured calibration warm speedup. The predeclared candidates were retained.",
+  "calibration_warm_speedup": 1.188441542441728
+}

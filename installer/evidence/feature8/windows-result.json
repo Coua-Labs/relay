@@ -1,0 +1,40 @@
+{
+  "receipts": [
+    [
+      0,
+      "host"
+    ],
+    [
+      1,
+      "host"
+    ]
+  ],
+  "cuda": true,
+  "prefetch": true,
+  "measured_seconds": 56.25,
+  "run_seconds": 56.09,
+  "plan": {
+    "alternatives": [
+      {
+        "workers": [
+          "host"
+        ]
+      }
+    ],
+    "confidence": "insufficient",
+    "improvement": null,
+    "range": null,
+    "reasons": {},
+    "saved_seconds": null,
+    "seconds": null,
+    "selected": [
+      "host"
+    ],
+    "split": {
+      "host": 8
+    },
+    "started_unix": 1797077131.1632755,
+    "threshold": 0.1
+  },
+  "checkpoint": true
+}

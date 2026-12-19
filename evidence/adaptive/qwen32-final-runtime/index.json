@@ -1,0 +1,20 @@
+[
+  {
+    "file": "b0-n32-l0-adaptive-p0.json"
+  },
+  {
+    "file": "b0-n32-l0-adaptive-p1.json"
+  },
+  {
+    "file": "b0-n32-l0-equal-p0.json"
+  },
+  {
+    "file": "b0-n32-l0.02-adaptive-p0.json"
+  },
+  {
+    "file": "b0-n32-l0.02-adaptive-p1.json"
+  },
+  {
+    "file": "b0-n32-l0.02-equal-p0.json"
+  }
+]

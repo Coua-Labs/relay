@@ -1,0 +1,16 @@
+{
+  "bitwise_adapter_replay": true,
+  "bitwise_optimizer_replay": true,
+  "build": "0.6.0rc2",
+  "commits": 28,
+  "execution_path": "Packaged gui.py --serve controller + gpu_pool wheel SDK (driven by phase3_physical_drill.py)",
+  "held_out_or_reload_loss": 2.8442862033843994,
+  "receipts": {
+    "guest": 14,
+    "host": 28
+  },
+  "reload_verified": true,
+  "replay_scope": "Deterministic CPU AdamW replay from exact recorded accepted gradient receipts in state.sqlite (does not recompute GPU forward/backward passes).",
+  "total_receipts": 42,
+  "workload": "Qwen/Qwen2.5-0.5B FP32 LoRA (rank=4, alpha=8, global_batch=64, 28 updates)"
+}

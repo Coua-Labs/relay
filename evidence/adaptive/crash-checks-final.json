@@ -1,0 +1,106 @@
+{
+  "pass": true,
+  "scope": "CPU FP64 fixture; real coordinator process death at transaction hooks",
+  "tests": [
+    {
+      "scenario": "clean",
+      "pass": true,
+      "event": {},
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_moments_exact_match": true
+    },
+    {
+      "scenario": "before_commit",
+      "pass": true,
+      "event": {
+        "process_exit": 71,
+        "steps_on_restart": [],
+        "version_on_restart": 0
+      },
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_moments_exact_match": true
+    },
+    {
+      "scenario": "after_commit",
+      "pass": true,
+      "event": {
+        "process_exit": 72,
+        "steps_on_restart": [
+          0
+        ],
+        "version_on_restart": 1
+      },
+      "committed_steps": [
+        0,
+        1,
+        2
+      ],
+      "parameters": {
+        "atol": 0,
+        "rtol": 0,
+        "pass": true,
+        "max_abs": 0.0,
+        "max_relative_l2": 0.0,
+        "tensors": {
+          "a": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          },
+          "b": {
+            "max_abs": 0.0,
+            "relative_l2": 0.0,
+            "pass": true
+          }
+        }
+      },
+      "optimizer_moments_exact_match": true
+    }
+  ]
+}

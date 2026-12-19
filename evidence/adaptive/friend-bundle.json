@@ -1,0 +1,12 @@
+{
+  "path": "dist/se315-friend.zip",
+  "bytes": 9928,
+  "sha256": "833ac434c3e3250cf2636a6b287d7d35614c93c24bf4890b511069e0e65505f5",
+  "files": {
+    "Join.cmd": "83628be43a9eec17328e0157bc01b5e72c92a0d3e620203d50b176efff302008",
+    "Stop.cmd": "eb1bf272c9d142ff2557e98f4ab480f5e176741b5737cbe428d6f9a1f025f3d8",
+    "Join-SE315.ps1": "1d713b19489652d6ed47bfc5bba15358ce557f2a892affbedbca1564cb7d6ca8",
+    "FRIEND_README.md": "b615036d0fc198c3c484cd9907cc844d6db4fc8bc231622c54e960c5e40c5a72"
+  },
+  "contains_invite": false
+}

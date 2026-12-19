@@ -1,0 +1,254 @@
+{
+  "accepted_receipts": 42,
+  "bitwise_adapter": true,
+  "bitwise_optimizer": true,
+  "optimizer_max_abs": {
+    "exp_avg": 0,
+    "exp_avg_sq": 0,
+    "step": 0
+  },
+  "optimizer_tolerances": {
+    "atol": 1e-05,
+    "rtol": 0.0001
+  },
+  "updates": [
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7701,
+      "update": 1
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 8015,
+      "update": 2
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7946,
+      "update": 3
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7951,
+      "update": 4
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7976,
+      "update": 5
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7962,
+      "update": 6
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7928,
+      "update": 7
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7977,
+      "update": 8
+    },
+    {
+      "generation": 0,
+      "split": {
+        "host": 64
+      },
+      "targets": 7921,
+      "update": 9
+    },
+    {
+      "generation": 1,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8040,
+      "update": 10
+    },
+    {
+      "generation": 2,
+      "split": {
+        "host": 64
+      },
+      "targets": 7940,
+      "update": 11
+    },
+    {
+      "generation": 2,
+      "split": {
+        "host": 64
+      },
+      "targets": 8078,
+      "update": 12
+    },
+    {
+      "generation": 2,
+      "split": {
+        "host": 64
+      },
+      "targets": 7925,
+      "update": 13
+    },
+    {
+      "generation": 2,
+      "split": {
+        "host": 64
+      },
+      "targets": 8008,
+      "update": 14
+    },
+    {
+      "generation": 3,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8075,
+      "update": 15
+    },
+    {
+      "generation": 4,
+      "split": {
+        "host": 64
+      },
+      "targets": 8024,
+      "update": 16
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8060,
+      "update": 17
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7984,
+      "update": 18
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7786,
+      "update": 19
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7837,
+      "update": 20
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7883,
+      "update": 21
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7659,
+      "update": 22
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7947,
+      "update": 23
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7962,
+      "update": 24
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7997,
+      "update": 25
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7871,
+      "update": 26
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 7945,
+      "update": 27
+    },
+    {
+      "generation": 5,
+      "split": {
+        "guest": 32,
+        "host": 32
+      },
+      "targets": 8067,
+      "update": 28
+    }
+  ]
+}

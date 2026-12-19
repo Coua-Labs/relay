@@ -1,0 +1,141 @@
+{
+  "contract": "causal-lora-v1",
+  "reference_release": "0.5.0",
+  "scope": "same single physical CUDA GPU, matching assignment and precision",
+  "reports": [
+    {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "updates": [
+        {
+          "step": 1,
+          "role": "host",
+          "examples": 8,
+          "valid_targets": 93,
+          "work_units": 93,
+          "precision": "fp32",
+          "microbatch": 1,
+          "gradient_max_abs": 0.0,
+          "compute_seconds": 14.67940541500002
+        },
+        {
+          "step": 2,
+          "role": "host",
+          "examples": 8,
+          "valid_targets": 86,
+          "work_units": 86,
+          "precision": "fp32",
+          "microbatch": 1,
+          "gradient_max_abs": 0.0,
+          "compute_seconds": 0.42960912699993514
+        }
+      ],
+      "checkpoint_adapter_max_abs": 0.0,
+      "optimizer_max_abs": 0,
+      "export_loss_delta": 0.0,
+      "adapter_export_bitwise": true,
+      "replay": {
+        "bitwise_adapter": true,
+        "bitwise_optimizer": true,
+        "optimizer_max_abs": {
+          "step": 0,
+          "exp_avg": 0,
+          "exp_avg_sq": 0
+        },
+        "optimizer_tolerances": {
+          "atol": 1e-05,
+          "rtol": 0.0001
+        },
+        "accepted_receipts": 2,
+        "updates": [
+          {
+            "update": 1,
+            "generation": null,
+            "split": {
+              "host": 8
+            },
+            "targets": 93
+          },
+          {
+            "update": 2,
+            "generation": null,
+            "split": {
+              "host": 8
+            },
+            "targets": 86
+          }
+        ]
+      },
+      "launcher": {
+        "scope": "development payload using installed 0.5.0 Python and pinned worker image",
+        "controller_and_authority_restarted": true,
+        "cancelled_job_survived_restart": true,
+        "independent_reload_loss": 6.328152656555176,
+        "frozen_independent_reload_loss": 6.328152656555176,
+        "wall_seconds": 168.391,
+        "frozen_wall_seconds": 160.594
+      }
+    },
+    {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti",
+      "updates": [
+        {
+          "step": 1,
+          "role": "host",
+          "examples": 8,
+          "valid_targets": 93,
+          "work_units": 93,
+          "precision": "bf16",
+          "microbatch": 4,
+          "gradient_max_abs": 0.0,
+          "compute_seconds": 15.230374684000026
+        }
+      ],
+      "checkpoint_adapter_max_abs": 0.0,
+      "optimizer_max_abs": 0,
+      "export_loss_delta": 0.0,
+      "adapter_export_bitwise": true,
+      "replay": {
+        "bitwise_adapter": true,
+        "bitwise_optimizer": true,
+        "optimizer_max_abs": {
+          "step": 0,
+          "exp_avg": 0,
+          "exp_avg_sq": 0
+        },
+        "optimizer_tolerances": {
+          "atol": 1e-05,
+          "rtol": 0.0001
+        },
+        "accepted_receipts": 1,
+        "updates": [
+          {
+            "update": 1,
+            "generation": null,
+            "split": {
+              "host": 8
+            },
+            "targets": 93
+          }
+        ]
+      },
+      "launcher": {
+        "scope": "development payload using installed 0.5.0 Python and pinned worker image",
+        "controller_and_authority_restarted": false,
+        "cancelled_job_survived_restart": false,
+        "independent_reload_loss": 5.196316719055176,
+        "frozen_independent_reload_loss": 5.196316719055176,
+        "wall_seconds": 56.828,
+        "frozen_wall_seconds": 55.437
+      }
+    }
+  ],
+  "final_checkout_smoke": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "contract": "causal-lora-v1",
+    "valid_targets": 93,
+    "independent_reload_loss": 5.196316719055176,
+    "wall_seconds": 60.297
+  }
+}

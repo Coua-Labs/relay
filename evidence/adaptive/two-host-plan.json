@@ -1,0 +1,446 @@
+{
+  "status": "proposed; second physical GPU/network deferred",
+  "batch": 32,
+  "precision": "fp32",
+  "microbatch": 1,
+  "seed": 315,
+  "optimizer": "CPU-authoritative AdamW 1e-4/zero decay",
+  "global_membership": "same canonical host-half then guest-half source sequence in every mode",
+  "validation": "same 64 held-out windows, evaluated on host; never sent to guest",
+  "solo_scope": "single active compute worker with the same durable host CPU authority; guest-only includes its host link",
+  "manual_actions": "one invite per bounded job; record every action; multi-job unattended orchestration is not implemented",
+  "reference": "select faster solo by median across its three matched blocks; retain both solo measurements",
+  "cold_start": "measure separately; never clear the friend Docker data; USB/LAN is preloaded",
+  "warm_priming": "Use separate authorized host-only and guest-only compute jobs over the same global IDs, outside measured blocks; each solo assignment authorizes its inputs. Reset adapters for every measured trial. Never preload validation or host_only records to guest.",
+  "trials": [
+    {
+      "block": 0,
+      "mode": "host-solo",
+      "name": "pair-b0-n32-host-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b0-n32-host-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 0,
+      "mode": "guest-solo",
+      "name": "pair-b0-n32-guest-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b0-n32-guest-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 0,
+      "mode": "equal",
+      "name": "pair-b0-n32-equal",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b0-n32-equal",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 0,
+      "mode": "adaptive",
+      "name": "pair-b0-n32-adaptive",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b0-n32-adaptive",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 0,
+      "mode": "adaptive-prefetch",
+      "name": "pair-b0-n32-adaptive-prefetch",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b0-n32-adaptive-prefetch",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "on"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 1,
+      "mode": "guest-solo",
+      "name": "pair-b1-n32-guest-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b1-n32-guest-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 1,
+      "mode": "equal",
+      "name": "pair-b1-n32-equal",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b1-n32-equal",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 1,
+      "mode": "adaptive",
+      "name": "pair-b1-n32-adaptive",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b1-n32-adaptive",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 1,
+      "mode": "adaptive-prefetch",
+      "name": "pair-b1-n32-adaptive-prefetch",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b1-n32-adaptive-prefetch",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "on"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 1,
+      "mode": "host-solo",
+      "name": "pair-b1-n32-host-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b1-n32-host-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 2,
+      "mode": "equal",
+      "name": "pair-b2-n32-equal",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b2-n32-equal",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 2,
+      "mode": "adaptive",
+      "name": "pair-b2-n32-adaptive",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b2-n32-adaptive",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 2,
+      "mode": "adaptive-prefetch",
+      "name": "pair-b2-n32-adaptive-prefetch",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b2-n32-adaptive-prefetch",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host,guest",
+        "--policy",
+        "adaptive",
+        "--prefetch",
+        "on"
+      ],
+      "start_workers": [
+        "host",
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 2,
+      "mode": "host-solo",
+      "name": "pair-b2-n32-host-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b2-n32-host-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "host",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "host"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    },
+    {
+      "block": 2,
+      "mode": "guest-solo",
+      "name": "pair-b2-n32-guest-solo",
+      "warmup": 5,
+      "measured": 30,
+      "command": [
+        "python",
+        "p3_host.py",
+        "create",
+        "--name",
+        "pair-b2-n32-guest-solo",
+        "--steps",
+        "35",
+        "--global-batch",
+        "32",
+        "--workers",
+        "guest",
+        "--policy",
+        "equal",
+        "--prefetch",
+        "off"
+      ],
+      "start_workers": [
+        "guest"
+      ],
+      "cache_condition": "record actual; prime equal data coverage before a warm comparison"
+    }
+  ]
+}

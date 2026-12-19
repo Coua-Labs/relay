@@ -1,0 +1,3189 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "physical_gpu_count": 1,
+  "matched_local_trials": {
+    "scope": "prewarmed single CUDA process, timing includes authority creation through final evaluation",
+    "groups": [
+      {
+        "width": 24,
+        "updates": 10,
+        "trainable_parameters": 2185,
+        "starting_state_sha256": "3b9a19f2a34bb0deaab603e30f25878becfc75c8ac216972909f78afe09a79c3",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.1862008900006913,
+              "compute_and_commit_seconds": 0.13863171299999522,
+              "startup_seconds": 0.04420345400012593,
+              "calibration_seconds": 4.500006980379112e-07,
+              "evaluation_seconds": 0.0033652729998721043,
+              "throughput": 859.2869776261864,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.13863216300069325,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.19516343299983419,
+              "compute_and_commit_seconds": 0.12225380000018049,
+              "startup_seconds": 0.05110575399976369,
+              "calibration_seconds": 0.0187133810004525,
+              "evaluation_seconds": 0.0030904979994375026,
+              "throughput": 819.825709871254,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.140967181000633,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 0.9540767301467252
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.1967294709993439,
+              "compute_and_commit_seconds": 0.14398335099940596,
+              "startup_seconds": 0.049476907000098436,
+              "calibration_seconds": 3.499999365885742e-07,
+              "evaluation_seconds": 0.0032688629999029217,
+              "throughput": 813.299599634127,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.14398370099934255,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.19616617000065162,
+              "compute_and_commit_seconds": 0.12151061100030347,
+              "startup_seconds": 0.04915929000071628,
+              "calibration_seconds": 0.021800863999487774,
+              "evaluation_seconds": 0.003695405000144092,
+              "throughput": 815.6350302372143,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.14331147499979124,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 1.0028715501693815
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.18425293000018428,
+              "compute_and_commit_seconds": 0.13346211899988702,
+              "startup_seconds": 0.04777007400025468,
+              "calibration_seconds": 4.3000000005122274e-07,
+              "evaluation_seconds": 0.0030203070000425214,
+              "throughput": 868.3715368859533,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.13346254899988708,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.1815513169995029,
+              "compute_and_commit_seconds": 0.11507957400044688,
+              "startup_seconds": 0.04988895699989371,
+              "calibration_seconds": 0.013518126999770175,
+              "evaluation_seconds": 0.0030646589993921225,
+              "throughput": 881.2935243011104,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.12859770100021706,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 1.0148807127666764
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.20449201600058586,
+              "compute_and_commit_seconds": 0.14564791100019647,
+              "startup_seconds": 0.05549774700011767,
+              "calibration_seconds": 4.1000021155923605e-07,
+              "evaluation_seconds": 0.0033459480000601616,
+              "throughput": 782.4266351774908,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.14564832100040803,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.16953594799997518,
+              "compute_and_commit_seconds": 0.11483291700005793,
+              "startup_seconds": 0.051450977999593306,
+              "calibration_seconds": 0.0002258060003441642,
+              "evaluation_seconds": 0.003026246999979776,
+              "throughput": 943.752648848393,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.1150587230004021,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 1.2061867610556305
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.19077448499956517,
+              "compute_and_commit_seconds": 0.13972890700006246,
+              "startup_seconds": 0.04797651900025812,
+              "calibration_seconds": 3.699997250805609e-07,
+              "evaluation_seconds": 0.003068688999519509,
+              "throughput": 838.6865780314631,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.13972927699978754,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.16885959999945044,
+              "compute_and_commit_seconds": 0.11544002099981299,
+              "startup_seconds": 0.04998892399999022,
+              "calibration_seconds": 0.00020305399993958417,
+              "evaluation_seconds": 0.003227600999707647,
+              "throughput": 947.5327431814402,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.11564307499975257,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 1.1297816943791532
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.18721542000002955,
+              "compute_and_commit_seconds": 0.13541022800018254,
+              "startup_seconds": 0.04880381899965869,
+              "calibration_seconds": 4.1000021155923605e-07,
+              "evaluation_seconds": 0.003000962999976764,
+              "throughput": 854.6304572560035,
+              "final_training_loss": 0.24095317721366882,
+              "evaluation": {
+                "loss": 0.16060136645683087,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.3359757959842682,
+                  "rmse": 0.4007510244846344
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.1354106380003941,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.16785636700024043,
+              "compute_and_commit_seconds": 0.11600758099939412,
+              "startup_seconds": 0.04851734800013219,
+              "calibration_seconds": 0.00018710200038185576,
+              "evaluation_seconds": 0.0031443360003322596,
+              "throughput": 953.1958951534489,
+              "final_training_loss": 0.24059218168258667,
+              "evaluation": {
+                "loss": 0.16057216223271098,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.33597618341445923,
+                  "rmse": 0.40071457624435425
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.11619468299977598,
+              "raw_tensor_bytes": 182960,
+              "base64_tensor_bytes": 244000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.9204224119894207e-05,
+            "speed_ratio": 1.1153310615841066
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 1.0028715501693815,
+          "cached": 1.1297816943791532
+        }
+      },
+      {
+        "width": 24,
+        "updates": 50,
+        "trainable_parameters": 2185,
+        "starting_state_sha256": "3b9a19f2a34bb0deaab603e30f25878becfc75c8ac216972909f78afe09a79c3",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.7503522910001266,
+              "compute_and_commit_seconds": 0.6610007469998891,
+              "startup_seconds": 0.08614253500036284,
+              "calibration_seconds": 4.599996827892028e-07,
+              "evaluation_seconds": 0.0032085490001918515,
+              "throughput": 1066.165865814442,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.6610012069995719,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.5966846889996305,
+              "compute_and_commit_seconds": 0.502080334999846,
+              "startup_seconds": 0.07784324400017795,
+              "calibration_seconds": 0.013651766000293719,
+              "evaluation_seconds": 0.0031093439993128413,
+              "throughput": 1340.7416257676011,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.5157321010001397,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.2575356881674422
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.7247963840000011,
+              "compute_and_commit_seconds": 0.642592737999621,
+              "startup_seconds": 0.07910197300043365,
+              "calibration_seconds": 3.100003596046008e-07,
+              "evaluation_seconds": 0.003101362999586854,
+              "throughput": 1103.7582659904645,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.6425930479999806,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.5912136950000786,
+              "compute_and_commit_seconds": 0.4968722040002831,
+              "startup_seconds": 0.07820279899988236,
+              "calibration_seconds": 0.013140017999830889,
+              "evaluation_seconds": 0.0029986740000822465,
+              "throughput": 1353.1486275870075,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.510012222000114,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.225946540362034
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.8000675030007187,
+              "compute_and_commit_seconds": 0.7164331849999144,
+              "startup_seconds": 0.08096623800065572,
+              "calibration_seconds": 3.4000004234258085e-07,
+              "evaluation_seconds": 0.002667740000106278,
+              "throughput": 999.9156283682745,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.7164335249999567,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.6595932390000598,
+              "compute_and_commit_seconds": 0.5639142750005703,
+              "startup_seconds": 0.076939814999605,
+              "calibration_seconds": 0.014501992000077735,
+              "evaluation_seconds": 0.004237156999806757,
+              "throughput": 1212.8687086192638,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.5784162670006481,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.212971048965901
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.7513674570000148,
+              "compute_and_commit_seconds": 0.6664681470001597,
+              "startup_seconds": 0.08161518399992929,
+              "calibration_seconds": 2.999995558639057e-07,
+              "evaluation_seconds": 0.003283826000370027,
+              "throughput": 1064.7253784375496,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.6664684469997155,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.6385671660000298,
+              "compute_and_commit_seconds": 0.5558091709999644,
+              "startup_seconds": 0.07925895199969091,
+              "calibration_seconds": 0.0001915949997055577,
+              "evaluation_seconds": 0.0033074480006689555,
+              "throughput": 1252.8047832637274,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.55600076599967,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.176645930147902
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.7252102129996274,
+              "compute_and_commit_seconds": 0.6419287989992881,
+              "startup_seconds": 0.08004034099940327,
+              "calibration_seconds": 4.6000059228390455e-07,
+              "evaluation_seconds": 0.0032406130003437283,
+              "throughput": 1103.1284249169985,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.6419292589998804,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.6279137029996491,
+              "compute_and_commit_seconds": 0.5339782540004308,
+              "startup_seconds": 0.09065828199982207,
+              "calibration_seconds": 0.0002351789999011089,
+              "evaluation_seconds": 0.003041987999495177,
+              "throughput": 1274.0604261035646,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.5342134330003319,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.1549520412362027
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.6999738899994554,
+              "compute_and_commit_seconds": 0.616569163999884,
+              "startup_seconds": 0.08003863300018565,
+              "calibration_seconds": 3.9999940781854093e-07,
+              "evaluation_seconds": 0.0033656929999779095,
+              "throughput": 1142.8997730195656,
+              "final_training_loss": 0.12416482903063297,
+              "evaluation": {
+                "loss": 0.12148970206953891,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28029000759124756,
+                  "rmse": 0.34855371713638306
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.6165695639992919,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.583244148000631,
+              "compute_and_commit_seconds": 0.4993087820002984,
+              "startup_seconds": 0.08060791500065534,
+              "calibration_seconds": 0.0002006959994105273,
+              "evaluation_seconds": 0.003126755000266712,
+              "throughput": 1371.6382800280314,
+              "final_training_loss": 0.12346721440553665,
+              "evaluation": {
+                "loss": 0.12130135309462275,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.28004223108291626,
+                  "rmse": 0.34828343987464905
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.4995094779997089,
+              "raw_tensor_bytes": 914800,
+              "base64_tensor_bytes": 1220000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.00018834897491615266,
+            "speed_ratio": 1.2001387281792293
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 1.225946540362034,
+          "cached": 1.176645930147902
+        }
+      },
+      {
+        "width": 24,
+        "updates": 100,
+        "trainable_parameters": 2185,
+        "starting_state_sha256": "3b9a19f2a34bb0deaab603e30f25878becfc75c8ac216972909f78afe09a79c3",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.3842627719996017,
+              "compute_and_commit_seconds": 1.2578522719995817,
+              "startup_seconds": 0.12319357899923489,
+              "calibration_seconds": 5.600004442385398e-07,
+              "evaluation_seconds": 0.0032163610003408394,
+              "throughput": 1155.8499096878554,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.257852832000026,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.174964068999543,
+              "compute_and_commit_seconds": 1.0375462070005597,
+              "startup_seconds": 0.12099052499979734,
+              "calibration_seconds": 0.013197503999435867,
+              "evaluation_seconds": 0.003229832999750215,
+              "throughput": 1361.7437692051008,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.0507437109999955,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.1781320029456492
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.538879894999809,
+              "compute_and_commit_seconds": 1.4132972220004376,
+              "startup_seconds": 0.12233634800031723,
+              "calibration_seconds": 4.699995770351961e-07,
+              "evaluation_seconds": 0.00324585499947716,
+              "throughput": 1039.7172678639736,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.4132976920000146,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.2103181759994186,
+              "compute_and_commit_seconds": 1.0707895590003318,
+              "startup_seconds": 0.12186269399990124,
+              "calibration_seconds": 0.014406255999347195,
+              "evaluation_seconds": 0.003259666999838373,
+              "throughput": 1321.9664314127995,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.085195814999679,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.2714672269786258
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.559934775000329,
+              "compute_and_commit_seconds": 1.4274270280002384,
+              "startup_seconds": 0.12926287499976752,
+              "calibration_seconds": 3.2000025385059416e-07,
+              "evaluation_seconds": 0.003244552000069234,
+              "throughput": 1025.683910405589,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.4274273480004922,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.1802894150005159,
+              "compute_and_commit_seconds": 1.0326364689999536,
+              "startup_seconds": 0.1262344850001682,
+              "calibration_seconds": 0.018288043000211474,
+              "evaluation_seconds": 0.0031304180001825443,
+              "throughput": 1355.599719581744,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.0509245120001651,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.3216544647226605
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.4750768579997384,
+              "compute_and_commit_seconds": 1.3516386760002206,
+              "startup_seconds": 0.1203787980002744,
+              "calibration_seconds": 3.0999945010989904e-07,
+              "evaluation_seconds": 0.003059073999793327,
+              "throughput": 1084.6892426809964,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.3516389859996707,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.2522746069998902,
+              "compute_and_commit_seconds": 1.1249599410002702,
+              "startup_seconds": 0.1239359789997252,
+              "calibration_seconds": 0.00020727599985548295,
+              "evaluation_seconds": 0.0031714110000393703,
+              "throughput": 1277.6750331408264,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.1251672170001257,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.177918045893801
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6685700710004312,
+              "compute_and_commit_seconds": 1.5447729380002784,
+              "startup_seconds": 0.12066550300005474,
+              "calibration_seconds": 4.200001058052294e-07,
+              "evaluation_seconds": 0.0031312099999922793,
+              "throughput": 958.9048897662905,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.5447733580003842,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.206697677000193,
+              "compute_and_commit_seconds": 1.076932224000302,
+              "startup_seconds": 0.12642302199947153,
+              "calibration_seconds": 0.0002539590004744241,
+              "evaluation_seconds": 0.003088471999944886,
+              "throughput": 1325.9327754550275,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.0771861830007765,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.3827573408017462
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6082983730002525,
+              "compute_and_commit_seconds": 1.3564113590000488,
+              "startup_seconds": 0.24907082300069305,
+              "calibration_seconds": 5.499996404978447e-07,
+              "evaluation_seconds": 0.0028156409998700838,
+              "throughput": 994.8402776875463,
+              "final_training_loss": 0.03669069893658161,
+              "evaluation": {
+                "loss": 0.04018585973972222,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1725446581840515,
+                  "rmse": 0.20046411454677582
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.3564119089996893,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.1864062060003562,
+              "compute_and_commit_seconds": 1.0635785099993882,
+              "startup_seconds": 0.11954993099971034,
+              "calibration_seconds": 0.00017601300078240456,
+              "evaluation_seconds": 0.003101752000475244,
+              "throughput": 1348.6106123753027,
+              "final_training_loss": 0.03736647963523865,
+              "evaluation": {
+                "loss": 0.040761300380836474,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.1737520694732666,
+                  "rmse": 0.20189426839351654
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.0637545230001706,
+              "raw_tensor_bytes": 1829600,
+              "base64_tensor_bytes": 2440000,
+              "precision": "bf16",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 0.0005754406411142554,
+            "speed_ratio": 1.355605158558796
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 1.2714672269786258,
+          "cached": 1.355605158558796
+        }
+      },
+      {
+        "width": 384,
+        "updates": 10,
+        "trainable_parameters": 173185,
+        "starting_state_sha256": "d220439a6427b5dac0fd35b93a8e8da878f539d5533c788005ea501783c119d6",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.3661790470005144,
+              "compute_and_commit_seconds": 0.31512512900008005,
+              "startup_seconds": 0.04685223800061067,
+              "calibration_seconds": 3.0999945010989904e-07,
+              "evaluation_seconds": 0.004201370000373572,
+              "throughput": 436.9447168280364,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.31512543899953016,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.35599418899982993,
+              "compute_and_commit_seconds": 0.28208563400039566,
+              "startup_seconds": 0.05052743099986401,
+              "calibration_seconds": 0.019134111999846937,
+              "evaluation_seconds": 0.004247011999723327,
+              "throughput": 449.44553856208154,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.3012197460002426,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 1.0286096186830997
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.35899954399974376,
+              "compute_and_commit_seconds": 0.3066794950000258,
+              "startup_seconds": 0.04823744699933741,
+              "calibration_seconds": 4.61000126961153e-07,
+              "evaluation_seconds": 0.004082141000253614,
+              "throughput": 445.683017358134,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.30667995600015274,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.3509539289998429,
+              "compute_and_commit_seconds": 0.27781732299990836,
+              "startup_seconds": 0.049044323999623884,
+              "calibration_seconds": 0.019952626000304008,
+              "evaluation_seconds": 0.004139656000006653,
+              "throughput": 455.9002956769053,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.29776994900021236,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 1.0229249891084835
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.34424403100001655,
+              "compute_and_commit_seconds": 0.29165202300009696,
+              "startup_seconds": 0.04858255200088024,
+              "calibration_seconds": 4.099993020645343e-07,
+              "evaluation_seconds": 0.004009045999737282,
+              "throughput": 464.78656299487824,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.291652432999399,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.341016650999336,
+              "compute_and_commit_seconds": 0.2673854980002943,
+              "startup_seconds": 0.05273012999987259,
+              "calibration_seconds": 0.016527169999790203,
+              "evaluation_seconds": 0.004373852999378869,
+              "throughput": 469.18530086764457,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.2839126680000845,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 1.0094639953539595
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.36672119600007136,
+              "compute_and_commit_seconds": 0.31408403599925805,
+              "startup_seconds": 0.04865959600010683,
+              "calibration_seconds": 4.700004865298979e-07,
+              "evaluation_seconds": 0.0039770940002199495,
+              "throughput": 436.29875159975444,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.3140845059997446,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.3300019329999486,
+              "compute_and_commit_seconds": 0.2744818850005686,
+              "startup_seconds": 0.05170090400042682,
+              "calibration_seconds": 0.000233727999329858,
+              "evaluation_seconds": 0.0035854159996233648,
+              "throughput": 484.845644828465,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.27471561299989844,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 1.1112698421682532
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.3398388949999571,
+              "compute_and_commit_seconds": 0.2879109330006031,
+              "startup_seconds": 0.04831559299964283,
+              "calibration_seconds": 4.200001058052294e-07,
+              "evaluation_seconds": 0.0036119489996053744,
+              "throughput": 470.811323700956,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.2879113530007089,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.337222139000005,
+              "compute_and_commit_seconds": 0.28659117099959985,
+              "startup_seconds": 0.046206701999835786,
+              "calibration_seconds": 0.00020355400010885205,
+              "evaluation_seconds": 0.00422071200046048,
+              "throughput": 474.46469699309284,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.2867947249997087,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 1.0077597396413884
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.34880521499962924,
+              "compute_and_commit_seconds": 0.29853537300004973,
+              "startup_seconds": 0.0464803219992973,
+              "calibration_seconds": 4.200001058052294e-07,
+              "evaluation_seconds": 0.003789100000176404,
+              "throughput": 458.7087380564825,
+              "final_training_loss": 0.09252344153355807,
+              "evaluation": {
+                "loss": 0.05875567516758906,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239571392536163
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 0.29853579300015554,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 10,
+              "examples": 160,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 0.3562834619997375,
+              "compute_and_commit_seconds": 0.3021755629997642,
+              "startup_seconds": 0.04952428999968106,
+              "calibration_seconds": 0.0002843199999915669,
+              "evaluation_seconds": 0.004299289000300632,
+              "throughput": 449.0806255837884,
+              "final_training_loss": 0.09252343326807022,
+              "evaluation": {
+                "loss": 0.05875567466415532,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.18935401737689972,
+                  "rmse": 0.24239569902420044
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 0.3024598829997558,
+              "raw_tensor_bytes": 13863440,
+              "base64_tensor_bytes": 18484640,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 5.034337391407462e-10,
+            "speed_ratio": 0.9790104009932581
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 1.0229249891084835,
+          "cached": 1.0077597396413884
+        }
+      },
+      {
+        "width": 384,
+        "updates": 50,
+        "trainable_parameters": 173185,
+        "starting_state_sha256": "d220439a6427b5dac0fd35b93a8e8da878f539d5533c788005ea501783c119d6",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6166103850000582,
+              "compute_and_commit_seconds": 1.5273703859993475,
+              "startup_seconds": 0.08495946299990464,
+              "calibration_seconds": 5.800002327305265e-07,
+              "evaluation_seconds": 0.004279956000573293,
+              "throughput": 494.86258867498935,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.5273709659995802,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.4803425730005983,
+              "compute_and_commit_seconds": 1.3712070479996328,
+              "startup_seconds": 0.08975883400034945,
+              "calibration_seconds": 0.015173808000326972,
+              "evaluation_seconds": 0.004202883000289148,
+              "throughput": 540.4154515251361,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.3863808559999597,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.092051538937538
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6027653989995088,
+              "compute_and_commit_seconds": 1.5150497650001853,
+              "startup_seconds": 0.08367384399934963,
+              "calibration_seconds": 5.700003384845331e-07,
+              "evaluation_seconds": 0.004041219999635359,
+              "throughput": 499.13730387452995,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.5150503350005238,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.493924433999382,
+              "compute_and_commit_seconds": 1.3854920469993885,
+              "startup_seconds": 0.08739494299970829,
+              "calibration_seconds": 0.01702693600054772,
+              "evaluation_seconds": 0.004010507999737456,
+              "throughput": 535.5023197915853,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.4025189829999363,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.0728557365574032
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6290110310001182,
+              "compute_and_commit_seconds": 1.5362673609997728,
+              "startup_seconds": 0.08862968399989768,
+              "calibration_seconds": 4.900002750218846e-07,
+              "evaluation_seconds": 0.004113496000172745,
+              "throughput": 491.09550811871816,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.5362678510000478,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.5526719049994426,
+              "compute_and_commit_seconds": 1.430049663000318,
+              "startup_seconds": 0.09890303300016967,
+              "calibration_seconds": 0.019357823999598622,
+              "evaluation_seconds": 0.004361384999356233,
+              "throughput": 515.2408550860506,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.4494074869999167,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.0491662956963874
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6310602989997278,
+              "compute_and_commit_seconds": 1.5428991299995687,
+              "startup_seconds": 0.0840124399992419,
+              "calibration_seconds": 4.4000080379191786e-07,
+              "evaluation_seconds": 0.0041482890001134365,
+              "throughput": 490.4784945661494,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.5428995700003725,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.5279333570006202,
+              "compute_and_commit_seconds": 1.4338783799994417,
+              "startup_seconds": 0.09024468100051308,
+              "calibration_seconds": 0.00021071599985589273,
+              "evaluation_seconds": 0.0035995800008095102,
+              "throughput": 523.5830452516753,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.4340890959992976,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.0674943979242322
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.5607098209993637,
+              "compute_and_commit_seconds": 1.47400682100033,
+              "startup_seconds": 0.08224776799943356,
+              "calibration_seconds": 5.399997462518513e-07,
+              "evaluation_seconds": 0.0044546919998538215,
+              "throughput": 512.5872787086961,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.4740073610000763,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.4393980659997396,
+              "compute_and_commit_seconds": 1.349641029999475,
+              "startup_seconds": 0.08453682099934667,
+              "calibration_seconds": 0.00026268000056006713,
+              "evaluation_seconds": 0.004957535000357893,
+              "throughput": 555.7878802931118,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.349903710000035,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.084279503957348
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.6105410509999274,
+              "compute_and_commit_seconds": 1.5180420060005417,
+              "startup_seconds": 0.088905416999296,
+              "calibration_seconds": 3.300001480965875e-07,
+              "evaluation_seconds": 0.0035932979999415693,
+              "throughput": 496.7274814282496,
+              "final_training_loss": 0.00970216776477173,
+              "evaluation": {
+                "loss": 0.013628864910060656,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674273014068604
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 1.5180423360006898,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 50,
+              "examples": 800,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 1.552580345000024,
+              "compute_and_commit_seconds": 1.453090749999319,
+              "startup_seconds": 0.09491582700047729,
+              "calibration_seconds": 0.00022464599987870315,
+              "evaluation_seconds": 0.004349122000348871,
+              "throughput": 515.2712402783816,
+              "final_training_loss": 0.009702168405056,
+              "evaluation": {
+                "loss": 0.01362886764900395,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08594616502523422,
+                  "rmse": 0.11674274504184723
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 1.4533153959991978,
+              "raw_tensor_bytes": 69317200,
+              "base64_tensor_bytes": 92423200,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 2.7389432943891734e-09,
+            "speed_ratio": 1.037331856084976
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 1.0728557365574032,
+          "cached": 1.0674943979242322
+        }
+      },
+      {
+        "width": 384,
+        "updates": 100,
+        "trainable_parameters": 173185,
+        "starting_state_sha256": "d220439a6427b5dac0fd35b93a8e8da878f539d5533c788005ea501783c119d6",
+        "pairs": [
+          {
+            "pair": 1,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 4.030271954999989,
+              "compute_and_commit_seconds": 3.890395759999592,
+              "startup_seconds": 0.135302655000487,
+              "calibration_seconds": 5.000001692678779e-07,
+              "evaluation_seconds": 0.004573039999741013,
+              "throughput": 396.99554220281004,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.8903962599997612,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 14.44387154100059,
+              "compute_and_commit_seconds": 13.933009103999211,
+              "startup_seconds": 0.485095234000255,
+              "calibration_seconds": 0.02113685800031817,
+              "evaluation_seconds": 0.0046303450008053915,
+              "throughput": 110.77362433321399,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 13.95414596199953,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 0.27902989468991046
+          },
+          {
+            "pair": 2,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.2134688339992863,
+              "compute_and_commit_seconds": 3.081214345999797,
+              "startup_seconds": 0.12774282000009407,
+              "calibration_seconds": 3.5999983083456755e-07,
+              "evaluation_seconds": 0.004511307999564451,
+              "throughput": 497.9043154461648,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.0812147059996278,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.257514149000599,
+              "compute_and_commit_seconds": 2.9126092309998057,
+              "startup_seconds": 0.3139881150000292,
+              "calibration_seconds": 0.026322141000491683,
+              "evaluation_seconds": 0.004594662000272365,
+              "throughput": 491.1720799404288,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 2.9389313720002974,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 0.9864788568869837
+          },
+          {
+            "pair": 3,
+            "cache": "cold",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.2243945709997206,
+              "compute_and_commit_seconds": 3.091297706999285,
+              "startup_seconds": 0.12850812099986797,
+              "calibration_seconds": 5.500005499925464e-07,
+              "evaluation_seconds": 0.004588193000017782,
+              "throughput": 496.21718582162276,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.091298256999835,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.158031476999895,
+              "compute_and_commit_seconds": 3.005791749999844,
+              "startup_seconds": 0.1269381299998713,
+              "calibration_seconds": 0.020618587999706506,
+              "evaluation_seconds": 0.004683009000473248,
+              "throughput": 506.64472841796606,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.0264103379995504,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": false
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 1.0210140698353236
+          },
+          {
+            "pair": 1,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 9.010230988999865,
+              "compute_and_commit_seconds": 8.877235548000499,
+              "startup_seconds": 0.12882047399943986,
+              "calibration_seconds": 3.499999365885742e-07,
+              "evaluation_seconds": 0.0041746169999896665,
+              "throughput": 177.5759136423205,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 8.877235898000436,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 2.9580211009997583,
+              "compute_and_commit_seconds": 2.820800194000185,
+              "startup_seconds": 0.13284969400046975,
+              "calibration_seconds": 0.00020538599983410677,
+              "evaluation_seconds": 0.004165826999269484,
+              "throughput": 540.9021590343722,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 2.821005580000019,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 3.046033372092771
+          },
+          {
+            "pair": 2,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.2914788999996745,
+              "compute_and_commit_seconds": 3.1556883050006945,
+              "startup_seconds": 0.13138332600010472,
+              "calibration_seconds": 3.899995135725476e-07,
+              "evaluation_seconds": 0.004406878999361652,
+              "throughput": 486.10367819771176,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.155688695000208,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.002459928999997,
+              "compute_and_commit_seconds": 2.8683474660001593,
+              "startup_seconds": 0.12980372099991655,
+              "calibration_seconds": 0.00022957900000619702,
+              "evaluation_seconds": 0.004079162999914843,
+              "throughput": 532.8963709210594,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 2.8685770450001655,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 1.0962607254831669
+          },
+          {
+            "pair": 3,
+            "cache": "cached",
+            "fp32": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 3.25278626599993,
+              "compute_and_commit_seconds": 3.120780133000153,
+              "startup_seconds": 0.12821708299998136,
+              "calibration_seconds": 4.800003807758912e-07,
+              "evaluation_seconds": 0.0037885699994149036,
+              "throughput": 491.8859922412235,
+              "final_training_loss": 0.008412960509303957,
+              "evaluation": {
+                "loss": 0.012349787391030986,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340572565793991,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 71303168,
+              "gpu_seconds": 3.1207806130005338,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 4,
+              "calibration_cache_hit": false
+            },
+            "tuned": {
+              "updates": 100,
+              "examples": 1600,
+              "workers": [
+                "host"
+              ],
+              "fixed_split": null,
+              "seconds": 8.682623669999884,
+              "compute_and_commit_seconds": 8.550639231999412,
+              "startup_seconds": 0.1272427260000768,
+              "calibration_seconds": 0.00018091400033881655,
+              "evaluation_seconds": 0.0045607980000568205,
+              "throughput": 184.2760968125688,
+              "final_training_loss": 0.008412960916757584,
+              "evaluation": {
+                "loss": 0.01234978670890996,
+                "gradient_weight": 16.0,
+                "examples": 16,
+                "metrics": {
+                  "mae": 0.08340573310852051,
+                  "rmse": 0.11112958937883377
+                },
+                "description": "held-out examples"
+              },
+              "peak_reserved_bytes": 69206016,
+              "gpu_seconds": 8.55082014599975,
+              "raw_tensor_bytes": 138634400,
+              "base64_tensor_bytes": 184846400,
+              "precision": "fp32",
+              "microbatch": 16,
+              "calibration_cache_hit": true
+            },
+            "held_out_loss_difference": 6.821210263296962e-10,
+            "speed_ratio": 0.37463172303999825
+          }
+        ],
+        "median_speed_ratio": {
+          "cold": 0.9864788568869837,
+          "cached": 1.0962607254831669
+        }
+      }
+    ]
+  },
+  "topology": {
+    "runs": {
+      "local": {
+        "updates": 10,
+        "examples": 160,
+        "workers": [
+          "host"
+        ],
+        "fixed_split": null,
+        "seconds": 0.1794127209996077,
+        "compute_and_commit_seconds": 0.1317313039999135,
+        "startup_seconds": 0.044545252999341756,
+        "calibration_seconds": 5.000001692678779e-07,
+        "evaluation_seconds": 0.0031356640001831693,
+        "throughput": 891.7985252581385,
+        "final_training_loss": 0.24095317721366882,
+        "evaluation": {
+          "loss": 0.16060136645683087,
+          "gradient_weight": 16.0,
+          "examples": 16,
+          "metrics": {
+            "mae": 0.3359757959842682,
+            "rmse": 0.4007510244846344
+          },
+          "description": "held-out examples"
+        },
+        "peak_reserved_bytes": 69206016,
+        "gpu_seconds": 0.13173180400008278,
+        "raw_tensor_bytes": 182960,
+        "base64_tensor_bytes": 244000,
+        "precision": "fp32",
+        "microbatch": 4,
+        "calibration_cache_hit": false
+      },
+      "equal": {
+        "updates": 10,
+        "examples": 160,
+        "workers": [
+          "host",
+          "guest"
+        ],
+        "fixed_split": null,
+        "seconds": 0.23385478999989573,
+        "compute_and_commit_seconds": 0.18188682699928904,
+        "startup_seconds": 0.048957568000332685,
+        "calibration_seconds": 4.200001058052294e-07,
+        "evaluation_seconds": 0.003009975000168197,
+        "throughput": 684.1852587243193,
+        "final_training_loss": 0.24095317721366882,
+        "evaluation": {
+          "loss": 0.1606013700074982,
+          "gradient_weight": 16.0,
+          "examples": 16,
+          "metrics": {
+            "mae": 0.3359758257865906,
+            "rmse": 0.4007510244846344
+          },
+          "description": "held-out examples"
+        },
+        "peak_reserved_bytes": 69206016,
+        "gpu_seconds": 0.18188724699939485,
+        "raw_tensor_bytes": 365920,
+        "base64_tensor_bytes": 488000,
+        "precision": "fp32",
+        "microbatch": 4,
+        "calibration_cache_hit": false
+      },
+      "fixed": {
+        "updates": 10,
+        "examples": 160,
+        "workers": [
+          "host",
+          "guest"
+        ],
+        "fixed_split": {
+          "host": 12,
+          "guest": 4
+        },
+        "seconds": 0.24362709900015034,
+        "compute_and_commit_seconds": 0.19478022899966163,
+        "startup_seconds": 0.04577572099969984,
+        "calibration_seconds": 3.100003596046008e-07,
+        "evaluation_seconds": 0.0030708390004292596,
+        "throughput": 656.7413914816647,
+        "final_training_loss": 0.24095317721366882,
+        "evaluation": {
+          "loss": 0.16060136645683087,
+          "gradient_weight": 16.0,
+          "examples": 16,
+          "metrics": {
+            "mae": 0.3359757959842682,
+            "rmse": 0.4007510244846344
+          },
+          "description": "held-out examples"
+        },
+        "peak_reserved_bytes": 69206016,
+        "gpu_seconds": 0.19478053900002124,
+        "raw_tensor_bytes": 365920,
+        "base64_tensor_bytes": 488000,
+        "precision": "fp32",
+        "microbatch": 4,
+        "calibration_cache_hit": false
+      },
+      "automatic": {
+        "updates": 10,
+        "examples": 160,
+        "workers": [
+          "host"
+        ],
+        "fixed_split": null,
+        "seconds": 0.21885860900056286,
+        "compute_and_commit_seconds": 0.17157018099987908,
+        "startup_seconds": 0.04427444300017669,
+        "calibration_seconds": 4.000003173132427e-07,
+        "evaluation_seconds": 0.003013585000189778,
+        "throughput": 731.0655986102356,
+        "final_training_loss": 0.24095317721366882,
+        "evaluation": {
+          "loss": 0.16060136645683087,
+          "gradient_weight": 16.0,
+          "examples": 16,
+          "metrics": {
+            "mae": 0.3359757959842682,
+            "rmse": 0.4007510244846344
+          },
+          "description": "held-out examples"
+        },
+        "peak_reserved_bytes": 69206016,
+        "gpu_seconds": 0.1715705810001964,
+        "raw_tensor_bytes": 182960,
+        "base64_tensor_bytes": 244000,
+        "precision": "fp32",
+        "microbatch": 4,
+        "calibration_cache_hit": false
+      }
+    },
+    "automatic_selection": {
+      "selected": [
+        "host"
+      ],
+      "split": {
+        "host": 16
+      },
+      "seconds": null,
+      "range": null,
+      "confidence": "insufficient",
+      "saved_seconds": null,
+      "improvement": null,
+      "reasons": {
+        "guest": "This device shares a physical GPU with another enrolled worker."
+      },
+      "alternatives": [
+        {
+          "workers": [
+            "host"
+          ]
+        }
+      ],
+      "threshold": 0.1
+    },
+    "scope": "one physical GPU; two logical replicas compute sequentially in equal and fixed"
+  },
+  "precision": {
+    "language": {
+      "model": "hf-internal-testing/tiny-random-gpt2",
+      "runs": [
+        {
+          "requested": "fp32",
+          "effective": "fp32",
+          "fallback": null,
+          "gradient_relative_error": 0.0,
+          "evaluated_loss": 6.927788416544597,
+          "held_out_metrics": null,
+          "fp32_loss_difference": 0.0,
+          "microbatch": 4,
+          "calibration_seconds": 12.421247460999894,
+          "compute_seconds": 0.016297761999794602,
+          "peak_reserved_bytes": 75497472
+        },
+        {
+          "requested": "bf16",
+          "effective": "bf16",
+          "fallback": null,
+          "gradient_relative_error": 0.0064965430759890514,
+          "evaluated_loss": 6.927785803874333,
+          "held_out_metrics": null,
+          "fp32_loss_difference": 2.6126702632467413e-06,
+          "microbatch": 4,
+          "calibration_seconds": 2.5901830849998078,
+          "compute_seconds": 0.01836501199977647,
+          "peak_reserved_bytes": 75497472
+        },
+        {
+          "requested": "fp16",
+          "effective": "fp16",
+          "fallback": null,
+          "gradient_relative_error": 0.0008065860136200081,
+          "evaluated_loss": 6.927788645029068,
+          "held_out_metrics": null,
+          "fp32_loss_difference": 2.2848447134293792e-07,
+          "microbatch": 4,
+          "calibration_seconds": 0.4048717369996666,
+          "compute_seconds": 0.015842789000089397,
+          "peak_reserved_bytes": 75497472
+        }
+      ]
+    },
+    "vision": {
+      "model": "PyTorch/sequential",
+      "runs": [
+        {
+          "requested": "fp32",
+          "effective": "fp32",
+          "fallback": null,
+          "gradient_relative_error": 0.0,
+          "evaluated_loss": 2.2978028059005737,
+          "held_out_metrics": {
+            "accuracy": 0.078125
+          },
+          "fp32_loss_difference": 0.0,
+          "microbatch": 2,
+          "calibration_seconds": 4.485888156999863,
+          "compute_seconds": 0.004883545999746275,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "bf16",
+          "effective": "bf16",
+          "fallback": null,
+          "gradient_relative_error": 0.018618775721409176,
+          "evaluated_loss": 2.2980332374572754,
+          "held_out_metrics": {
+            "accuracy": 0.078125
+          },
+          "fp32_loss_difference": 0.00023043155670166016,
+          "microbatch": 1,
+          "calibration_seconds": 5.102843442999983,
+          "compute_seconds": 0.011466237000149704,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "fp16",
+          "effective": "fp16",
+          "fallback": null,
+          "gradient_relative_error": 0.002853080495223191,
+          "evaluated_loss": 2.297743499279022,
+          "held_out_metrics": {
+            "accuracy": 0.078125
+          },
+          "fp32_loss_difference": 5.930662155151367e-05,
+          "microbatch": 4,
+          "calibration_seconds": 6.210523585999908,
+          "compute_seconds": 0.0025998010000876093,
+          "peak_reserved_bytes": 69206016
+        }
+      ]
+    },
+    "tabular": {
+      "model": "PyTorch/sequential",
+      "runs": [
+        {
+          "requested": "fp32",
+          "effective": "fp32",
+          "fallback": null,
+          "gradient_relative_error": 0.0,
+          "evaluated_loss": 1.0133411586284637,
+          "held_out_metrics": {
+            "mae": 0.836887538433075,
+            "rmse": 1.0066484212875366
+          },
+          "fp32_loss_difference": 0.0,
+          "microbatch": 4,
+          "calibration_seconds": 2.5078386530003627,
+          "compute_seconds": 0.01965129199970761,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "bf16",
+          "effective": "bf16",
+          "fallback": null,
+          "gradient_relative_error": 0.003562758532116497,
+          "evaluated_loss": 1.0133409716866233,
+          "held_out_metrics": {
+            "mae": 0.8368874192237854,
+            "rmse": 1.0066484212875366
+          },
+          "fp32_loss_difference": 1.8694184045209283e-07,
+          "microbatch": 4,
+          "calibration_seconds": 0.20712299499973597,
+          "compute_seconds": 0.002163799999834737,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "fp16",
+          "effective": "fp16",
+          "fallback": null,
+          "gradient_relative_error": 0.0003110082047040923,
+          "evaluated_loss": 1.013341185721484,
+          "held_out_metrics": {
+            "mae": 0.836887538433075,
+            "rmse": 1.0066484212875366
+          },
+          "fp32_loss_difference": 2.709302027170679e-08,
+          "microbatch": 4,
+          "calibration_seconds": 3.2947571989998323,
+          "compute_seconds": 0.0020881650002593233,
+          "peak_reserved_bytes": 69206016
+        }
+      ]
+    },
+    "custom": {
+      "model": "PyTorch/project",
+      "runs": [
+        {
+          "requested": "fp32",
+          "effective": "fp32",
+          "fallback": null,
+          "gradient_relative_error": 0.0,
+          "evaluated_loss": 0.842053294714008,
+          "held_out_metrics": {
+            "mae": 0.7994378209114075,
+            "rmse": 0.9176345866286748
+          },
+          "fp32_loss_difference": 0.0,
+          "microbatch": 1,
+          "calibration_seconds": 0.30929958600017926,
+          "compute_seconds": 0.007940330000110407,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "bf16",
+          "effective": "bf16",
+          "fallback": null,
+          "gradient_relative_error": 0.0021359805137173,
+          "evaluated_loss": 0.8420532936496394,
+          "held_out_metrics": {
+            "mae": 0.7994378209114075,
+            "rmse": 0.9176345866286748
+          },
+          "fp32_loss_difference": 1.0643685932620883e-09,
+          "microbatch": 1,
+          "calibration_seconds": 0.11872623199997179,
+          "compute_seconds": 0.00969594300022436,
+          "peak_reserved_bytes": 69206016
+        },
+        {
+          "requested": "fp16",
+          "effective": "fp16",
+          "fallback": null,
+          "gradient_relative_error": 0.0003217872298784202,
+          "evaluated_loss": 0.8420532893921647,
+          "held_out_metrics": {
+            "mae": 0.7994378209114075,
+            "rmse": 0.9176345866286748
+          },
+          "fp32_loss_difference": 5.321843299377349e-09,
+          "microbatch": 1,
+          "calibration_seconds": 0.2264006119999067,
+          "compute_seconds": 0.007919998000033956,
+          "peak_reserved_bytes": 69206016
+        }
+      ]
+    }
+  },
+  "historical_loopback": [
+    {
+      "case": "warm",
+      "physical_gpus": 1,
+      "workers": "two CUDA processes, loopback HTTP, same GPU",
+      "batch": 1024,
+      "updates": 1,
+      "warm": true,
+      "bundled": false,
+      "seconds": 57.96301040900005,
+      "held_out_loss": 2.661174263541154,
+      "useful_targets": 130048,
+      "throughput": 2243.63778006615,
+      "splits": [
+        {
+          "guest": 512,
+          "host": 512
+        }
+      ],
+      "slowdown": false,
+      "interruption": null,
+      "worker_compute_seconds": 96.08515971399999,
+      "actual_worker_compute_seconds": 96.08515971399999,
+      "peak_single_worker_vram_bytes": 4490002432,
+      "wire_bytes": 6382027,
+      "input_bytes": 0,
+      "bundled_downloads": 0,
+      "adapter_bytes": 2188928,
+      "gradient_bytes": 2188928
+    },
+    {
+      "case": "fresh",
+      "physical_gpus": 1,
+      "workers": "two CUDA processes, loopback HTTP, same GPU",
+      "batch": 2048,
+      "updates": 1,
+      "warm": false,
+      "bundled": true,
+      "seconds": 82.49624092900001,
+      "held_out_loss": 2.661172521395946,
+      "useful_targets": 260096,
+      "throughput": 3152.822444647513,
+      "splits": [
+        {
+          "guest": 1024,
+          "host": 1024
+        }
+      ],
+      "slowdown": false,
+      "interruption": null,
+      "worker_compute_seconds": 142.2059864559999,
+      "actual_worker_compute_seconds": 142.2059864559999,
+      "peak_single_worker_vram_bytes": 4490002432,
+      "wire_bytes": 6916087,
+      "input_bytes": 2605113,
+      "bundled_downloads": 1,
+      "adapter_bytes": 2188928,
+      "gradient_bytes": 2188928
+    },
+    {
+      "case": "slow",
+      "physical_gpus": 1,
+      "workers": "two CUDA processes, loopback HTTP, same GPU",
+      "batch": 8,
+      "updates": 6,
+      "warm": false,
+      "bundled": true,
+      "seconds": 25.97906320800007,
+      "held_out_loss": 2.655160798801212,
+      "useful_targets": 6096,
+      "throughput": 234.65049340665908,
+      "splits": [
+        {
+          "guest": 4,
+          "host": 4
+        },
+        {
+          "guest": 4,
+          "host": 4
+        },
+        {
+          "guest": 4,
+          "host": 4
+        },
+        {
+          "guest": 3,
+          "host": 5
+        },
+        {
+          "guest": 2,
+          "host": 6
+        },
+        {
+          "guest": 1,
+          "host": 7
+        }
+      ],
+      "slowdown": true,
+      "interruption": null,
+      "worker_compute_seconds": 17.747846642000006,
+      "actual_worker_compute_seconds": 4.031846642000005,
+      "peak_single_worker_vram_bytes": 4643094528,
+      "wire_bytes": 38268486,
+      "input_bytes": 65945,
+      "bundled_downloads": 3,
+      "adapter_bytes": 13133568,
+      "gradient_bytes": 13133568
+    },
+    {
+      "case": "recovery",
+      "physical_gpus": 1,
+      "workers": "two CUDA processes, loopback HTTP, same GPU",
+      "batch": 8,
+      "updates": 2,
+      "warm": false,
+      "bundled": true,
+      "seconds": 21.43132746699996,
+      "held_out_loss": 2.66116567296306,
+      "useful_targets": 2032,
+      "throughput": 94.81447209132898,
+      "splits": [
+        {
+          "guest": 4,
+          "host": 4
+        },
+        {
+          "guest": 4,
+          "host": 4
+        }
+      ],
+      "slowdown": false,
+      "interruption": {
+        "committed_steps_when_killed": [],
+        "assignment_reused": true,
+        "same_examples": true,
+        "kill_to_first_commit_seconds": 9.880269765853882
+      },
+      "worker_compute_seconds": 1.6461159100001623,
+      "actual_worker_compute_seconds": 1.6461159100001623,
+      "peak_single_worker_vram_bytes": 4490002432,
+      "wire_bytes": 13534555,
+      "input_bytes": 10382,
+      "bundled_downloads": 0,
+      "adapter_bytes": 4377856,
+      "gradient_bytes": 4377856
+    }
+  ],
+  "input_transfer": {
+    "scope": "loopback HTTP, same 1024 assigned Qwen examples, no injected delay",
+    "pairs": [
+      {
+        "individual": {
+          "mode": "individual",
+          "requests": 1024,
+          "bytes": 1302760,
+          "cached_examples": 0,
+          "seconds": 1.1193582229998356
+        },
+        "bundle": {
+          "mode": "bundle",
+          "requests": 1,
+          "bytes": 1303785,
+          "cached_examples": 0,
+          "seconds": 0.1083624980001332
+        }
+      },
+      {
+        "bundle": {
+          "mode": "bundle",
+          "requests": 1,
+          "bytes": 1303785,
+          "cached_examples": 0,
+          "seconds": 0.09643756100012979
+        },
+        "individual": {
+          "mode": "individual",
+          "requests": 1024,
+          "bytes": 1302760,
+          "cached_examples": 0,
+          "seconds": 1.0591259290004018
+        }
+      },
+      {
+        "individual": {
+          "mode": "individual",
+          "requests": 1024,
+          "bytes": 1302760,
+          "cached_examples": 0,
+          "seconds": 0.9671809749997919
+        },
+        "bundle": {
+          "mode": "bundle",
+          "requests": 1,
+          "bytes": 1303785,
+          "cached_examples": 0,
+          "seconds": 0.25828832700062776
+        }
+      }
+    ],
+    "median_seconds": {
+      "individual": 1.0591259290004018,
+      "bundle": 0.1083624980001332
+    }
+  },
+  "regression": {
+    "admission": {
+      "faster": [
+        "host",
+        "guest"
+      ],
+      "insufficient_memory": [
+        "host"
+      ],
+      "cold_short_job": [
+        "host"
+      ],
+      "repeated_physical_device": [
+        "host"
+      ]
+    },
+    "host_bundle_over_http": true,
+    "nonfinite_fp16_falls_back_to_fp32": true,
+    "simulated_oom_retries_at_microbatch_one": true
+  }
+}

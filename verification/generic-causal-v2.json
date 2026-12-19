@@ -1,0 +1,98 @@
+{
+  "contract": "causal-lora-v2",
+  "scope": "development launcher and single RTX 5060 Ti with the pinned Linux worker image",
+  "jobs": [
+    {
+      "model": "hf-internal-testing/tiny-random-gpt2",
+      "revision": "71034c5d8bde858ff824298bdedc65515b97d2b9",
+      "model_content_sha256": "6ec95936ac0e5ba6d454ef7590bcda03893488bad96121d6047a17fe1f4665b8",
+      "dataset_sha256": "0c4e268a8b27c04dcba5e0e44e483c33ec8b797c3c5ccef7315587aaf1057844",
+      "format": "csv instructions",
+      "batch": 3,
+      "requested_window": 256,
+      "longest_training_row": 251,
+      "lora_rank": 2,
+      "lora_bias": "lora_only",
+      "lora_targets": [
+        "c_attn"
+      ],
+      "lora_modules_to_save": [],
+      "trainable_parameters": 1760,
+      "requested_microbatch": 2,
+      "lr_schedule": "linear",
+      "updates": 4,
+      "valid_targets": [
+        75,
+        75,
+        75,
+        75
+      ],
+      "reload_loss": 6.889876365661621,
+      "restarted": true,
+      "evaluations_at_updates": [
+        2,
+        4
+      ],
+      "two_partition_gradient_max_abs": 7.450580596923828e-09,
+      "numbered_checkpoints": [
+        2,
+        4
+      ],
+      "fresh_process_reload_loss": 6.889876365661621
+    },
+    {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "revision": "ab1facc428e61b7850a9db8f33d5400a659495ec0d9a83c2f302e253a8e6d92d",
+      "model_content_sha256": "ab1facc428e61b7850a9db8f33d5400a659495ec0d9a83c2f302e253a8e6d92d",
+      "dataset_sha256": "1686d92190e427e0ce032a1b76047434963ee145ccac5d42ac2f827b33ea88e2",
+      "format": "jsonl text",
+      "batch": 3,
+      "requested_window": 144,
+      "longest_training_row": 13,
+      "lora_rank": 3,
+      "lora_bias": "none",
+      "lora_targets": [
+        "q_proj"
+      ],
+      "lora_modules_to_save": [],
+      "trainable_parameters": 129024,
+      "requested_microbatch": 2,
+      "lr_schedule": "constant",
+      "updates": 1,
+      "valid_targets": [
+        36
+      ],
+      "reload_loss": 6.99497770127796,
+      "restarted": false,
+      "evaluations_at_updates": []
+    },
+    {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "c50ac4adbc799fc4fae652536af274596227e6c59077c035902fb70ffdb68add",
+      "model_content_sha256": "c50ac4adbc799fc4fae652536af274596227e6c59077c035902fb70ffdb68add",
+      "dataset_sha256": "723abc0f586ebe3cd885cfa40f3bbca8e1751e527569ed6d1b0361d5a1cb80f4",
+      "format": "jsonl text",
+      "batch": 5,
+      "requested_window": 160,
+      "longest_training_row": 13,
+      "lora_rank": 1,
+      "lora_bias": "all",
+      "lora_targets": [
+        "v_proj"
+      ],
+      "lora_modules_to_save": [
+        "input_layernorm"
+      ],
+      "trainable_parameters": 40320,
+      "requested_microbatch": 2,
+      "lr_schedule": "constant",
+      "updates": 1,
+      "valid_targets": [
+        57
+      ],
+      "reload_loss": 4.787376880645752,
+      "restarted": false,
+      "evaluations_at_updates": []
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "receipts": {
+    "host": 2
+  },
+  "result_job_matches_gui": true,
+  "loss": 5.672234535217285,
+  "measured_seconds": 67.375,
+  "train_and_export_seconds": 61.07,
+  "prefetch": true,
+  "plan": {
+    "alternatives": [
+      {
+        "workers": [
+          "host"
+        ]
+      }
+    ],
+    "confidence": "insufficient",
+    "improvement": null,
+    "range": null,
+    "reasons": {},
+    "saved_seconds": null,
+    "seconds": null,
+    "selected": [
+      "host"
+    ],
+    "split": {
+      "host": 8
+    },
+    "started_unix": 1797057266.3595479,
+    "threshold": 0.1
+  },
+  "dataset_fingerprint": "6bbbe43fe1a7a9d875cd03a8610521b0b004d93b6bcb2ad120d1a88d4b9433a3"
+}

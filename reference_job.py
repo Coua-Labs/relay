@@ -19,14 +19,16 @@ if __name__=='__main__':
     opt=train.optimizer(params.values(),c)
     losses=[]
     for step in range(authority.state['step']):
-        batch=[pool[(4*step+i)%len(pool)] for pool in authority.rows.values() for i in range(4)]
+        half=c['global_batch']//2
+        batch=[pool[(half*step+i)%len(pool)] for pool in authority.rows.values() for i in range(half)]
         gradients,n,loss,seconds=train.gradients(model,batch,1)
         for k,p in params.items():
             p.grad=gradients[k]/n
         opt.step()
         train.put(model,{k:p.detach() for k,p in params.items()})
         losses.append({'step':step,'targets':n,'loss_sum':loss,'compute_seconds':seconds})
-    result=train.compare({k:p.detach() for k,p in params.items()},authority.state['adapter'],1e-5,1e-4)
+    atol,rtol=(1e-10,1e-8) if c['precision']=='fp64' else (1e-5,1e-4)
+    result=train.compare({k:p.detach() for k,p in params.items()},authority.state['adapter'],atol,rtol)
     output={'pass':result['pass'],'scope':'real one-host two-container trajectory versus single-worker microbatch1 reference',
         'committed_steps':authority.status()['committed_steps'],'comparison':result,'steps':losses}
     Path(a.output).write_text(json.dumps(output,indent=2)+'\n')

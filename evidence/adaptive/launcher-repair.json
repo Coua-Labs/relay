@@ -1,0 +1,16 @@
+{
+  "scope": "launchers on one physical host GPU; model cache repair before successful retry",
+  "docker_restart_before_retry": {
+    "step": 0,
+    "version": 0,
+    "committed_steps": [],
+    "pending": []
+  },
+  "fixed": [
+    "resume restarts verified stopped owned authority",
+    "PowerShell 5.1 File.Replace uses NullString.Value",
+    "reuse hash-verified completed temporary downloads without fetching again"
+  ],
+  "cache_replace_observed_error": "Exception calling Replace with 3 arguments: The path is not of a legal form.",
+  "launcher_sha256": "1d713b19489652d6ed47bfc5bba15358ce557f2a892affbedbca1564cb7d6ca8"
+}

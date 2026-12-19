@@ -3,6 +3,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF
 COPY requirements.lock /requirements.resolved.txt
 RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cu128 -r /requirements.resolved.txt
 WORKDIR /app
-LABEL org.opencontainers.image.title="se315-pilot-worker"
-COPY train.py prepare.py session.py worker.py checks.py integration.py benchmark.py reference_job.py /app/
+LABEL org.opencontainers.image.title="se315-adaptive-worker"
+COPY train.py prepare.py session.py worker.py checks.py integration.py benchmark.py reference_job.py scheduling.py adaptive.py adaptive_worker.py adaptive_checks.py adaptive_experiments.py /app/
 CMD ["python", "checks.py", "--help"]

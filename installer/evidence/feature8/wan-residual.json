@@ -1,0 +1,38 @@
+{
+  "calibration_block": 1,
+  "residual_seconds": [
+    17.556374823470833,
+    9.651827296495867
+  ],
+  "evaluation": [
+    {
+      "block": 2,
+      "approach": "RTX+T4",
+      "selected": [
+        "host",
+        "guest"
+      ],
+      "baseline_prediction": 798.308,
+      "revised_prediction": 956.315,
+      "direct_whole_job": 982.0033808000007,
+      "observed_with_probe": 1083.2482205999986,
+      "probe_inclusive_error": -126.93322059999855,
+      "job_only_error": -25.688380800000687
+    },
+    {
+      "block": 3,
+      "approach": "RTX+T4",
+      "selected": [
+        "host",
+        "guest"
+      ],
+      "baseline_prediction": 798.308,
+      "revised_prediction": 956.315,
+      "direct_whole_job": 1001.6312337999989,
+      "observed_with_probe": 1090.9738212999946,
+      "probe_inclusive_error": -134.65882129999454,
+      "job_only_error": -45.31623379999883
+    }
+  ],
+  "caveat": "Historical automatic included a separate CUDA calibration and teardown. Feature 8 predicts the training run and does not schedule that probe."
+}

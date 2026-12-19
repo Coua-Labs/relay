@@ -1,0 +1,8 @@
+{
+  "first_equal_start_verified_commits": 0,
+  "guest_observed_error": "RuntimeError: Connection was lost.",
+  "cleanup_observed_error": "Colab unassign returned Not Found",
+  "active_assignments_after_first_attempt": 0,
+  "initial_account_balance": 387.2,
+  "account_balance_after_first_attempt": 386.31
+}

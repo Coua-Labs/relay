@@ -1,0 +1,33 @@
+{
+  "updates": 2,
+  "measured_seconds": 54.65,
+  "physical_gpus": 1,
+  "topology": "Two installed Windows app instances on one prepared machine; private localhost HTTPS",
+  "guest_assets_downloaded": 0,
+  "guest_cuda": false,
+  "plan": {
+    "alternatives": [
+      {
+        "workers": [
+          "host"
+        ]
+      }
+    ],
+    "confidence": "insufficient",
+    "improvement": null,
+    "range": null,
+    "reasons": {
+      "guest": "This device shares a physical GPU with another enrolled worker."
+    },
+    "saved_seconds": null,
+    "seconds": null,
+    "selected": [
+      "host"
+    ],
+    "split": {
+      "host": 8
+    },
+    "started_unix": 1797057380.4381642,
+    "threshold": 0.1
+  }
+}

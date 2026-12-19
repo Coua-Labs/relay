@@ -21,20 +21,27 @@ def request(url, route, token, payload=None):
     return json.loads(data), len(raw or b''), len(data)
 
 
-def result(model, rows, assignment, microbatch):
+def result(model, rows, assignment, microbatch, *, tuning=None, profile=None):
+    profile = profile or train.CAUSAL_V1
     blob = base64.b64decode(assignment['adapter'])
     assert hashlib.sha256(blob).hexdigest() == assignment['adapter_sha256']
-    train.put(model, train.unpack(blob))
-    grads, count, loss, seconds = train.gradients(model, rows, microbatch)
-    gradient_blob = train.pack(grads)
+    profile.restore(model, profile.decode(blob))
+    grads, count, loss, seconds = (tuning.gradients(model, rows) if tuning
+                                  else profile.gradients(model, rows, microbatch))
+    gradient_blob = profile.encode(grads)
     payload = {k: assignment[k] for k in ('job', 'step', 'version', 'assignment', 'worker', 'adapter_sha256')}
     payload.update(count=count, loss_sum=loss, compute_seconds=seconds,
                    gradients=base64.b64encode(gradient_blob).decode())
+    if tuning:
+        payload.update(tuning.telemetry())
     return payload
 
 
-def run(url, cache, role, token, device, log, stop_after=None):
+def run(url, cache, role, token, device, log, stop_after=None, smoke_only=False):
     manifest, _, manifest_bytes = request(url, '/manifest', token)
+    if manifest['schema']>=2:
+        from adaptive_worker import run as adaptive_run
+        return adaptive_run(url,cache,role,token,device,log,manifest,smoke_only,manifest_bytes)
     config = manifest['training']
     cache = Path(cache)
     # Verify again inside the exact runtime before reading model/data.
@@ -42,7 +49,8 @@ def run(url, cache, role, token, device, log, stop_after=None):
     for f in manifest['files']:
         assert digest(cache / f['path']) == f['sha256'], f['path']
     rows = {r['id']: r for r in json.loads((cache / f'data/{role}.json').read_text())}
-    model = train.build(config, str(cache / 'model'), device)
+    profile = train.workload_profile(config)
+    model = profile.build(config, str(cache / 'model'), device)
     pending = None
     completed = set()
     traffic = {'adapter_bytes': 0, 'gradient_bytes': 0, 'control_json_bytes': manifest_bytes,
@@ -63,7 +71,7 @@ def run(url, cache, role, token, device, log, stop_after=None):
                 continue
             if pending is None or pending['step'] != step:
                 traffic['adapter_bytes'] += len(base64.b64decode(assignment['adapter']))
-                pending = result(model, [rows[k] for k in assignment['examples']], assignment, config['microbatch'])
+                pending = result(model, [rows[k] for k in assignment['examples']], assignment, config['microbatch'], profile=profile)
                 traffic['gradient_bytes'] += len(base64.b64decode(pending['gradients']))
             reply, up, down = request(url, '/result', token, pending)
             traffic['http_body_upload_bytes'] += up
@@ -89,9 +97,10 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--url', required=True)
     p.add_argument('--cache', required=True)
-    p.add_argument('--role', choices=['host', 'guest'], required=True)
+    p.add_argument('--role', required=True)
     p.add_argument('--device', default='cuda')
     p.add_argument('--log', default='/cache/worker.jsonl')
     p.add_argument('--stop-after', type=int)
+    p.add_argument('--smoke-only',action='store_true')
     a = p.parse_args()
-    run(a.url, a.cache, a.role, os.environ['PILOT_TOKEN'], a.device, a.log, a.stop_after)
+    run(a.url, a.cache, a.role, os.environ['PILOT_TOKEN'], a.device, a.log, a.stop_after,a.smoke_only)

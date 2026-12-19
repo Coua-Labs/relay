@@ -1,0 +1,11 @@
+{
+  "attempts": [
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind l4", "result": "Service Unavailable"},
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind t4", "result": "Service Unavailable"},
+    {"date_pakistan": "2026-12-01", "command": ".\\New-BundleRuntime.ps1 -Kind t4 -HighMemory", "result": "Service Unavailable"}
+  ],
+  "active_runtimes_after_attempts": 0,
+  "account_balance_before": 378.78,
+  "account_balance_after": 378.78,
+  "approval_url_created": false
+}

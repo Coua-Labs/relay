@@ -44,7 +44,7 @@ if __name__=='__main__':
     payload=commits[-1]
     median_tps=statistics.median(b['valid_targets_per_second'] for b in blocks)
     median_step=statistics.median(b['median_step_seconds'] for b in blocks)
-    text=f'''# SE-315 pilot evidence handoff — 10 November 2026
+    text=f'''# Relay pilot evidence handoff — 10 November 2026
 
 **Verdict: local pilot verified.** This verifies one Windows host, a CPU-only optimizer/coordinator, and two independent Docker GPU worker processes on the **same actual RTX 5060 Ti**. It does not establish two-computer or WAN operation. Guest hardware is being arranged; P3 and the two-GPU portions of P4 are deferred at the owner's request. Functionality passed locally. **No distributed speedup is claimed.**
 

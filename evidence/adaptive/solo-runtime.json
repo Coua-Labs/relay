@@ -1,0 +1,10 @@
+{
+  "image_id": "sha256:22c444e69753f670cfe7757e6265938dc8962b6fa675792935c20ae5ce6dbe13",
+  "platform": "linux/amd64",
+  "docker_inspect_size_bytes": 4019753163,
+  "archive_sha256": "2cb370444f160970268725a160620ac154f53b579fbeb605744ca357e857d3fd",
+  "archive_bytes": 4011648257,
+  "export_seconds": 86.60349319999659,
+  "archive_path": "C:\\sem5\\Cloud\\Project5\\pilot\\artifacts\\adaptive-worker-release.tar.gz",
+  "gzip_level": 1
+}

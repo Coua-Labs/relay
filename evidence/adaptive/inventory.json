@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-15T22:57:55",
+  "gpu": [
+    "NVIDIA GeForce RTX 5060 Ti, 16311, 616.92"
+  ],
+  "scope": "host inventory only; guest and WAN deferred",
+  "free_c_bytes": 55612055552,
+  "wsl": [
+    "Ubuntu",
+    "docker-desktop"
+  ],
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "tailscale_installed": true,
+  "docker": "29.6.1",
+  "tailscale_backend_state": "Running"
+}

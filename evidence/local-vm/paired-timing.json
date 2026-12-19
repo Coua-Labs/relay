@@ -1,0 +1,282 @@
+{
+  "warm_input_pairs": [
+    {
+      "block": 1,
+      "order": [
+        "solo",
+        "pair"
+      ],
+      "solo": {
+        "job": "vm-timing-1-solo",
+        "workers": [
+          "host"
+        ],
+        "steps": 6,
+        "wall_seconds": 51.26502950000031,
+        "seconds_to_last_commit": 36.4308979511261,
+        "whole_job_valid_targets_per_second": 118.91146965983826,
+        "seconds_per_commit": [
+          28.099623203277588,
+          1.2497084140777588,
+          1.7536921501159668,
+          1.733912467956543,
+          1.7997605800628662,
+          1.794201135635376
+        ],
+        "median_commit_seconds_after_first": 1.7536921501159668,
+        "guest_launch_delay_seconds": null,
+        "input_application_bytes": {
+          "host": 0
+        },
+        "peak_shared_card_mib": 4847,
+        "peak_gpu_utilization_percent": 80,
+        "gpu_samples": 100
+      },
+      "pair": {
+        "job": "vm-timing-1-pair",
+        "workers": [
+          "host",
+          "guest"
+        ],
+        "steps": 6,
+        "wall_seconds": 70.01143779999984,
+        "seconds_to_last_commit": 66.34972929954529,
+        "whole_job_valid_targets_per_second": 87.07148705350562,
+        "seconds_per_commit": [
+          57.430848836898804,
+          1.3558659553527832,
+          1.9262261390686035,
+          1.8899598121643066,
+          1.8597350120544434,
+          1.8870935440063477
+        ],
+        "median_commit_seconds_after_first": 1.8870935440063477,
+        "guest_launch_delay_seconds": 34.491798639297485,
+        "input_application_bytes": {
+          "host": 0,
+          "guest": 0
+        },
+        "peak_shared_card_mib": 7866,
+        "peak_gpu_utilization_percent": 81,
+        "gpu_samples": 137
+      },
+      "wall_speedup_solo_over_pair": 0.7322379187019128,
+      "after_first_commit_speedup_solo_over_pair": 0.929308542062432,
+      "numerical_comparison": {
+        "pass": true,
+        "tolerances": {
+          "atol": 1e-05,
+          "rtol": 0.0001
+        },
+        "checks": {
+          "first_gradient": {
+            "pass": true,
+            "max_abs": 3.725290298461914e-09,
+            "max_relative_l2": 6.955296592668633e-08
+          },
+          "first_adapter_delta": {
+            "pass": true,
+            "max_abs": 7.743983587715775e-08,
+            "max_relative_l2": 1.3727142263183992e-05
+          },
+          "final_adapter": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          },
+          "final_adapter_delta": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          }
+        }
+      }
+    },
+    {
+      "block": 2,
+      "order": [
+        "pair",
+        "solo"
+      ],
+      "solo": {
+        "job": "vm-timing-2-solo",
+        "workers": [
+          "host"
+        ],
+        "steps": 6,
+        "wall_seconds": 50.26141810000081,
+        "seconds_to_last_commit": 41.79073476791382,
+        "whole_job_valid_targets_per_second": 121.28587354760494,
+        "seconds_per_commit": [
+          33.467928647994995,
+          1.267909288406372,
+          1.7346067428588867,
+          1.7835571765899658,
+          1.759394884109497,
+          1.7773380279541016
+        ],
+        "median_commit_seconds_after_first": 1.759394884109497,
+        "guest_launch_delay_seconds": null,
+        "input_application_bytes": {
+          "host": 0
+        },
+        "peak_shared_card_mib": 4857,
+        "peak_gpu_utilization_percent": 79,
+        "gpu_samples": 99
+      },
+      "pair": {
+        "job": "vm-timing-2-pair",
+        "workers": [
+          "host",
+          "guest"
+        ],
+        "steps": 6,
+        "wall_seconds": 67.20332570000028,
+        "seconds_to_last_commit": 55.64910531044006,
+        "whole_job_valid_targets_per_second": 90.7097965242511,
+        "seconds_per_commit": [
+          46.22470664978027,
+          1.4026293754577637,
+          1.885634422302246,
+          2.373276948928833,
+          1.8571324348449707,
+          1.9057254791259766
+        ],
+        "median_commit_seconds_after_first": 1.885634422302246,
+        "guest_launch_delay_seconds": 23.464597940444946,
+        "input_application_bytes": {
+          "host": 0,
+          "guest": 0
+        },
+        "peak_shared_card_mib": 7866,
+        "peak_gpu_utilization_percent": 82,
+        "gpu_samples": 132
+      },
+      "wall_speedup_solo_over_pair": 0.7479007560484555,
+      "after_first_commit_speedup_solo_over_pair": 0.9330519549814867,
+      "numerical_comparison": {
+        "pass": true,
+        "tolerances": {
+          "atol": 1e-05,
+          "rtol": 0.0001
+        },
+        "checks": {
+          "first_gradient": {
+            "pass": true,
+            "max_abs": 3.725290298461914e-09,
+            "max_relative_l2": 6.955296592668633e-08
+          },
+          "first_adapter_delta": {
+            "pass": true,
+            "max_abs": 7.743983587715775e-08,
+            "max_relative_l2": 1.3727142263183992e-05
+          },
+          "final_adapter": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          },
+          "final_adapter_delta": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          }
+        }
+      }
+    },
+    {
+      "block": 3,
+      "order": [
+        "solo",
+        "pair"
+      ],
+      "solo": {
+        "job": "vm-timing-3-solo",
+        "workers": [
+          "host"
+        ],
+        "steps": 6,
+        "wall_seconds": 38.29032939999888,
+        "seconds_to_last_commit": 30.295937061309814,
+        "whole_job_valid_targets_per_second": 159.20468942218548,
+        "seconds_per_commit": [
+          22.026245594024658,
+          1.2549655437469482,
+          1.7661383152008057,
+          1.7550599575042725,
+          1.7478902339935303,
+          1.7456374168395996
+        ],
+        "median_commit_seconds_after_first": 1.7478902339935303,
+        "guest_launch_delay_seconds": null,
+        "input_application_bytes": {
+          "host": 0
+        },
+        "peak_shared_card_mib": 4875,
+        "peak_gpu_utilization_percent": 82,
+        "gpu_samples": 75
+      },
+      "pair": {
+        "job": "vm-timing-3-pair",
+        "workers": [
+          "host",
+          "guest"
+        ],
+        "steps": 6,
+        "wall_seconds": 57.975309299999935,
+        "seconds_to_last_commit": 53.20825934410095,
+        "whole_job_valid_targets_per_second": 105.14821005017056,
+        "seconds_per_commit": [
+          44.36142826080322,
+          1.349370002746582,
+          1.871671438217163,
+          1.8593370914459229,
+          1.919393539428711,
+          1.8470590114593506
+        ],
+        "median_commit_seconds_after_first": 1.8593370914459229,
+        "guest_launch_delay_seconds": 21.56465458869934,
+        "input_application_bytes": {
+          "host": 0,
+          "guest": 0
+        },
+        "peak_shared_card_mib": 7891,
+        "peak_gpu_utilization_percent": 85,
+        "gpu_samples": 114
+      },
+      "wall_speedup_solo_over_pair": 0.6604592517456207,
+      "after_first_commit_speedup_solo_over_pair": 0.9400609722867813,
+      "numerical_comparison": {
+        "pass": true,
+        "tolerances": {
+          "atol": 1e-05,
+          "rtol": 0.0001
+        },
+        "checks": {
+          "first_gradient": {
+            "pass": true,
+            "max_abs": 3.725290298461914e-09,
+            "max_relative_l2": 6.955296592668633e-08
+          },
+          "first_adapter_delta": {
+            "pass": true,
+            "max_abs": 7.743983587715775e-08,
+            "max_relative_l2": 1.3727142263183992e-05
+          },
+          "final_adapter": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          },
+          "final_adapter_delta": {
+            "pass": true,
+            "max_abs": 5.667679943144321e-07,
+            "max_relative_l2": 5.51665308095988e-05
+          }
+        }
+      }
+    }
+  ],
+  "median_wall_speedup_solo_over_pair": 0.7322379187019128,
+  "median_after_first_commit_speedup_solo_over_pair": 0.9330519549814867
+}

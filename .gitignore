@@ -7,3 +7,19 @@ jobs/
 artifacts/
 pilot-handoff.zip
 dist/
+
+# Local developer environments and build outputs
+.venv/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+build/
+output/
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite*
+*.safetensors

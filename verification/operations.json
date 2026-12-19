@@ -1,0 +1,423 @@
+{
+  "queue": {
+    "jobs": [
+      {
+        "id": "project-2dbb78f563e6d830b8cd2291",
+        "status": "completed",
+        "submitted_at": 1797620839.9210975,
+        "started_at": 1797620839.9276812,
+        "finished_at": 1797621016.4798565,
+        "queue_wait_seconds": 0.006583690643310547,
+        "queue_depth_at_submission": 0
+      },
+      {
+        "id": "project-368f4bce8ec152d73c7366f5",
+        "status": "completed",
+        "submitted_at": 1797620839.9482694,
+        "started_at": 1797621016.4857774,
+        "finished_at": 1797621060.966743,
+        "queue_wait_seconds": 176.53750801086426,
+        "queue_depth_at_submission": 0
+      },
+      {
+        "id": "project-f983e963dbb7d792c9215367",
+        "status": "completed",
+        "submitted_at": 1797620839.978983,
+        "started_at": 1797621060.9721692,
+        "finished_at": 1797621105.5253403,
+        "queue_wait_seconds": 220.99318623542786,
+        "queue_depth_at_submission": 1
+      },
+      {
+        "id": "project-56508cf00be2236e8b5cb070",
+        "status": "cancelled",
+        "submitted_at": 1797620839.9991534,
+        "started_at": null,
+        "finished_at": 1797620840.0195556,
+        "queue_wait_seconds": null,
+        "queue_depth_at_submission": 2
+      },
+      {
+        "id": "project-39f5d99ef91626aa644b9374",
+        "status": "failed",
+        "submitted_at": 1797620840.0637062,
+        "started_at": 1797621105.5311968,
+        "finished_at": 1797621106.357127,
+        "queue_wait_seconds": 265.4674906730652,
+        "queue_depth_at_submission": 2
+      }
+    ],
+    "counts": {
+      "completed": 3,
+      "cancelled": 1,
+      "failed": 1
+    },
+    "current_depth": 0,
+    "peak_queue_depth": 3,
+    "started_jobs": 4,
+    "median_wait_seconds": 198.76534712314606,
+    "p95_wait_seconds": 265.4674906730652,
+    "max_wait_seconds": 265.4674906730652,
+    "observation_seconds": 266.4360294342041,
+    "completed_jobs_per_hour": 40.535058351284434,
+    "launcher_slot_utilization": 0.9999107205579288,
+    "p95_target_seconds": 3600,
+    "p95_target_met": true
+  },
+  "recovery": {
+    "local_only": true,
+    "coordinator_killed": true,
+    "snapshot_taken_live": true,
+    "snapshot": {
+      "committed_updates": 1,
+      "encrypted_bytes": 44904,
+      "seconds": 0.03099999999994907
+    },
+    "restore": {
+      "committed_updates": 1,
+      "job": "project-2dbb78f563e6d830b8cd2291",
+      "seconds": 0.032000000000152795
+    },
+    "tampered_backup_rejected": true,
+    "archive_restored_before_queue_resumed": true,
+    "worker_tokens_rotated": true,
+    "failure_to_first_restored_commit_seconds": 24.016000000000076,
+    "matches_original_weights_byte_for_byte": true,
+    "target_seconds": 1800,
+    "target_met": true
+  },
+  "resource_accounting": {
+    "measured": {
+      "committed_worker_compute_seconds": 15.508096879000732,
+      "calibration_seconds": null,
+      "peer_wait_seconds": 0.01373781899928872,
+      "input_bytes_reported": 10025,
+      "gradient_bytes_committed": 3264,
+      "gradient_upload_seconds": 0.031186845000320318,
+      "adapter_download_seconds": 0.019175060000179656,
+      "model_socket_write_bytes": null,
+      "model_transfer_seconds": null,
+      "runtime_socket_write_bytes": null,
+      "abandoned_receipts": null,
+      "abandoned_compute_seconds": null,
+      "abandoned_input_bytes": null,
+      "recovery_event_to_commit_seconds": [],
+      "observed_attempts": [
+        {
+          "role": "host",
+          "outcome": "completed",
+          "wall_seconds": 61.61
+        }
+      ],
+      "finished_local_attempt_wall_seconds": 61.61
+    },
+    "estimated": {
+      "price_or_cost": null
+    },
+    "unavailable": [
+      "physical GPU busy time or energy",
+      "work lost before an unreported receipt",
+      "wall duration of open attempts or unreported remote attempts",
+      "total accelerator idle time and billed provider charges"
+    ]
+  },
+  "scope": "Fresh installed Windows package, one physical RTX 5060 Ti, five synthetic notebook submissions",
+  "package_checksums": {
+    "SE315-Ubuntu-x64.run": "f0d5a578f6a5d6ef203d213a42bcf3199046e2b72e0f1c6fff711841cdaf8008",
+    "gpu_pool-0.5.0-py3-none-any.whl": "3129f0f175484e591f5d7de83a5946d7090a770b5c593cbd26e43a7f7bafeac1",
+    "SE315-Setup.exe": "ff7e3b09b3e468847f128bcb4ef3bbe940576874a7ec0c7e40d69d9910a5d5e7"
+  },
+  "original_attempt_accounting": {
+    "measured": {
+      "committed_worker_compute_seconds": 15.465971431999833,
+      "calibration_seconds": null,
+      "peer_wait_seconds": 0.014727623999760908,
+      "input_bytes_reported": 9223,
+      "gradient_bytes_committed": 3264,
+      "gradient_upload_seconds": 0.03175695100003395,
+      "adapter_download_seconds": 0.02149850499972672,
+      "model_socket_write_bytes": null,
+      "model_transfer_seconds": null,
+      "runtime_socket_write_bytes": null,
+      "abandoned_receipts": null,
+      "abandoned_compute_seconds": null,
+      "abandoned_input_bytes": null,
+      "recovery_event_to_commit_seconds": [],
+      "observed_attempts": [
+        {
+          "role": "host",
+          "outcome": "open",
+          "wall_seconds": null
+        },
+        {
+          "role": "host",
+          "outcome": "completed",
+          "wall_seconds": 61.71
+        }
+      ],
+      "finished_local_attempt_wall_seconds": 61.71
+    },
+    "estimated": {
+      "price_or_cost": null
+    },
+    "unavailable": [
+      "physical GPU busy time or energy",
+      "work lost before an unreported receipt",
+      "wall duration of open attempts or unreported remote attempts",
+      "total accelerator idle time and billed provider charges"
+    ]
+  },
+  "encrypted_off_host_storage": {
+    "provider": "Google Drive",
+    "sha256": "09368ea26c7c191e57c5974c19bc43b5dfd596d3aa86a5d74422015a6eb132ea",
+    "encrypted_bytes": 59382,
+    "remote_sharing": "Private",
+    "recovered_on": "Source workstation, new state directory",
+    "committed_updates": 4,
+    "upload_seconds": 3.329,
+    "fetch_reference_seconds": 2.547,
+    "retrieve_bytes_seconds": 0.5364877,
+    "local_restore_process_seconds": 0.1328735
+  },
+  "live_wal_fixture": {
+    "snapshot_verified_live_wal": true,
+    "uncommitted_update_excluded": true,
+    "enrollment_removed_from_copy_only": true,
+    "verified_committed_updates": 1
+  },
+  "asset_meter_cpu_fixture": [
+    {
+      "bytes_sent": 15,
+      "kind": "model",
+      "seconds": 0.00041360000022905297,
+      "worker": "host"
+    },
+    {
+      "bytes_sent": 7,
+      "kind": "model",
+      "seconds": 0.0002730000001065491,
+      "worker": "host"
+    },
+    {
+      "bytes_sent": 22,
+      "kind": "runtime",
+      "seconds": 0.00024200000007112976,
+      "worker": "host"
+    }
+  ],
+  "authenticated_health_route_codes": {
+    "absent": 403,
+    "incorrect": 403,
+    "authorized": 200
+  },
+  "availability": {
+    "scheduled_slots": 30,
+    "successful_checks": 29,
+    "failed_checks": 1,
+    "missed_slots": 0,
+    "slot_seconds": 60,
+    "scheduled_window_start_unix": 1797620075.1345134,
+    "scheduled_window_end_unix": 1797621875.1345134,
+    "sampled_downtime_seconds": 60,
+    "availability_percent": 96.66666666666667,
+    "target_percent": 95,
+    "target_met": true,
+    "observed_outages": [
+      {
+        "start_unix": 1797620075.1345134,
+        "end_unix": 1797620135.1345134,
+        "failed_slots": 1,
+        "recovery_interval_seconds": 60.0
+      }
+    ],
+    "scope": "Scheduled Windows desktop loopback, one pilot window, idle and live CUDA training",
+    "during_window_workload": {
+      "submission_unix": 1797620767.9335203,
+      "completion_observed_unix": 1797620797.1929207,
+      "committed_updates": 24,
+      "outcome": "completed"
+    },
+    "observations": [
+      {
+        "scheduled_unix": 1797620075.1345134,
+        "ok": false,
+        "result": "controller_unreachable_or_invalid",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620135.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620195.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.015000000000100044
+      },
+      {
+        "scheduled_unix": 1797620255.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.015000000000100044
+      },
+      {
+        "scheduled_unix": 1797620315.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.03099999999994907
+      },
+      {
+        "scheduled_unix": 1797620375.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620435.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.015000000000100044
+      },
+      {
+        "scheduled_unix": 1797620495.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620555.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620615.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.015000000000100044
+      },
+      {
+        "scheduled_unix": 1797620675.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620735.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797620795.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.015000000000100044
+      },
+      {
+        "scheduled_unix": 1797620855.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.03099999999994907
+      },
+      {
+        "scheduled_unix": 1797620915.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797620975.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621035.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621095.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621155.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621215.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621275.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.016000000000076398
+      },
+      {
+        "scheduled_unix": 1797621335.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621395.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621455.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621515.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.0
+      },
+      {
+        "scheduled_unix": 1797621575.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621635.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621695.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621755.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      },
+      {
+        "scheduled_unix": 1797621815.1345134,
+        "ok": true,
+        "result": "ok",
+        "probe_seconds": 0.01499999999987267
+      }
+    ]
+  }
+}

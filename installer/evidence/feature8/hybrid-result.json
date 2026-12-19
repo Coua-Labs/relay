@@ -1,0 +1,84 @@
+{
+  "commits": 6,
+  "physical_gpus": 1,
+  "controlled_slowdown": true,
+  "guest_platform": "native Ubuntu VM, same GPU as Windows host",
+  "receipts": [
+    [
+      "guest",
+      4
+    ],
+    [
+      "host",
+      6
+    ]
+  ],
+  "abandoned_receipts": 0,
+  "events": [
+    {
+      "step": 1,
+      "generation": 1,
+      "prior": [
+        "host"
+      ],
+      "active": [
+        "host",
+        "guest"
+      ],
+      "replay": false,
+      "reason": "Updated the worker group at a batch boundary.",
+      "stamp": 1797077373.6189039,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 2,
+      "generation": 2,
+      "prior": [
+        "host",
+        "guest"
+      ],
+      "active": [
+        "host"
+      ],
+      "replay": true,
+      "reason": "guest paused lending. Replaying the same update.",
+      "stamp": 1797077442.8420858,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    },
+    {
+      "step": 3,
+      "generation": 3,
+      "prior": [
+        "host"
+      ],
+      "active": [
+        "host",
+        "guest"
+      ],
+      "replay": false,
+      "reason": "Updated the worker group at a batch boundary.",
+      "stamp": 1797077520.796064,
+      "predicted_seconds": null,
+      "abandoned_receipts": 0,
+      "abandoned_compute_seconds": 0,
+      "abandoned_input_bytes": 0
+    }
+  ],
+  "selection_to_completed_seconds": 316.07,
+  "pause_event_to_durable_solo_commit_seconds": 76.77,
+  "per_update_seconds": [
+    75.03,
+    66.61,
+    76.75,
+    66.12,
+    11.67,
+    9.06
+  ],
+  "pause_event_note": "The interval includes worker relaunch, CUDA smoke and recomputing the interrupted batch. It does not measure heartbeat timeout."
+}

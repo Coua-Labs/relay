@@ -18,9 +18,9 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
 
-def fixture(root):
+def fixture(root, examples=64):
     rows = []
-    for i in range(64):
+    for i in range(examples):
         length = 4 + i % 9
         tokens = [(i * 3 + j * 5) % 19 for j in range(length)]
         labels = [t if j % 4 != 2 else -100 for j, t in enumerate(tokens)]
@@ -83,10 +83,11 @@ if __name__ == '__main__':
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--model-revision')
     p.add_argument('--data-revision')
+    p.add_argument('--examples',type=int,default=64)
     a = p.parse_args()
     a.root.mkdir(parents=True, exist_ok=True)
     if a.workload == 'fixture':
-        fixture(a.root)
+        fixture(a.root,a.examples)
     else:
         real(a.root,a.model_revision,a.data_revision)
     print(json.dumps({'prepared': a.workload, 'root': str(a.root)}))

@@ -1,0 +1,13 @@
+{
+  "scope": "host staging only; independent network not tested",
+  "installed": true,
+  "backend_state": "Running",
+  "serve_configured": true,
+  "host_https_authenticated": false,
+  "worker_https_authenticated": true,
+  "owner_action": "Fix Tailscale/Docker DNS and route to the private HTTPS service, then run HOST_NETWORK_SETUP.cmd again; do not bypass TLS.",
+  "version": "1.104.5",
+  "serve_exit_code": 0,
+  "host_https_error_type": "URLError",
+  "worker_https_exit_code": 0
+}

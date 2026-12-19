@@ -1,0 +1,47 @@
+[
+  {
+    "batch": 8,
+    "steps": 7,
+    "ordered_rows": 56
+  },
+  {
+    "batch": 32,
+    "steps": 2,
+    "ordered_rows": 64
+  },
+  {
+    "batch": 64,
+    "steps": 2,
+    "ordered_rows": 128
+  },
+  {
+    "batch": 128,
+    "steps": 2,
+    "ordered_rows": 256
+  },
+  {
+    "batch": 256,
+    "steps": 2,
+    "ordered_rows": 512
+  },
+  {
+    "batch": 512,
+    "steps": 2,
+    "ordered_rows": 1024
+  },
+  {
+    "batch": 1024,
+    "steps": 2,
+    "ordered_rows": 2048
+  },
+  {
+    "batch": 2048,
+    "steps": 2,
+    "ordered_rows": 4096
+  },
+  {
+    "batch": 8192,
+    "steps": 2,
+    "ordered_rows": 16384
+  }
+]
