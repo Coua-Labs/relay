@@ -15,10 +15,10 @@ Read the product documentation, original proposal, Assignment 2 and the pilot sp
 Run from the generalization worktree. Use fresh output directories. The release root signals which bytes to verify and which wheel the test client imports. The packaged test uses an installed Windows payload verified against the release executable. Run it in the notebook Python environment with the tested Transformers and PEFT dependencies.
 
 ```powershell
-$release = 'C:/Users/Hank47/.codex/worktrees/se315-product-completion/pilot/dist/release-0.5.0'
+$release = '<RELEASE_0_5_0_DIR>'
 $payload = "$env:LOCALAPPDATA/SE315/releases/C04E91F201C978321B4F6E45"
 $qwen = 'C:/sem5/Cloud/Project5/pilot/artifacts'
-$smol = 'C:/Users/Hank47/.codex/worktrees/se315-product-completion/pilot/dist/phase4-assets'
+$smol = '<PHASE4_ASSETS_DIR>'
 python verify_baseline_release.py $release
 python verify_baseline_release.py $release --payload $payload --qwen-assets $qwen --smollm-assets $smol --output dist/baseline-new --restart --optimization auto
 ```
