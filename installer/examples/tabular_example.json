@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "workload": "tabular-mlp",
+  "batch_size": 32,
+  "epochs": 1,
+  "samples": 64,
+  "validation_rows": 16,
+  "hidden_dim": 32,
+  "learning_rate": 0.01,
+  "seed": 315,
+  "checkpoint_interval": 0
+}

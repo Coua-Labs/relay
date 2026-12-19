@@ -21,7 +21,7 @@ VERSION = "0.6.0rc1"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
-    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "events.py",
+    **{name: HERE / name for name in ("assets.py", "runtime.py", "se315.py", "cli.py", "events.py",
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
                                      "project_job.py", "project_scan.py", "reporting.py", "storage_info.py", "health_monitor.py", "checkpoint_backup.py")},
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
@@ -45,12 +45,14 @@ def build_client(folder):
     output = folder / f"gpu_pool-{VERSION}-py3-none-any.whl"
     files = {
         "gpu_pool.py": canonical_bytes(HERE / "gpu_pool.py"),
+        "se315_cli.py": canonical_bytes(HERE / "cli.py"),
         "project_scan.py": canonical_bytes(HERE / "project_scan.py"),
         "pytorch_client.py": canonical_bytes(ROOT / "pytorch_client.py"),
         "torch_recipe.py": canonical_bytes(ROOT / "torch_recipe.py"),
         "model_profiles.py": canonical_bytes(ROOT / "model_profiles.py"),
         info + "/METADATA": f"Metadata-Version: 2.1\nName: gpu-pool\nVersion: {VERSION}\nRequires-Python: >=3.11\n".encode(),
         info + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+        info + "/entry_points.txt": b"[console_scripts]\nse315 = se315_cli:main\n",
     }
     records = []
     with ZipFile(output, "w", ZIP_DEFLATED) as wheel:

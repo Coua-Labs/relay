@@ -82,6 +82,11 @@ fi
 if [ "$#" -eq 0 ] || [ "${1:-}" = --gui ]; then
     exec "$py" -E -s -u "$base/releases/$release/gui.py" "$@"
 fi
+case "${1:-}" in
+    --version|-V|doctor|ui|status|devices|jobs|-h|--help)
+        exec "$py" -E -s -u "$base/releases/$release/cli.py" "$@"
+        ;;
+esac
 exec "$py" -E -s -u "$base/releases/$release/se315.py" "$@"
 EOF
 chmod 700 "$shortcut"

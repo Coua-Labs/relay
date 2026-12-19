@@ -63,6 +63,7 @@ static class Launcher
                                 Directory.Delete(release, true);
                             }
                             if (String.IsNullOrWhiteSpace(isolated)) Shortcut(installed, true);
+                            CliShim(appRoot, release, true);
                             return 0;
                         }
                         if (!Directory.Exists(release))
@@ -90,6 +91,7 @@ static class Launcher
                         if (!File.Exists(installed) || !File.Exists(Path.Combine(release, "python", "python.exe")))
                             throw new InvalidOperationException("The installed files are incomplete. Use the downloaded installer to inspect this release.");
                         if (String.IsNullOrWhiteSpace(isolated)) Shortcut(installed, false);
+                        CliShim(appRoot, release, false);
                         if (installOnly) return 0;
                         executable = installed;
                     }
@@ -97,7 +99,9 @@ static class Launcher
                 finally { mutex.ReleaseMutex(); }
             }
             string home = Path.GetDirectoryName(executable);
-            string script = graphical ? "gui.py" : "se315.py";
+            string first = arguments.Length > 0 ? arguments[0] : "";
+            string[] cliCommands = {"--version", "-V", "doctor", "ui", "status", "devices", "jobs", "-h", "--help"};
+            string script = graphical ? "gui.py" : (cliCommands.Contains(first) ? "cli.py" : "se315.py");
             var info = new ProcessStartInfo(Path.Combine(home, "python", "python.exe"),
                 "-X utf8 -u " + Quote(Path.Combine(home, script)) + " " + string.Join(" ", arguments.Select(Quote)));
             info.UseShellExecute = false;
@@ -166,6 +170,20 @@ static class Launcher
             shortcut.Description = "Set up or start SE-315 GPU training";
             shortcut.Save();
         }
+    }
+
+    static void CliShim(string appRoot, string release, bool remove)
+    {
+        string binDir = Path.Combine(appRoot, "bin");
+        string shim = Path.Combine(binDir, "se315.cmd");
+        if (remove)
+        {
+            if (File.Exists(shim) && File.ReadAllText(shim).Contains(release)) File.Delete(shim);
+            return;
+        }
+        Directory.CreateDirectory(binDir);
+        string content = "@echo off\r\n\"" + Path.Combine(release, "python", "python.exe") + "\" -X utf8 -u \"" + Path.Combine(release, "cli.py") + "\" %*\r\n";
+        File.WriteAllText(shim, content);
     }
 
     static string Quote(string value)
