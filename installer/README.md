@@ -1,6 +1,6 @@
 # Relay desktop and SDK
 
-Start with the [quickstart](../QUICKSTART.md) or [developer guide](../docs/DEVELOPMENT.md).
+Start with the [Quick Start](../QUICKSTART.md) for public downloads, runtime requirements, and troubleshooting. See the [developer guide](../docs/DEVELOPMENT.md) for packaging.
 
 | Component | Source |
 | --- | --- |

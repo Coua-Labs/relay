@@ -2,6 +2,8 @@
 
 The thin `relay` CLI reuses the authenticated local Relay controller (`gui.py --serve`), state directory, and `relay` SDK. It opens no extra ports and performs no direct SQLite writes.
 
+For a fresh setup, follow the [Quick Start](../QUICKSTART.md) to install the wheel, start Relay Desktop, and select a verified GPU runtime. The v0.7.0 public release has no runtime download. If you already have the pinned archive, download [tabular_example.json](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/tabular_example.json) and run the submission command from that file's directory.
+
 ## Installed Commands
 
 - **Windows (installed via `Relay-Setup.exe`):**
@@ -26,7 +28,7 @@ relay devices                   # Reported GPUs, status, VRAM, and committed con
 relay jobs list                 # Active, queued, and historical jobs
 relay jobs show JOB_ID          # Detailed report and status for one job
 relay jobs watch JOB_ID         # Poll progress until completion (Ctrl+C detaches without cancelling)
-relay jobs submit --config installer/examples/tabular_example.json
+relay jobs submit --config tabular_example.json
 relay jobs export JOB_ID --format json --out report.json
 relay jobs cancel JOB_ID --yes  # Explicit ID + --yes confirmation required
 relay jobs resume JOB_ID        # Resume retained interrupted job
