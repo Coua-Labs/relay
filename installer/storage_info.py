@@ -100,7 +100,7 @@ def inventory(directory, app_root, assets, jobs, image, base):
                    else "Open a training role to set up Docker."),
         "CUDA in Docker": "Checked when a training or lending role starts.",
         "Private network": "Checked when you open a shared session or verify a pairing link.",
-        "Pinned runtime": "Reusable now" if loaded else "The first run needs a verified worker archive.",
+        "Legacy offline runtime": "Reusable now" if loaded else "Use the verified archive for legacy work.",
     }
     disk = {
         "Available system RAM": available_ram(),
@@ -108,9 +108,8 @@ def inventory(directory, app_root, assets, jobs, image, base):
         "Available Docker disk space": docker_free,
         "Cold import host space budget": 20 * GIB,
         "Cold import engine space budget": 14 * GIB,
-        "Runtime archive download": base["archive_bytes"],
-        "Runtime bytes to download for this computer": 0 if loaded else base["archive_bytes"],
-        "Pinned Docker image size": image_size,
+        "Legacy worker archive bytes": base["archive_bytes"],
+        "Legacy Docker image size": image_size,
         "App payload": directory_bytes(app_root),
         "Guest model cache": (directory_bytes(default_guest_cache / "model")
                               + directory_bytes(default_guest_cache / "models")),

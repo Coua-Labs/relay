@@ -2,7 +2,20 @@
 
 The thin `relay` CLI reuses the authenticated local Relay controller (`gui.py --serve`), state directory, and `relay` SDK. It opens no extra ports and performs no direct SQLite writes.
 
-For a fresh setup, follow the [Quick Start](../QUICKSTART.md) to install the wheel, start Relay Desktop, and select a verified GPU runtime. The v0.7.0 public release has no runtime download. If you already have the pinned archive, download [tabular_example.json](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/tabular_example.json) and run the submission command from that file's directory.
+Follow the [Quick Start](../QUICKSTART.md) to install the desktop and wheel. Download `tabular_example.json` from the [v0.7.1 release](https://github.com/Coua-Labs/relay/releases/tag/v0.7.1) and run the submission command from that file's directory.
+
+## Set up the runtime
+
+```sh
+relay ui --no-browser
+relay runtime status --json
+relay runtime setup
+relay runtime verify --json
+```
+
+Runtime commands use the same authenticated local controller as the desktop. Setup shows progress and retries safely. Ctrl+C cancels setup or verification and retains partial wheel downloads. The first successful setup on a fresh profile enables local notebook jobs.
+
+Allow 26 GiB of free disk space when the runtime cache and Docker share a drive. For Ubuntu under WSL2, check free space in Windows on the drive that holds the distribution's virtual disk. See the [Quick Start](../QUICKSTART.md#2-set-up-the-gpu-runtime) for separate-drive requirements.
 
 ## Installed Commands
 
@@ -12,7 +25,7 @@ For a fresh setup, follow the [Quick Start](../QUICKSTART.md) to install the whe
 - **Ubuntu (installed via `Relay-Ubuntu-x64.run`):**
   - `~/.local/bin/relay-desktop <command>`
   - Open UI directly: `~/.local/bin/relay-desktop` or `~/.local/bin/relay ui`
-- **Python fallback (with `relay_training-0.7.0-py3-none-any.whl` installed):**
+- **Python fallback (with `relay_training-0.7.1-py3-none-any.whl` installed):**
   - `relay <command>` or `python -m relay_cli <command>`
 
 Use the wheel command in the training environment for `jobs submit`. The Windows desktop shim uses embedded Python without PyTorch. The wheel's `ui` command opens the installed desktop. On a machine with another `relay` executable, use `python -m relay_cli` inside the dedicated environment.

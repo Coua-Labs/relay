@@ -17,13 +17,16 @@ import worker_release
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "installer"
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip"
 PYTHON_SHA256 = "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0"
 FILES = {
     **{name: HERE / name for name in ("assets.py", "relay_paths.py", "runtime.py", "relay_host.py", "cli.py", "events.py",
                                      "gui.py", "app.html", "app.css", "app.js", "worker_release.py", "pair_client.py",
-                                     "project_job.py", "project_scan.py", "reporting.py", "storage_info.py", "health_monitor.py", "checkpoint_backup.py")},
+                                     "project_job.py", "project_scan.py", "reporting.py", "storage_info.py", "health_monitor.py", "checkpoint_backup.py",
+                                     "runtime_provision.py", "runtime_layer.py", "runtime-spec.json")},
+    "prepare.py": ROOT / "scripts/experiments/prepare.py",
+    "input_bundle.py": ROOT / "input_bundle.py",
     **{name: ROOT / name for name in ("p3_host.py", "session.py", "pairing.py", "train_on_pc.py", "adaptive.py",
                                      "execution.py", "elastic.py", "scheduling.py", "model_profiles.py", "evidence/manifest.json",
                                      "worker.py", "adaptive_worker.py", "worker_tuning.py", "train.py", "pytorch_workload.py", "torch_recipe.py",
@@ -103,21 +106,50 @@ def build_windows(output, python_zip, files):
                         f"/out:{output}", str(HERE / "Launcher.cs")], check=True)
 
 
+LEGACY_INSTALLER = "https://github.com/Coua-Labs/relay/releases/download/v0.7.0/Relay-Ubuntu-x64.run"
+LEGACY_INSTALLER_SHA256 = "c062ca9dae5d61604ed13ce7d8d387d38284d13c92b1bb1a45de4ba3c3eeeafe"
+
+
+def legacy_worker(base, installer, output):
+    if base:
+        return worker_release.build(base, output)
+    if installer:
+        data = installer.read_bytes()
+    else:
+        with urlopen(LEGACY_INSTALLER, timeout=60) as response:
+            data = response.read(191890)
+    if hashlib.sha256(data).hexdigest() != LEGACY_INSTALLER_SHA256:
+        raise ValueError("The public v0.7.0 installer failed its SHA-256 check.")
+    payload = data.split(b"\n__RELAY_PAYLOAD__\n", 1)[1]
+    with tarfile.open(fileobj=BytesIO(payload), mode="r:gz") as archive:
+        for name in ("worker-release.json", "worker-release.tar"):
+            (output / name).write_bytes(archive.extractfile(name).read())
+    record = json.loads((output / "worker-release.json").read_bytes())
+    if record["image_id"] != worker_release.WORKER_ID:
+        raise ValueError("The legacy worker no longer matches the retained runtime pin.")
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--python-zip", type=Path)
-    parser.add_argument("--base-archive", type=Path, required=True)
+    legacy = parser.add_mutually_exclusive_group()
+    legacy.add_argument("--base-archive", type=Path)
+    legacy.add_argument("--legacy-installer", type=Path)
     parser.add_argument("--linux-only", action="store_true")
     args = parser.parse_args()
+    definition = json.loads((HERE / "runtime-spec.json").read_bytes())
+    if not definition.get("image_id"):
+        parser.error("A verified reproducible image digest is required before packaging.")
     folder = args.out.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=folder) as temporary:
         built = Path(temporary)
-        record = worker_release.build(args.base_archive, built)
+        record = legacy_worker(args.base_archive, args.legacy_installer, built)
         print("Pinned shared worker " + record["image_id"])
         release = {"version": VERSION, "notebook_version": VERSION, "worker_image": record["image_id"],
-                   "worker_tag": record["tag"]}
+                   "worker_tag": record["tag"], "provisioned_worker_image": definition["image_id"]}
         (built / "release.json").write_text(json.dumps(release, indent=2) + "\n", encoding="utf-8")
         files = {**FILES, **{name: built / name for name in ("worker-release.tar", "worker-release.json", "release.json")}}
         linux = folder / "Relay-Ubuntu-x64.run"

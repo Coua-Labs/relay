@@ -112,7 +112,7 @@ class Authority:
             return json.load(response)
 
 
-def manifest_files(manifest, invite):
+def manifest_files(manifest, invite, runtime_spec=None):
     image = manifest["image"]
     training = manifest["training"]
     contract = training.get("workload_contract")
@@ -136,10 +136,15 @@ def manifest_files(manifest, invite):
             raise SetupError("The host returned an invalid workload recipe.") from error
         if not re.fullmatch(r"[a-f0-9]{64}", training.get("worker_program", "")):
             raise SetupError("The host did not pin the generic worker program.")
-    archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])
+    if runtime_spec:
+        if image.get("archive_kind") != "upstream-runtime-v1" or image.get("runtime_spec_sha256") != runtime_spec:
+            raise SetupError("The host used a different GPU runtime specification. Install the matching Relay release.")
+        archive = None
+    else:
+        archive = dict(path="worker.tar.gz", bytes=image["archive_bytes"], sha256=image["archive_sha256"])
     files = manifest["files"]
     seen = set()
-    for item in [archive, *files]:
+    for item in ([archive] if archive else []) + files:
         path = item["path"]
         allowed = (path in ("source.json", "worker.tar.gz")
                    or re.fullmatch(r"model/[A-Za-z0-9_-][A-Za-z0-9_.-]*", path))

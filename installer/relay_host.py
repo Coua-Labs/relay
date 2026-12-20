@@ -2,7 +2,6 @@
 
 import argparse
 import base64
-from contextlib import contextmanager
 from getpass import getpass
 import json
 import os
@@ -21,11 +20,12 @@ import p3_host as host
 from assets import (Authority, GIB, RouteError, SetupError, manifest_files, model_cache_key, obtain, origin,
                     parse_invite, verified)
 from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit, graphical
-from runtime import (GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space,
+from runtime import (GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, app_lock, check_space,
                      classic_image_store_error, free_volume, output, run, tailscale_connect)
 from worker_release import stream_image
 import pair_client
 import project_job
+import runtime_provision
 
 from relay_paths import state_dir
 HOME = state_dir()
@@ -38,6 +38,9 @@ SHARED_IMAGE = SHARED["image_id"] if SHARED else None
 
 
 def ensure_worker(runtime, image, archive=None):
+    if image and image == runtime_provision.worker_id():
+        runtime.verify_image(image)
+        return
     if runtime.loaded(image):
         runtime.verify_image(image)
         return
@@ -66,22 +69,6 @@ def save_json(path, value):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     temp.replace(path)
-
-
-@contextmanager
-def app_lock(path):
-    with path.open("ab") as lock:
-        try:
-            if WINDOWS:
-                import msvcrt
-                lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            raise SetupError("Relay is already open with this setup or cache. Use its existing window.") from None
-        yield
 
 
 def path_prompt(label, default=None):
@@ -774,16 +761,20 @@ def guest(runtime, args, state, save, state_dir):
     image = invite["image_id"]
     planning = bool(manifest["training"].get("execution_selection"))
     valid_roles = execution.ROLES[1:] if planning else ("guest",)
-    if invite["role"] not in valid_roles or image not in (IMAGE, SHARED_IMAGE):
+    local_image = runtime_provision.worker_id()
+    provisioned = image == local_image
+    if invite["role"] not in valid_roles or image not in (IMAGE, SHARED_IMAGE, local_image):
         raise SetupError("Request a guest invite for this Relay installer release.")
-    archive, files = manifest_files(manifest, invite)
+    archive, files = manifest_files(manifest, invite, runtime_provision.spec_digest() if provisioned else None)
+    if provisioned:
+        ensure_worker(runtime, image)
     training = manifest["training"]
     if image == SHARED_IMAGE and (manifest["image"].get("archive_kind") != "verified-base"
             or manifest["image"].get("base_id") != IMAGE
             or manifest["image"].get("release_sha256") != SHARED["delta_sha256"]
             or archive["sha256"] != host.IMAGE["archive_sha256"] or archive["bytes"] != host.IMAGE["archive_bytes"]):
         raise SetupError("The shared runtime pin differs from this installer. Ask for the host's matching installer.")
-    emit(**training_settings(training, image == SHARED_IMAGE), job=manifest["job"],
+    emit(**training_settings(training, image == SHARED_IMAGE or provisioned), job=manifest["job"],
          dataset_fingerprint=manifest["source"].get("dataset_fingerprint"))
     if retained and retained.get("invite"):
         emit(enrolled=True)
@@ -946,6 +937,7 @@ def host_source(args, state, save):
         raise SetupError("That folder is missing the pinned worker export or reference assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
     try:
+        assets.mkdir(parents=True, exist_ok=True)
         (getattr(args, "jobs", None) or assets / "jobs").mkdir(parents=True, exist_ok=True)
     except OSError:
         raise SetupError("This host artifact folder is read-only. Copy it to a writable drive and select that copy.") from None
@@ -978,8 +970,10 @@ class HostPairing:
 def host_setup(runtime, args, state, save, state_dir):
     if args.setup_only:
         return
-    assets, archive = host_source(args, state, save)
     project = getattr(args, "project", None)
+    if project and not args.host_assets and not state.get("host_assets"):
+        args.host_assets = state_dir / "project-assets"
+    assets, archive = host_source(args, state, save)
     host.ARTIFACTS, host.PRIVATE, host.EVIDENCE = assets, state_dir / "private", state_dir / "host-evidence"
     host.JOB_ROOT = getattr(args, "jobs", None)
     host.DOCKER = runtime.command
@@ -1042,14 +1036,22 @@ def host_setup(runtime, args, state, save, state_dir):
         check_cancel()
         save(**{job_key: name})
         existing = (host.job(name) / "host.json").is_file()
+        local_image = runtime_provision.worker_id()
         use_shared = bool((endpoint or project or mode) and SHARED)
-        image = host.config(name)["image_id"] if existing else (SHARED_IMAGE if use_shared else IMAGE)
-        if image not in (IMAGE, SHARED_IMAGE):
+        if existing:
+            image = host.config(name)["image_id"]
+        elif (project and not archive.is_file() and local_image
+              and (runtime.loaded(local_image) or not runtime.loaded(SHARED_IMAGE))):
+            image = local_image
+        else:
+            image = SHARED_IMAGE if use_shared else IMAGE
+        provisioned = bool(local_image and image == local_image)
+        if image is None or image not in (IMAGE, SHARED_IMAGE, local_image):
             raise SetupError("This retained job requires its matching Relay worker release.")
-        if not archive.is_file() and (not project or endpoint or not runtime.loaded(image)):
+        if not provisioned and not archive.is_file() and (not project or endpoint or not runtime.loaded(image)):
             raise SetupError("The verified worker archive is required for a cold start or a private shared session. "
                              "Restore it to the host asset folder.")
-        if not runtime.loaded(image) and not runtime.loaded(IMAGE):
+        if not provisioned and not runtime.loaded(image) and not runtime.loaded(IMAGE):
             runtime.import_space(20 * GIB)
             if not verified(archive, host.IMAGE["archive_bytes"], host.IMAGE["archive_sha256"]):
                 raise SetupError("The host worker archive failed verification. Copy the exact export from the project owner.")
@@ -1064,8 +1066,8 @@ def host_setup(runtime, args, state, save, state_dir):
                 save(**{job_key: name})
         if not (host.job(name) / "host.json").is_file():
             emit("Preparing the bounded job from the verified host assets.", stage="starting")
-            if use_shared:
-                ensure_worker(runtime, SHARED_IMAGE, archive)
+            if use_shared or provisioned:
+                ensure_worker(runtime, local_image if provisioned else SHARED_IMAGE, archive)
                 batch = getattr(args, "batch", 8)
                 roles = execution.ROLES[:batch] if endpoint and mode else ("host", "guest") if endpoint else ("host",)
                 host.create(name, args.port, args.steps, False, batch=batch, workers=",".join(roles),
@@ -1073,7 +1075,8 @@ def host_setup(runtime, args, state, save, state_dir):
                             prefetch=getattr(args, "prefetch", "on"), delivery=getattr(args, "delivery", "bundle"),
                             pairing_host=socket.gethostname()[:80] if endpoint and getattr(args, "shared", False) else None,
                             project=project, execution=mode,
-                            worker_optimization=getattr(args, "worker_optimization", None))
+                            worker_optimization=getattr(args, "worker_optimization", None),
+                            provisioned_image=local_image if provisioned else None)
             else:
                 host.create(name, args.port, args.steps, False, batch=getattr(args, "batch", 8),
                             workers="host,guest" if endpoint else "host")
@@ -1082,7 +1085,7 @@ def host_setup(runtime, args, state, save, state_dir):
         emit(checkpoint=str(host.job(name) / "state.sqlite"), job=name, coordinator_job=manifest["job"],
              dataset_fingerprint=manifest["source"].get("dataset_fingerprint"),
              maximum=manifest["training"]["max_steps"],
-             **training_settings(manifest["training"], manifest["image"]["id"] == SHARED_IMAGE))
+             **training_settings(manifest["training"], manifest["image"]["id"] in (SHARED_IMAGE, local_image)))
         local_url = f"http://127.0.0.1:{config['port']}"
         secrets = json.loads((host.job(name) / "secrets.json").read_text())
         invite = {"url": local_url, "token": secrets["host"], "role": "host",
@@ -1126,7 +1129,7 @@ def host_setup(runtime, args, state, save, state_dir):
                     print(f"Send this invite privately: {path}")
                 if urlsplit(endpoint).hostname.endswith(".ts.net"):
                     emit("Share this host device with your guest in Tailscale if they do not already have access.")
-            manifest_files(authority.json("/manifest"), invite)
+            manifest_files(authority.json("/manifest"), invite, runtime_provision.spec_digest() if provisioned else None)
             check_space(cache, GIB // 2, "host example cache volume")
             final = {}
             plan = None

@@ -222,7 +222,7 @@ class Authority:
 
 
 def create(root, artifacts, archive, image_id, workload, precision, steps, optimizer_name=None, options=None,
-           submitted=None, loaded_archive=None):
+           submitted=None, loaded_archive=None, runtime_spec=None):
     root, artifacts = Path(root), Path(artifacts)
     root.mkdir(parents=True, exist_ok=False)
     # Local-only location record avoids symlink privileges and large source copies.
@@ -263,14 +263,19 @@ def create(root, artifacts, archive, image_id, workload, precision, steps, optim
                 roles = ['guest'] if rel == 'data/guest.json' else ['host']
             files.append({'path': rel, 'sha256': digest(path), 'bytes': path.stat().st_size,
                           'kind': kind, 'roles': roles})
-    if loaded_archive:
-        if not submitted or config.get("workers") != ["host"]:
-            raise ValueError("A local-only notebook job is required to use an already loaded runtime.")
-        archive_bytes, archive_sha256 = loaded_archive
+    image = {'id': image_id, 'platform': 'linux/amd64'}
+    if runtime_spec:
+        if not submitted or loaded_archive or not re.fullmatch(r"[a-f0-9]{64}", runtime_spec):
+            raise ValueError("A staged project and valid runtime specification are required.")
+        image.update(archive_kind="upstream-runtime-v1", runtime_spec_sha256=runtime_spec)
     else:
-        archive_bytes, archive_sha256 = Path(archive).stat().st_size, digest(archive)
-    image = {'id': image_id, 'platform': 'linux/amd64', 'archive_sha256': archive_sha256,
-        'archive_bytes': archive_bytes, 'archive_path': 'worker.tar.gz'}
+        if loaded_archive:
+            if not submitted or config.get("workers") != ["host"]:
+                raise ValueError("A local-only notebook job is required to use an already loaded runtime.")
+            archive_bytes, archive_sha256 = loaded_archive
+        else:
+            archive_bytes, archive_sha256 = Path(archive).stat().st_size, digest(archive)
+        image.update(archive_sha256=archive_sha256, archive_bytes=archive_bytes, archive_path="worker.tar.gz")
     manifest = {'schema': 2 if 'policy' in config else 1, 'job': secrets.token_hex(12), 'image': image,
         'source': json.loads((artifacts / 'source.json').read_text()), 'files': files, 'training': config}
     write(root / 'manifest.json', manifest)
@@ -461,7 +466,7 @@ def serve(root, bind, port, launcher_events=False):
             if artifact.startswith('/artifact/'):
                 rel = artifact[len('/artifact/'):]
                 allowed = {f['path'] for f in (authority.manifest_for(role) if hasattr(authority,'manifest_for') else authority.manifest)['files'] if role in f['roles']}
-                if rel == 'worker.tar.gz':
+                if rel == 'worker.tar.gz' and authority.manifest['image'].get('archive_kind') != 'upstream-runtime-v1':
                     path = Path(authority.locations['archive'])
                 elif rel in allowed:
                     path = authority.artifacts / rel
@@ -710,6 +715,7 @@ if __name__ == '__main__':
     c.add_argument('--worker-program')
     c.add_argument('--workload-contract', choices=train.WORKLOAD_CONTRACTS)
     c.add_argument('--worker-optimization', choices=("fp32", "bf16", "fp16", "auto"))
+    c.add_argument('--runtime-spec')
     c.add_argument('--loaded-archive-bytes', type=int)
     c.add_argument('--loaded-archive-sha256')
     c.add_argument('--execution-selection', choices=('auto', 'manual'))
@@ -775,7 +781,7 @@ if __name__ == '__main__':
                 raise ValueError("Invalid loaded archive pin.")
             loaded_archive = (a.loaded_archive_bytes, a.loaded_archive_sha256)
         create(a.root, a.artifacts, a.archive, a.image_id, a.workload, a.precision, a.steps, a.optimizer,
-               options, submitted, loaded_archive)
+               options, submitted, loaded_archive, a.runtime_spec)
     elif a.command == 'status':
         print(json.dumps(Authority(a.root).status()))
     else:

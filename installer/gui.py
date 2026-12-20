@@ -21,6 +21,7 @@ import webbrowser
 import relay_host
 from relay_paths import result_path
 import project_job
+import runtime_provision
 import project_scan
 import reporting
 import storage_info
@@ -79,6 +80,8 @@ class Controller:
         self.directory = directory
         self.guard = threading.RLock()
         self.stop = threading.Event()
+        self.runtime_stop = threading.Event()
+        self.runtime_progress = {"busy": False}
         self.manual_gpu = threading.Event()
         self.pause_gpu = threading.Event()
         self.invite_path = None
@@ -269,7 +272,7 @@ class Controller:
                                 message="Cancelled while waiting in the queue.")
 
     def start_next(self):
-        while not self.view.get("busy"):
+        while not self.view.get("busy") and not self.runtime_progress["busy"]:
             name = next((name for name, record in self.projects.items()
                          if record["status"] == "recovering"), None)
             waiting = self.waiting()
@@ -357,9 +360,52 @@ class Controller:
             self.start_next()
             return {"id": name}
 
+    def runtime_operation(self, action):
+        with self.guard:
+            if action == "cancel":
+                self.runtime_stop.set()
+                return dict(self.runtime_progress)
+            if action not in ("setup", "verify"):
+                raise SetupError("Choose a GPU runtime action.")
+            if self.runtime_progress["busy"] or self.view["busy"]:
+                raise SetupError("Wait for Relay's current operation before changing its GPU runtime.")
+            self.runtime_stop.clear()
+            self.runtime_progress = {"busy": True, "stage": "checking", "message": "Checking the system"}
+
+        def report(message, **fields):
+            with self.guard:
+                if message:
+                    self.runtime_progress["message"] = message
+                if "stage" in fields:
+                    self.runtime_progress["stage"] = fields["stage"]
+
+        def setup():
+            with capture(report, self.runtime_stop):
+                try:
+                    runtime_provision.provision(self.directory, verify_only=action == "verify")
+                    with self.guard:
+                        if "project_mode" not in self.setup:
+                            self.setup["project_mode"] = "solo"
+                            relay_host.save_json(self.directory / "setup.json", self.setup)
+                    report("GPU runtime verified and ready.", stage="ready")
+                except Cancelled:
+                    report("Setup cancelled. Retry to reuse verified downloads.", stage="cancelled")
+                except SetupError as error:
+                    report(str(error), stage="error")
+                except Exception as error:
+                    report(f"Runtime setup failed ({type(error).__name__}). Check Docker and available storage, then retry.",
+                           stage="error")
+                finally:
+                    with self.guard:
+                        self.runtime_progress["busy"] = False
+                        self.start_next()
+
+        threading.Thread(target=setup, daemon=True).start()
+        return dict(self.runtime_progress)
+
     def begin(self, data, project=None, queued=None):
         with self.guard:
-            if self.view["busy"]:
+            if self.view["busy"] or self.runtime_progress["busy"]:
                 raise SetupError("Relay already has an active operation. Open its job screen.")
             action = data.get("action")
             role = data.get("role")
@@ -529,12 +575,13 @@ class Controller:
         with capture(self.report, self.stop):
             try:
                 with relay_host.app_lock(self.directory / "setup.lock"):
-                    if role == "guest":
-                        runtime = Runtime(relay_host.IMAGE, save, lender=True, uuid=args.gpu_uuid)
-                        if args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
-                            raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
-                    else:
-                        runtime = Runtime(relay_host.IMAGE, save)
+                    provisioned = runtime_provision.worker_id()
+                    use_local = (role == "guest" or args.project) and provisioned and runtime_provision.status(
+                        self.directory)["image_present"]
+                    runtime = Runtime(provisioned if use_local else relay_host.IMAGE, save,
+                                      lender=role == "guest", uuid=args.gpu_uuid if role == "guest" else None)
+                    if role == "guest" and args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
+                        raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
                     check_cancel()
                     default = relay_host.HOME / ("cache" if role == "guest" else "host-cache")
                     key = "guest_cache" if role == "guest" else "host_cache"
@@ -684,6 +731,11 @@ def handler(controller, key):
                 return self.respond(200, reporting.queue_summary(rows))
             if self.allowed() and self.path == "/api/status":
                 return self.respond(200, controller.state())
+            if self.allowed() and self.path == "/api/runtime":
+                progress = dict(controller.runtime_progress)
+                if not progress["busy"]:
+                    progress.update(runtime_provision.status(controller.directory))
+                return self.respond(200, progress)
             match = re.fullmatch(r"/api/report/([a-z0-9-]{1,40})(?:\.(json|csv|summary))?", self.path)
             if self.allowed() and match:
                 name, format = match.groups()
@@ -714,6 +766,8 @@ def handler(controller, key):
                 data = json.loads(self.rfile.read(count))
                 if not isinstance(data, dict):
                     raise ValueError
+                if self.path == "/api/runtime":
+                    return self.respond(200, controller.runtime_operation(data.get("action")))
                 if self.path == "/api/storage":
                     preferences = controller.preferences.get(data.get("role"), {})
                     assets = controller.path(data.get("host_assets") or preferences.get("host_assets")

@@ -18,13 +18,23 @@ Use a disposable directory with `RELAY_INSTALL_ROOT` and a different empty direc
 
 ## Build the installers and wheel
 
-Packaging v0.7.0 requires an existing copy of `adaptive-worker-final.tar.gz` matching the size and SHA-256 in [the base image record](../evidence/adaptive/image.json). The [public v0.7.0 release](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0) does not contain the archive. The recipes in [docker/](../docker/) describe the worker build. Byte-for-byte reproduction of the pinned archive from those recipes has not been verified. Keep the archive outside Git. The installer build verifies the embedded Python download and derives the worker delta from the pinned base.
+Build the desktop installers and wheel from the repository root. Windows packaging verifies the pinned official embeddable Python distribution. Packaging verifies the public v0.7.0 Ubuntu installer before copying its first-party worker overlay, so the historical 4 GB archive is optional.
 
 ```powershell
-python installer/build.py --out dist/relay-0.7.0 --base-archive /path/to/adaptive-worker-final.tar.gz
+python installer/build.py --out dist/relay-0.7.1
 ```
 
-Use `--python-zip PATH` for an offline build with the pinned Windows embeddable archive. On Linux, `--linux-only` builds the Ubuntu installer and wheel. To check just the Python client on either platform, install the wheel into an isolated environment, change directories out of the checkout, then run `relay --version` and `python -c "import relay, gpu_pool; assert relay.train is gpu_pool.train"`.
+Use `--python-zip PATH` and `--legacy-installer PATH` to use previously verified downloads on an offline build machine, or `--base-archive PATH` to regenerate the legacy overlay from the exact historical archive. On Linux, `--linux-only` builds the Ubuntu installer and wheel.
+
+## Build and verify the provisioned runtime
+
+The [build specification](../installer/runtime-spec.json) pins the platform-specific Docker Hub Python image, official wheel URLs and SHA-256 digests, Relay modules, and the resulting OCI worker digest. The old repository recipes used unpinned packaging metadata and produced timestamped Docker configs. The retained image and the runtime from this specification have distinct OCI identities. The package inventory includes the pinned setuptools version from the official Python base because Triton requires setuptools and the historical `pip freeze` did not list it.
+
+The setup command verifies the wheel bytes, installs from the local verified cache with networking disabled, checks the installed package inventory, and produces a canonical layer with fixed ownership, timestamps, and ordering. Docker must import the exact OCI manifest digest from the specification. The runtime verifier checks the worker module hashes and executes a CUDA tensor test before setup reports Ready. Launch and enrollment use the pinned immutable image digest. Like the legacy path, this trusts the local Docker daemon and the installed Relay application. A local administrator with access to the daemon or installation can control that trust boundary.
+
+For a cold test under Ubuntu WSL2, use a dedicated distribution with its own empty Docker Engine. Record Windows free space on the volume holding the VHDX as well as guest filesystem space through import. Ubuntu reporting a large virtual disk can mask a nearly full Windows volume. The Ubuntu 24.04 WSL2 candidate run reached a 19.3 GiB drop in Windows free space during setup. Relay budgets 26 GiB when the cache and Docker share a drive. The [Quick Start](../QUICKSTART.md#2-set-up-the-gpu-runtime) lists the separate-drive requirements.
+
+The application preserves third-party wheel contents, including license notices, under `/opt/relay/site`. It downloads dependencies for local use from [NVIDIA's package index](https://pypi.nvidia.com/), [PyTorch](https://download.pytorch.org/whl/cu128/), [PyPI](https://pypi.org/), and [Docker Hub](https://hub.docker.com/_/python). Docker and GPU prerequisite installation and any applicable license consent remain with the user.
 
 ## Reassemble the maintainer validation bundle
 

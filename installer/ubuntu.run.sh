@@ -98,7 +98,7 @@ if [ "$#" -eq 0 ] || [ "${1:-}" = --gui ]; then
     exec "$py" -E -s -u "$base/releases/$release/gui.py" "$@"
 fi
 case "${1:-}" in
-    --json|--state-dir|--version|-V|doctor|ui|status|devices|jobs|-h|--help)
+    --json|--state-dir|--version|-V|doctor|ui|status|devices|jobs|runtime|-h|--help)
         exec "$py" -E -s -u "$base/releases/$release/cli.py" "$@"
         ;;
 esac

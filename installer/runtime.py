@@ -1,5 +1,7 @@
 """Discover the active engine and provision only missing platform prerequisites."""
 
+import base64
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -19,6 +21,22 @@ PROGRAM_FILES = Path(os.environ.get("ProgramFiles", "C:/Program Files"))
 DXG = Path("/dev/dxg")
 WSL_LIB = Path("/usr/lib/wsl/lib")
 APPSANDBOX_LIB = Path("/opt/appsandbox/wsl-deps")
+
+
+@contextmanager
+def app_lock(path):
+    with path.open("ab") as lock:
+        try:
+            if WINDOWS:
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SetupError("Relay is already open with this setup or cache. Use its existing window.") from None
+        yield
 
 
 def run(*args, timeout=45):
@@ -87,9 +105,11 @@ def gpu_samples():
     return devices
 
 
-def gpu_info(save, uuid=None, lender=False):
+def gpu_info(save, uuid=None, lender=False, *, prepared=False):
     devices = gpu_samples()
     if not devices:
+        if prepared:
+            raise SetupError("Install a supported NVIDIA driver and enable GPU access before setting up Relay.")
         if WINDOWS:
             nvidia = output(powershell("(Get-CimInstance Win32_VideoController).PNPDeviceID"))
             if "VEN_10DE" in nvidia.upper():
@@ -284,6 +304,37 @@ systemctl restart docker
             message="NVIDIA Container Toolkit setup failed. Resolve apt or Docker service errors and retry.")
 
 
+def wsl_host_free():
+    """Resolve the real Windows volume backing the current WSL2 distribution."""
+    name = os.environ.get("WSL_DISTRO_NAME")
+    if not name:
+        raise SetupError("Cannot identify the WSL distribution's Windows storage volume.")
+    encoded = base64.b64encode(name.encode()).decode()
+    script = r"""
+$ErrorActionPreference = 'Stop'
+$name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('DISTRO_IDENTIFIER'))
+$entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
+    Where-Object { $_.GetValue('DistributionName') -eq $name } | Select-Object -First 1
+if (!$entry) { throw 'WSL distribution registration missing' }
+$filename = $entry.GetValue('VhdFileName', 'ext4.vhdx')
+$vhd = Join-Path $entry.GetValue('BasePath') $filename
+(Get-Volume -FilePath $vhd).SizeRemaining
+""".replace("DISTRO_IDENTIFIER", encoded)
+    result = powershell(script, timeout=15)
+    value = output(result)
+    if result.returncode or not value.isdecimal():
+        raise SetupError("Cannot verify free space on the Windows drive backing WSL. Enable Windows interop and retry.")
+    return int(value)
+
+
+def check_wsl_host_space(required):
+    free = wsl_host_free()
+    emit(f"Windows drive backing WSL: {free / GIB:.2f} GiB free, {required / GIB:.2f} GiB required.")
+    if free < required:
+        raise SetupError(f"Free {(required - free) / GIB:.2f} GiB on the Windows drive backing WSL and retry. "
+                         "Ubuntu reports the virtual disk's capacity, which can exceed the available Windows space.")
+
+
 def free_volume(path):
     existing = path.resolve()
     while not existing.exists() and existing != existing.parent:
@@ -342,22 +393,44 @@ def storage_path(info):
                      "Advanced → Disk image location, then retry.")
 
 
+def local_engine():
+    command = [shutil.which("docker") or "docker"]
+    endpoint = None if os.environ.get("DOCKER_CONTEXT") else os.environ.get("DOCKER_HOST")
+    endpoint = endpoint or output(run(*command, "context", "inspect", "--format",
+                                      "{{.Endpoints.docker.Host}}", timeout=4))
+    if WINDOWS:
+        return command if endpoint.startswith("npipe:") else None
+    return command if endpoint == "unix:///var/run/docker.sock" else None
+
+
 class Runtime:
-    def __init__(self, image, save, *, lender=False, uuid=None):
+    def __init__(self, image, save, *, lender=False, uuid=None, probe_base=None):
         arch = platform.machine().lower()
         distro = platform.freedesktop_os_release() if not WINDOWS else {}
         if arch not in ("amd64", "x86_64") or (not WINDOWS and
                 (distro.get("ID") != "ubuntu" or distro.get("VERSION_ID") not in ("22.04", "24.04", "26.04"))):
             raise SetupError("This release supports Windows x64 and Ubuntu 22.04/24.04/26.04 x86-64.")
         emit(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
-        self.gpu = gpu_info(save, uuid, lender)
+        self.gpu = gpu_info(save, uuid, lender, prepared=bool(probe_base))
         emit(gpu=self.gpu)
-        if WINDOWS:
+        if probe_base:
+            for attempt in range(3):
+                check_cancel()
+                self.command = local_engine()
+                info = docker_info(self.command) if self.command else None
+                if info:
+                    break
+                if attempt < 2:
+                    time.sleep(1)
+            if not info:
+                raise SetupError("Start the local Docker engine and complete any installer or license prompts, then retry.")
+        elif WINDOWS:
             self.command, info = start_windows_engine(save)
-            if "wsl2" not in info["KernelVersion"].lower() or not info.get("OperatingSystem", "").startswith("Docker Desktop"):
-                raise SetupError("Select Docker Desktop's local Linux context and enable Use the WSL 2 based engine.")
         else:
             self.command, info = start_linux_engine(save)
+        if WINDOWS and ("wsl2" not in info["KernelVersion"].lower()
+                        or not info.get("OperatingSystem", "").startswith("Docker Desktop")):
+            raise SetupError("Select Docker Desktop's local Linux context and enable the WSL 2 engine.")
         if info["OSType"] != "linux" or info["Architecture"] not in ("x86_64", "amd64"):
             raise SetupError("A Linux x86-64 Docker Engine is required. Switch to Linux containers and retry.")
         self.docker_driver = info.get("Driver", "")
@@ -380,10 +453,14 @@ class Runtime:
         self.probe = probe
         if lender and not self.dxg:
             self.gpu_args = ["--gpus", "device=" + self.gpu["uuid"]]
-        probe_image = image if self.loaded(image) else f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
-        if not self.loaded(probe_image):
-            check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
-            emit("Downloading the standard Ubuntu GPU-check image.")
+        has_worker = bool(image and self.loaded(image))
+        probe_image = image if has_worker else probe_base or f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
+        if not has_worker and not self.loaded(probe_image):
+            check_space(self.storage, GIB, "Docker volume for the GPU probe")
+            if probe_base and self.dxg:
+                check_wsl_host_space(GIB)
+            emit("Downloading the digest-pinned Python base from Docker Hub." if probe_base else
+                 "Downloading the standard Ubuntu GPU-check image.")
             require(*self.command, "pull", probe_image,
                     message="The GPU-check image could not be downloaded. Connect to Docker Hub and retry.")
         args = ("run", "--rm", "--network", "none", *self.gpu_args, probe_image, "sh", "-ec",
@@ -397,7 +474,7 @@ class Runtime:
                 result = self.call(*args, timeout=90)
                 if not result.returncode:
                     break
-        if result.returncode and not WINDOWS and not DXG.exists():
+        if result.returncode and not WINDOWS and not DXG.exists() and probe_base is None:
             if output(self.call("ps", "-q")):
                 raise SetupError("GPU support needs NVIDIA Container Toolkit. Stop your running containers when safe, then reopen Relay.")
             save(pending="NVIDIA Container Toolkit")
@@ -416,10 +493,11 @@ class Runtime:
     def loaded(self, image):
         return self.call("image", "inspect", image).returncode == 0
 
-    def import_space(self, physical_required):
+    def import_space(self, physical_required, *, internal_required=14 * GIB):
         check_space(self.storage, physical_required, "Docker storage volume for first image import")
-        if self.container_free < 14 * GIB:
+        if self.container_free < internal_required:
             raise SetupError(f"Docker's internal filesystem has {self.container_free / GIB:.2f} GiB free. "
+                             f"Setup requires {internal_required / GIB:.0f} GiB. "
                              "Increase its disk limit or move the data disk to a larger volume using Docker's settings.")
 
     def load(self, archive, image):

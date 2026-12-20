@@ -27,6 +27,19 @@ class CliTest(unittest.TestCase):
             code = cli.main(argv)
         return code, out.getvalue(), err.getvalue()
 
+    def test_runtime_post_uses_the_authenticated_controller_origin(self):
+        base = "http://127.0.0.1:8080"
+        client = cli.ControllerClient(Path("."))
+        with patch.object(client, "_connect", return_value=(base, "fixture-key")), \
+                patch.object(client.opener, "open") as opened:
+            response = opened.return_value.__enter__.return_value
+            response.read.return_value = b'{"busy": true}'
+            self.assertTrue(client.json("/api/runtime", {"action": "setup"})["busy"])
+            request = opened.call_args.args[0]
+            self.assertEqual(request.get_method(), "POST")
+            self.assertEqual(request.get_header("Origin"), base)
+            self.assertEqual(request.get_header("X-se315-key"), "fixture-key")
+
     def test_global_options_survive_nested_commands(self):
         for args in (["--state-dir", "other", "--json", "jobs", "list"],
                      ["jobs", "list", "--state-dir", "other", "--json"]):
