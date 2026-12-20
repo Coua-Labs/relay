@@ -1,5 +1,6 @@
 """Discover the active engine and provision only missing platform prerequisites."""
 
+import base64
 from contextlib import contextmanager
 import json
 import os
@@ -301,6 +302,29 @@ systemctl restart docker
 """
     require("sudo", "sh", "-c", command,
             message="NVIDIA Container Toolkit setup failed. Resolve apt or Docker service errors and retry.")
+
+
+def wsl_host_free():
+    """Resolve the real Windows volume backing the current WSL2 distribution."""
+    name = os.environ.get("WSL_DISTRO_NAME")
+    if not name:
+        raise SetupError("Cannot identify the WSL distribution's Windows storage volume.")
+    encoded = base64.b64encode(name.encode()).decode()
+    script = r"""
+$ErrorActionPreference = 'Stop'
+$name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('DISTRO_IDENTIFIER'))
+$entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
+    Where-Object { $_.GetValue('DistributionName') -eq $name } | Select-Object -First 1
+if (!$entry) { throw 'WSL distribution registration missing' }
+$filename = $entry.GetValue('VhdFileName', 'ext4.vhdx')
+$vhd = Join-Path $entry.GetValue('BasePath') $filename
+(Get-Volume -FilePath $vhd).SizeRemaining
+""".replace("DISTRO_IDENTIFIER", encoded)
+    result = powershell(script, timeout=15)
+    value = output(result)
+    if result.returncode or not value.isdecimal():
+        raise SetupError("Cannot verify free space on the Windows drive backing WSL. Enable Windows interop and retry.")
+    return int(value)
 
 
 def free_volume(path):

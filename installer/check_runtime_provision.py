@@ -84,9 +84,25 @@ class DownloadTests(unittest.TestCase):
             runtime = factory.return_value
             runtime.loaded.return_value = False
             runtime.containerd_store = True
+            runtime.dxg = False
             runtime.storage = self.folder
             runtime.import_space.side_effect = SetupError("Insufficient disk space")
             with self.assertRaisesRegex(SetupError, "Insufficient disk space"):
+                provisioning.provision(self.folder)
+            download.assert_not_called()
+
+    def test_wsl_checks_the_backing_windows_volume(self):
+        definition = dict(provisioning.spec(), image_id="sha256:" + "1" * 64)
+        with patch.object(provisioning, "spec", return_value=definition), \
+                patch.object(provisioning, "Runtime") as factory, \
+                patch.object(provisioning, "wsl_host_free", return_value=provisioning.GIB), \
+                patch.object(provisioning, "obtain_wheel") as download:
+            runtime = factory.return_value
+            runtime.loaded.return_value = False
+            runtime.containerd_store = True
+            runtime.dxg = True
+            runtime.storage = self.folder
+            with self.assertRaisesRegex(SetupError, "Windows drive backing WSL"):
                 provisioning.provision(self.folder)
             download.assert_not_called()
 

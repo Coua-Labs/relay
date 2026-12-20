@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from assets import GIB, SetupError
 from events import check_cancel, emit, interruptible_wait
-from runtime import Runtime, app_lock, check_space, free_volume, output, run
+from runtime import Runtime, app_lock, check_space, free_volume, output, run, wsl_host_free
 from worker_release import add, blob_path, canonical, descriptor
 
 
@@ -322,7 +322,10 @@ def provision(directory, *, verify_only=False):
         cache_budget = outstanding + 5 * GIB
         if not shared_volume:
             check_space(cache, cache_budget, "Relay runtime cache")
-        runtime.import_space(11 * GIB + (cache_budget if shared_volume else 0))
+        docker_budget = 11 * GIB
+        if runtime.dxg and wsl_host_free() < docker_budget + cache_budget:
+            raise SetupError(f"Free {(docker_budget + cache_budget) / GIB:.1f} GiB on the Windows drive backing WSL before setup.")
+        runtime.import_space(docker_budget + (cache_budget if shared_volume else 0))
         opener = build_opener(ApprovedRedirect())
         for wheel in definition["wheels"]:
             obtain_wheel(opener, wheel, wheel_dir)

@@ -38,11 +38,12 @@ SHARED_IMAGE = SHARED["image_id"] if SHARED else None
 
 
 def ensure_worker(runtime, image, archive=None):
+    if image and image == runtime_provision.worker_id():
+        runtime.verify_image(image)
+        return
     if runtime.loaded(image):
         runtime.verify_image(image)
         return
-    if image == runtime_provision.worker_id():
-        raise SetupError("Set up this release's pinned GPU runtime before starting a job.")
     if not runtime.containerd_store:
         raise classic_image_store_error(runtime.docker_driver, image)
     if not runtime.loaded(IMAGE):
@@ -1038,7 +1039,8 @@ def host_setup(runtime, args, state, save, state_dir):
         use_shared = bool((endpoint or project or mode) and SHARED)
         if existing:
             image = host.config(name)["image_id"]
-        elif project and not archive.is_file() and local_image and runtime.loaded(local_image):
+        elif (project and not archive.is_file() and local_image
+              and (runtime.loaded(local_image) or not runtime.loaded(SHARED_IMAGE))):
             image = local_image
         else:
             image = SHARED_IMAGE if use_shared else IMAGE
@@ -1126,7 +1128,7 @@ def host_setup(runtime, args, state, save, state_dir):
                     print(f"Send this invite privately: {path}")
                 if urlsplit(endpoint).hostname.endswith(".ts.net"):
                     emit("Share this host device with your guest in Tailscale if they do not already have access.")
-            manifest_files(authority.json("/manifest"), invite)
+            manifest_files(authority.json("/manifest"), invite, runtime_provision.spec_digest() if provisioned else None)
             check_space(cache, GIB // 2, "host example cache volume")
             final = {}
             plan = None

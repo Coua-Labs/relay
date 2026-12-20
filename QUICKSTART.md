@@ -16,7 +16,7 @@ Get the installer, wheel, and tabular example from the [v0.7.1 release](https://
 ## 2. Set up the GPU runtime
 
 1. Start Docker and complete any first-run prompts. Open **Relay GPU Training** from the Windows Start menu or **Relay** from Ubuntu Applications.
-2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. Allow 20 GiB free when Relay's cache and Docker share a drive. With separate drives, allow 9 GiB for Relay's cache and 11 GiB for Docker's host storage. Docker's internal filesystem must report at least 14 GiB free. The desktop displays progress through download, build, and CUDA verification.
+2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. Allow 20 GiB free when Relay's cache and Docker share a drive. With separate drives, allow 9 GiB for Relay's cache and 11 GiB for Docker's host storage. Docker's internal filesystem must report at least 14 GiB free. Ubuntu under WSL2 also checks the free space on the Windows drive backing the distribution. The desktop displays progress through download, build, and CUDA verification.
 3. Wait for **Ready**. The setup selects **This PC only** for notebook jobs on a fresh profile. To change that choice, expand **Open notebook or project**, choose a notebook training mode, and select **Save notebook configuration**. Leave the controller running.
 
 Use **Cancel setup** to pause. Retry setup to reuse downloaded wheels and resume partial transfers. For a runtime already present on the same Docker engine, setup verifies the image and runs a local GPU check.
