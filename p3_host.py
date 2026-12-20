@@ -41,6 +41,16 @@ def shared_release():
     return json.loads(path.read_bytes()) if path.is_file() else None
 
 
+def local_release(image):
+    path = ROOT / "runtime-spec.json"
+    if not path.is_file():
+        return None
+    value = json.loads(path.read_bytes())
+    if value.get("image_id") != image or not image:
+        return None
+    return {"image_id": image, "modules": value["modules"], "runtime_spec": sha(path)}
+
+
 def job_mounts():
     mounts = ['--mount', f'type=bind,source={ARTIFACTS},target=/large']
     if JOB_ROOT is not None:
@@ -161,11 +171,14 @@ def project_mounts(project):
 
 
 def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',workers='host,guest',delivery=None,
-           pairing_host=None, project=None, execution=None, worker_optimization=None):
+           pairing_host=None, project=None, execution=None, worker_optimization=None, provisioned_image=None):
     target = job(name)
     if target.exists():
         raise FileExistsError('job already exists; choose a new name or use status/resume')
-    release = shared_release() if delivery else None
+    provisioned = local_release(provisioned_image) if provisioned_image else None
+    if provisioned_image and (not provisioned or not project):
+        raise ValueError("The provisioned runtime must match this launcher's build specification.")
+    release = provisioned or (shared_release() if delivery else None)
     if delivery and (not release or workers != 'host,guest' and not (project or execution)):
         raise ValueError('Shared input delivery requires the packaged two-worker runtime.')
     image_id = release['image_id'] if release else IMAGE['image_id']
@@ -173,7 +186,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     assert actual['Id'] == image_id and actual['Os']+'/'+actual['Architecture']=='linux/amd64'
     archive = Path(IMAGE['archive_path'])
     loaded_archive = not archive.is_file() and bool(project) and workers == "host"
-    if not loaded_archive:
+    if not (loaded_archive or provisioned):
         assert archive.stat().st_size == IMAGE['archive_bytes'], 'archive differs; restore verified export'
     assets = model_root(project)
     expected = model_files(project) if project else {item["path"]: (item["bytes"], item["sha256"])
@@ -206,7 +219,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
                         '--workload-contract', contract])
         if worker_optimization:
             command.extend(['--worker-optimization', worker_optimization])
-    if loaded_archive:
+    if provisioned:
+        command.extend(["--runtime-spec", provisioned["runtime_spec"]])
+    elif loaded_archive:
         command.extend(['--loaded-archive-bytes', str(IMAGE['archive_bytes']),
                         '--loaded-archive-sha256', IMAGE['archive_sha256']])
     if execution:
@@ -215,7 +230,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
     try:
         output = docker(*command)
         new = json.loads((staged/'manifest.json').read_text())
-        assert new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
+        assert provisioned or new['image']['archive_sha256'] == IMAGE['archive_sha256'], 'archive differs; restore verified export'
         signature=lambda files:{(f['path'],f['sha256'],f['bytes'],f['kind']) for f in files}
         if project:
             assert {item["path"]: (item["bytes"], item["sha256"]) for item in new["files"]} == expected
@@ -223,8 +238,9 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             assert {k:new['training'][k] for k in BASELINE['training'] if k not in ('max_steps','global_batch')} == {k:v for k,v in BASELINE['training'].items() if k not in ('max_steps','global_batch')}
             assert signature(new['files'])==signature(BASELINE['files']) and new['source']==BASELINE['source']
         if release:
-            new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
-                                release_sha256=release['delta_sha256'])
+            if not provisioned:
+                new['image'].update(archive_kind='verified-base', base_id=release['base_id'],
+                                    release_sha256=release['delta_sha256'])
             new['host_coordinator_module_sha256']=release['modules']['session.py']
         else:
             new['host_coordinator_module_sha256']=sha(ROOT/'session.py')
@@ -269,7 +285,7 @@ def create(name, port, steps, local, policy='equal',batch=8,prefetch='off',worke
             shutil.rmtree(staged)
     write(EVIDENCE/(name+'-create.json'), {'pass':True,'command':['docker',*command],
         'seconds':time.perf_counter()-started,'result':json.loads(output.splitlines()[-1]),
-        'image_id':actual['Id'],'archive_sha256':IMAGE['archive_sha256'],
+        'image_id':actual['Id'],'archive_sha256':new['image'].get('archive_sha256'),
         'training':new['training'],'files_equal_pilot':not project,'source_equal_pilot':not project,
         'coordinator_module_sha256':new['host_coordinator_module_sha256']})
     start(name)
@@ -304,7 +320,10 @@ def workload_module(name, manifest):
 def start(name):
     c = config(name)
     manifest=json.loads((job(name)/'manifest.json').read_text())
-    release = shared_release()
+    provisioned = local_release(c["image_id"])
+    if provisioned and manifest["image"].get("runtime_spec_sha256") != provisioned["runtime_spec"]:
+        raise ValueError("The retained job requires its original runtime specification.")
+    release = provisioned or shared_release()
     mount = []
     if release and c['image_id'] == release['image_id']:
         module_hash = release['modules']['session.py']

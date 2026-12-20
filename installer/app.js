@@ -1013,6 +1013,32 @@ async function checkStorage() {
   }
 }
 
+let runtimePolling;
+async function showRuntime() {
+  clearTimeout(runtimePolling);
+  try {
+    const result = await api("runtime");
+    text("runtime-status", result.message || (result.installed ? "Ready" : result.image_present ? "Verification required" : "Not installed"));
+    visible("runtime-setup", !result.busy && (!result.installed || result.stage === "error"));
+    visible("runtime-size", !result.installed);
+    visible("runtime-cancel", result.busy);
+    if (result.busy) runtimePolling = setTimeout(showRuntime, 1000);
+  } catch (error) {
+    text("runtime-status", error.message);
+  }
+}
+byId("runtime-setup").addEventListener("click", async () => {
+  byId("runtime-setup").disabled = true;
+  try { await api("runtime", {action: "setup"}); await showRuntime(); }
+  catch (error) { text("runtime-status", error.message); }
+  finally { byId("runtime-setup").disabled = false; }
+});
+byId("runtime-cancel").addEventListener("click", async () => {
+  try { await api("runtime", {action: "cancel"}); await showRuntime(); }
+  catch (error) { text("runtime-status", error.message); }
+});
+showRuntime();
+
 byId("check-storage").addEventListener("click", checkStorage);
 byId("clean-storage").addEventListener("click", async () => {
   if (!window.confirm("Remove the downloaded worker archive from this app’s default cache? The installed runtime will remain available.")) return;

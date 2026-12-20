@@ -100,7 +100,7 @@ static class Launcher
             }
             string home = Path.GetDirectoryName(executable);
             string first = arguments.Length > 0 ? arguments[0] : "";
-            string[] cliCommands = {"--json", "--state-dir", "--version", "-V", "doctor", "ui", "status", "devices", "jobs", "-h", "--help"};
+            string[] cliCommands = {"--json", "--state-dir", "--version", "-V", "doctor", "ui", "status", "devices", "jobs", "runtime", "-h", "--help"};
             string script = graphical ? "gui.py" : (cliCommands.Contains(first) ? "cli.py" : "relay_host.py");
             var info = new ProcessStartInfo(Path.Combine(home, "python", "python.exe"),
                 "-X utf8 -u " + Quote(Path.Combine(home, script)) + " " + string.Join(" ", arguments.Select(Quote)));

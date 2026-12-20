@@ -11,7 +11,7 @@ The worker package targets NVIDIA CUDA on Windows x64 with Docker Desktop's WSL2
 
 The frozen text path accepts local TXT, CSV, JSON or JSONL and compatible loaded datasets. Rows contain 2–128 nonpadding tokens and a valid shifted target. It uses AdamW, committed update counts, and the documented reference batch sizes. Generic causal inputs, LoRA settings and limits are documented in [Generic causal training](GENERIC_CAUSAL.md). See [Supervised PyTorch](PYTORCH_WORKLOAD.md) for supported layers, finite tensors and custom-workload approval.
 
-See the [Quick Start](../QUICKSTART.md) for the pinned worker archive, its public availability, and first-job prerequisites.
+Relay 0.7.1 adds a versioned, locally built CUDA 12.8 image for notebook and project jobs. The host and guest must have the same pinned image and specification for sessions using this worker. Earlier jobs and the reference presets continue to use their pinned offline image. See the [Quick Start](../QUICKSTART.md) for prerequisites and runtime setup. Ubuntu under WSL2 needs direct access to `/dev/dxg` and the WSL GPU libraries when using its own local Docker daemon.
 
 ## Prepare pinned Qwen or SmolLM2 assets
 

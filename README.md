@@ -2,20 +2,20 @@
 
 **Self-hosted distributed PyTorch training across trusted NVIDIA GPUs — with adaptive load balancing, elastic fault recovery, and live monitoring.**
 
-[![Release v0.7.0](https://img.shields.io/badge/release-v0.7.0-5ec284)](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0)
+[![Release v0.7.1](https://img.shields.io/badge/release-v0.7.1-5ec284)](https://github.com/Coua-Labs/relay/releases/tag/v0.7.1)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](docs/COMPATIBILITY.md)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Ubuntu%2022.04%2F24.04%2F26.04-2b323b)](docs/COMPATIBILITY.md)
 
 [Quickstart](QUICKSTART.md) · [Benchmarks](docs/BENCHMARKS.md) · [CLI](docs/CLI_QUICKSTART.md) · [Python SDK](docs/WORKLOAD_EXAMPLES.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Releases](https://github.com/Coua-Labs/relay/releases)
 
-## Download Relay 0.7.0
+## Download Relay 0.7.1
 
 | Platform | Download | Run from the download directory |
 | --- | --- | --- |
-| Windows x64 | [Relay-Setup.exe](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/Relay-Setup.exe) | `.\Relay-Setup.exe` in PowerShell |
-| Ubuntu x86-64 | [Relay-Ubuntu-x64.run](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/Relay-Ubuntu-x64.run) | `sh ./Relay-Ubuntu-x64.run` |
+| Windows x64 | [Relay-Setup.exe](https://github.com/Coua-Labs/relay/releases/download/v0.7.1/Relay-Setup.exe) | `./Relay-Setup.exe` in PowerShell |
+| Ubuntu x86-64 | [Relay-Ubuntu-x64.run](https://github.com/Coua-Labs/relay/releases/download/v0.7.1/Relay-Ubuntu-x64.run) | `sh ./Relay-Ubuntu-x64.run` |
 
-**First GPU job blocked for new users.** The public release contains the installers, [Python wheel](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/relay_training-0.7.0-py3-none-any.whl), [tabular example](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/tabular_example.json), and [checksums](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/SHA256SUMS-release-assets.txt). GPU training additionally requires the pinned 4.01 GB worker archive, which has no public download for v0.7.0. Users who already have a verified copy can select its folder in Relay Desktop.
+Open Relay and choose **Set up runtime**. Relay downloads about 3.94 GB from Docker Hub, PyTorch, NVIDIA, and PyPI, checks the dependencies, and builds the GPU worker on your machine. Follow the [Quick Start](QUICKSTART.md) to verify the installer and run the tabular example. Prepare Docker and a supported NVIDIA driver before setup.
 
 ![Relay dashboard showing two-GPU batch allocation, training curves, and model export](docs/dashboard.png)
 
@@ -62,7 +62,7 @@ Validated across two physically independent **RTX 5060 Ti 16 GB** GPUs (Windows 
 
 ## Quick Start
 
-Follow the [Quick Start](QUICKSTART.md) to verify the downloads, select the runtime in Relay Desktop, and run the tabular example. Start the controller before submitting from the terminal.
+Follow the [Quick Start](QUICKSTART.md) to set up the GPU runtime and run the tabular example. Start the controller before submitting from the terminal.
 
 ### Submit Directly from Python or Jupyter
 ```python

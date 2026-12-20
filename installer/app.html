@@ -20,6 +20,13 @@
       <ol id="queue-list"></ol>
     </details>
     <section id="home">
+      <div class="wide" id="gpu-runtime">
+        <h3>GPU runtime</h3>
+        <p id="runtime-status" role="status">Checking runtime…</p>
+        <p id="runtime-size">Downloads about 4 GB. Allow 17 GiB free when the cache and Docker use the same drive.</p>
+        <button type="button" id="runtime-setup">Set up runtime</button>
+        <button type="button" id="runtime-cancel" hidden>Cancel setup</button>
+      </div>
       <details id="setup-checks">
         <summary>System checks &amp; storage</summary>
         <div class="report-controls">

@@ -1,3 +1,9 @@
+# Relay 0.7.1
+
+Relay Desktop and the CLI can build a release-pinned GPU worker using official upstream downloads. Open **Set up runtime** or run `relay runtime setup` after starting the controller. Existing installations can continue to select the verified legacy archive for older jobs. The [Quick Start](QUICKSTART.md) covers public downloads, first-job setup, and offline use.
+
+The local worker uses the release's exact CUDA wheel hashes, the pinned Linux x86-64 Python base, and hashed Relay modules. The resulting worker digest and runtime specification must match for a provisioned shared job. Installation keeps the legacy worker pin and does not package the historical 4 GB archive.
+
 # Relay 0.7.0
 
 The desktop app, terminal client, SDK and installers now use Relay. The Python distribution is `relay-training`, the import is `relay` and the console command is `relay`. The training engine continues to use the pinned worker runtime.

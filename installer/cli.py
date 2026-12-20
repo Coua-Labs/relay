@@ -69,7 +69,7 @@ def app_version():
         from importlib.metadata import version
         return version("relay-training")
     except Exception:
-        return "0.7.0-dev"
+        return "0.7.1-dev"
 
 
 def controller_discovery(state_dir):
@@ -597,6 +597,34 @@ def cmd_jobs_resume(args):
     return EXIT_OK
 
 
+def cmd_runtime(args):
+    client = ControllerClient(args.state_dir)
+    action = args.runtime_command
+    try:
+        if action == "status":
+            result = client.json("/api/runtime")
+        else:
+            result = client.json("/api/runtime", {"action": action})
+            previous = None
+            while result["busy"]:
+                message = result.get("message")
+                if message and message != previous and not args.json:
+                    print(message, flush=True)
+                previous = message
+                time.sleep(1)
+                result = client.json("/api/runtime")
+        if args.json:
+            print(json.dumps(result))
+        else:
+            print(result.get("message") or ("GPU runtime ready." if result.get("installed")
+                                            else "GPU runtime not installed. Run relay runtime setup."))
+        return 1 if result.get("stage") in ("error", "cancelled") else 0
+    except KeyboardInterrupt:
+        if action != "status":
+            client.json("/api/runtime", {"action": "cancel"})
+        return 130
+
+
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--state-dir", type=Path, default=argparse.SUPPRESS, help="Relay controller state directory")
@@ -621,6 +649,11 @@ def build_parser():
 
     p_dev = sub.add_parser("devices", parents=[common], help="List reported GPUs and contributions")
     p_dev.set_defaults(func=cmd_devices)
+
+    p_runtime = sub.add_parser("runtime", parents=[common], help="Manage the GPU worker runtime")
+    r_sub = p_runtime.add_subparsers(dest="runtime_command", required=True)
+    for operation in ("status", "setup", "verify"):
+        r_sub.add_parser(operation, parents=[common]).set_defaults(func=cmd_runtime)
 
     p_jobs = sub.add_parser("jobs", help="Inspect, watch, submit, and export training jobs")
     j_sub = p_jobs.add_subparsers(dest="jobs_command", required=True)

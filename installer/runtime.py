@@ -87,9 +87,11 @@ def gpu_samples():
     return devices
 
 
-def gpu_info(save, uuid=None, lender=False):
+def gpu_info(save, uuid=None, lender=False, *, prepared=False):
     devices = gpu_samples()
     if not devices:
+        if prepared:
+            raise SetupError("Install a supported NVIDIA driver and enable GPU access before setting up Relay.")
         if WINDOWS:
             nvidia = output(powershell("(Get-CimInstance Win32_VideoController).PNPDeviceID"))
             if "VEN_10DE" in nvidia.upper():
@@ -342,22 +344,38 @@ def storage_path(info):
                      "Advanced → Disk image location, then retry.")
 
 
+def local_engine():
+    command = [shutil.which("docker") or "docker"]
+    endpoint = None if os.environ.get("DOCKER_CONTEXT") else os.environ.get("DOCKER_HOST")
+    endpoint = endpoint or output(run(*command, "context", "inspect", "--format",
+                                      "{{.Endpoints.docker.Host}}", timeout=4))
+    if WINDOWS:
+        return command if endpoint.startswith("npipe:") else None
+    return command if endpoint == "unix:///var/run/docker.sock" else None
+
+
 class Runtime:
-    def __init__(self, image, save, *, lender=False, uuid=None):
+    def __init__(self, image, save, *, lender=False, uuid=None, probe_base=None):
         arch = platform.machine().lower()
         distro = platform.freedesktop_os_release() if not WINDOWS else {}
         if arch not in ("amd64", "x86_64") or (not WINDOWS and
                 (distro.get("ID") != "ubuntu" or distro.get("VERSION_ID") not in ("22.04", "24.04", "26.04"))):
             raise SetupError("This release supports Windows x64 and Ubuntu 22.04/24.04/26.04 x86-64.")
         emit(f"{platform.system()} {distro.get('VERSION_ID', platform.release())} | {arch}")
-        self.gpu = gpu_info(save, uuid, lender)
+        self.gpu = gpu_info(save, uuid, lender, prepared=bool(probe_base))
         emit(gpu=self.gpu)
-        if WINDOWS:
+        if probe_base:
+            self.command = local_engine()
+            info = docker_info(self.command) if self.command else None
+            if not info:
+                raise SetupError("Start the local Docker engine and complete any installer or license prompts, then retry.")
+        elif WINDOWS:
             self.command, info = start_windows_engine(save)
-            if "wsl2" not in info["KernelVersion"].lower() or not info.get("OperatingSystem", "").startswith("Docker Desktop"):
-                raise SetupError("Select Docker Desktop's local Linux context and enable Use the WSL 2 based engine.")
         else:
             self.command, info = start_linux_engine(save)
+        if WINDOWS and ("wsl2" not in info["KernelVersion"].lower()
+                        or not info.get("OperatingSystem", "").startswith("Docker Desktop")):
+            raise SetupError("Select Docker Desktop's local Linux context and enable the WSL 2 engine.")
         if info["OSType"] != "linux" or info["Architecture"] not in ("x86_64", "amd64"):
             raise SetupError("A Linux x86-64 Docker Engine is required. Switch to Linux containers and retry.")
         self.docker_driver = info.get("Driver", "")
@@ -380,7 +398,7 @@ class Runtime:
         self.probe = probe
         if lender and not self.dxg:
             self.gpu_args = ["--gpus", "device=" + self.gpu["uuid"]]
-        probe_image = image if self.loaded(image) else f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
+        probe_image = image if image and self.loaded(image) else probe_base or f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
         if not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
             emit("Downloading the standard Ubuntu GPU-check image.")
@@ -397,7 +415,7 @@ class Runtime:
                 result = self.call(*args, timeout=90)
                 if not result.returncode:
                     break
-        if result.returncode and not WINDOWS and not DXG.exists():
+        if result.returncode and not WINDOWS and not DXG.exists() and probe_base is None:
             if output(self.call("ps", "-q")):
                 raise SetupError("GPU support needs NVIDIA Container Toolkit. Stop your running containers when safe, then reopen Relay.")
             save(pending="NVIDIA Container Toolkit")
