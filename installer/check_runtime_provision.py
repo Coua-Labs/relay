@@ -1,3 +1,4 @@
+from errno import ENOSPC
 import hashlib
 import io
 import json
@@ -60,6 +61,13 @@ class DownloadTests(unittest.TestCase):
         provisioning.obtain_wheel(Source(self.content), self.wheel, self.folder)
         self.assertTrue(provisioning.artifact_matches(self.folder / "fixture.whl", self.wheel))
 
+    def test_disk_full_reports_storage_instead_of_retrying_network(self):
+        server = Source(self.content)
+        with patch.object(Path, "open", side_effect=OSError(ENOSPC, "disk full")):
+            with self.assertRaisesRegex(SetupError, "runtime cache ran out of space"):
+                provisioning.obtain_wheel(server, self.wheel, self.folder)
+        self.assertEqual(server.requests, [0])
+
     def test_validate_worker_source(self):
         definition = provisioning.spec()
         definition["modules"]["worker.py"] = "0" * 64
@@ -95,7 +103,7 @@ class DownloadTests(unittest.TestCase):
         definition = dict(provisioning.spec(), image_id="sha256:" + "1" * 64)
         with patch.object(provisioning, "spec", return_value=definition), \
                 patch.object(provisioning, "Runtime") as factory, \
-                patch.object(provisioning, "wsl_host_free", return_value=provisioning.GIB), \
+                patch("runtime.wsl_host_free", return_value=20 * provisioning.GIB), \
                 patch.object(provisioning, "obtain_wheel") as download:
             runtime = factory.return_value
             runtime.loaded.return_value = False
@@ -105,6 +113,26 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(SetupError, "Windows drive backing WSL"):
                 provisioning.provision(self.folder)
             download.assert_not_called()
+
+    def test_wsl_checks_physical_free_space_again_before_import(self):
+        definition = dict(provisioning.spec(), wheels=[])
+        image = definition["image_id"]
+        with patch.object(provisioning, "spec", return_value=definition), \
+                patch.object(provisioning, "Runtime") as factory, \
+                patch("runtime.wsl_host_free", side_effect=[26 * provisioning.GIB, 22 * provisioning.GIB, 2 * provisioning.GIB]), \
+                patch.object(provisioning, "check_space"), \
+                patch.object(provisioning, "build_layer") as build, \
+                patch.object(provisioning, "image_records", return_value=({"digest": image},)), \
+                patch.object(provisioning, "load_image") as load:
+            runtime = factory.return_value
+            runtime.loaded.side_effect = lambda candidate: candidate != image
+            runtime.containerd_store = True
+            runtime.dxg = True
+            runtime.storage = self.folder
+            with self.assertRaisesRegex(SetupError, "8.00 GiB on the Windows drive backing WSL"):
+                provisioning.provision(self.folder)
+            build.assert_called_once()
+            load.assert_not_called()
 
     def test_failed_probe_invalidates_existing_readiness(self):
         definition = dict(provisioning.spec(), image_id="sha256:" + "1" * 64)

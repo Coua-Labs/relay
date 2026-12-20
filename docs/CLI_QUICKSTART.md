@@ -15,6 +15,8 @@ relay runtime verify --json
 
 Runtime commands use the same authenticated local controller as the desktop. Setup shows progress and retries safely. Ctrl+C cancels setup or verification and retains partial wheel downloads. The first successful setup on a fresh profile enables local notebook jobs.
 
+Allow 26 GiB of free disk space when the runtime cache and Docker share a drive. For Ubuntu under WSL2, check free space in Windows on the drive that holds the distribution's virtual disk. See the [Quick Start](../QUICKSTART.md#2-set-up-the-gpu-runtime) for separate-drive requirements.
+
 ## Installed Commands
 
 - **Windows (installed via `Relay-Setup.exe`):**

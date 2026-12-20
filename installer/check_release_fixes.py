@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -53,6 +54,15 @@ class FakeClient:
 
 
 class ReleaseFixesTest(unittest.TestCase):
+    def test_project_creates_the_docker_asset_mount_beside_custom_checkpoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = SimpleNamespace(host_assets=root / "assets", jobs=root / "checkpoints",
+                                   project=root / "submitted", noninteractive=True)
+            assets_dir, _ = relay_host.host_source(args, {}, lambda **_: None)
+            self.assertTrue(assets_dir.is_dir())
+            self.assertTrue(args.jobs.is_dir())
+
     def test_canonical_worker_program_across_crlf_and_lf(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

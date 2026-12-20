@@ -16,8 +16,10 @@ Get the installer, wheel, and tabular example from the [v0.7.1 release](https://
 ## 2. Set up the GPU runtime
 
 1. Start Docker and complete any first-run prompts. Open **Relay GPU Training** from the Windows Start menu or **Relay** from Ubuntu Applications.
-2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. Allow 20 GiB free when Relay's cache and Docker share a drive. With separate drives, allow 9 GiB for Relay's cache and 11 GiB for Docker's host storage. Docker's internal filesystem must report at least 14 GiB free. Ubuntu under WSL2 also checks the free space on the Windows drive backing the distribution. The desktop displays progress through download, build, and CUDA verification.
+2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. The desktop displays progress through download, build, and CUDA verification.
 3. Wait for **Ready**. The setup selects **This PC only** for notebook jobs on a fresh profile. To change that choice, expand **Open notebook or project**, choose a notebook training mode, and select **Save notebook configuration**. Leave the controller running.
+
+Allow **26 GiB of free disk space** for first-time runtime setup when Relay's cache and Docker share a drive. With separate drives, allow 10 GiB for Relay's cache and 16 GiB for Docker's storage. Docker's internal filesystem also needs 16 GiB free. For Ubuntu under WSL2, check the actual free space in Windows on the drive holding the distribution's `ext4.vhdx`. Ubuntu's `df` reports the larger virtual disk capacity. Setup checks the Windows drive before download, build, and import. Allow additional room for the Docker installation, the Python environment, and job files.
 
 Use **Cancel setup** to pause. Retry setup to reuse downloaded wheels and resume partial transfers. For a runtime already present on the same Docker engine, setup verifies the image and runs a local GPU check.
 
@@ -79,7 +81,7 @@ Install matching Relay versions and set up the GPU runtime on both machines. Con
 
 - **Controller offline** — Open Relay Desktop with the same user account and state directory. Run `relay doctor`.
 - **Runtime setup interrupted** — Reopen Relay and choose **Set up runtime**. It checks cached wheels before reusing them.
-- **Insufficient storage** — Check free space on both the Relay and Docker volumes. Moving Docker's data directory may also require adjusting Docker's internal disk limit.
+- **Insufficient storage** — The setup message gives the affected volume and shortfall. On WSL2, free space on the Windows drive holding the distribution's `.vhdx` or move the distribution to a drive with enough free space. In Docker Desktop, check the disk image location and Docker's disk usage limit. Retry setup to reuse verified downloads.
 - **No GPU detected** — Confirm `nvidia-smi` on the machine and CUDA access in Docker before pairing.
 - **Another relay command is installed** — Activate the dedicated environment and use `python -m relay_cli --version`. On Ubuntu the desktop launcher is also available as `relay-desktop`.
 

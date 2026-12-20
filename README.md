@@ -15,7 +15,7 @@
 | Windows x64 | [Relay-Setup.exe](https://github.com/Coua-Labs/relay/releases/download/v0.7.1/Relay-Setup.exe) | `./Relay-Setup.exe` in PowerShell |
 | Ubuntu x86-64 | [Relay-Ubuntu-x64.run](https://github.com/Coua-Labs/relay/releases/download/v0.7.1/Relay-Ubuntu-x64.run) | `sh ./Relay-Ubuntu-x64.run` |
 
-Open Relay and choose **Set up runtime**. Relay downloads about 3.94 GB from Docker Hub, PyTorch, NVIDIA, and PyPI, checks the dependencies, and builds the GPU worker on your machine. Follow the [Quick Start](QUICKSTART.md) to verify the installer and run the tabular example. Prepare Docker and a supported NVIDIA driver before setup.
+Open Relay and choose **Set up runtime**. Relay downloads about 3.94 GB from Docker Hub, PyTorch, NVIDIA, and PyPI, checks the dependencies, and builds the GPU worker on your machine. Allow 26 GiB free for first-time setup on a shared drive, including the Windows drive backing an Ubuntu WSL2 installation. Prepare Docker and a supported NVIDIA driver. Follow the [Quick Start](QUICKSTART.md) to verify the installer and run the tabular example.
 
 ![Relay dashboard showing two-GPU batch allocation, training curves, and model export](docs/dashboard.png)
 

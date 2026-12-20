@@ -937,6 +937,7 @@ def host_source(args, state, save):
         raise SetupError("That folder is missing the pinned worker export or reference assets. Select the prepared "
                          "workspace or a complete host artifact folder.")
     try:
+        assets.mkdir(parents=True, exist_ok=True)
         (getattr(args, "jobs", None) or assets / "jobs").mkdir(parents=True, exist_ok=True)
     except OSError:
         raise SetupError("This host artifact folder is read-only. Copy it to a writable drive and select that copy.") from None

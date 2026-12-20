@@ -1,4 +1,5 @@
 """Provision a release-pinned CUDA worker exclusively from official upstream artifacts."""
+from errno import ENOSPC
 import gzip
 import hashlib
 from http.client import HTTPException
@@ -15,7 +16,7 @@ from uuid import uuid4
 
 from assets import GIB, SetupError
 from events import check_cancel, emit, interruptible_wait
-from runtime import Runtime, app_lock, check_space, free_volume, output, run, wsl_host_free
+from runtime import Runtime, app_lock, check_space, check_wsl_host_space, free_volume, output, run
 from worker_release import add, blob_path, canonical, descriptor
 
 
@@ -24,6 +25,9 @@ SPEC_PATH = HERE / "runtime-spec.json"
 BASE_HOSTS = {"download.pytorch.org", "download-r2.pytorch.org", "files.pythonhosted.org", "pypi.nvidia.com", "developer.download.nvidia.com"}
 BLOCK = 1024 * 1024
 RUNTIME_TAG = "relay-local-worker:cuda128-v1"
+CACHE_LAYER_SPACE = 6 * GIB
+DOCKER_SETUP_SPACE = 16 * GIB
+DOCKER_STAGE_SPACE = 10 * GIB
 
 
 def spec():
@@ -110,6 +114,8 @@ def obtain_wheel(opener, wheel, folder):
             partial.replace(target)
             return
         except (OSError, HTTPException) as error:
+            if getattr(error, "errno", None) == ENOSPC:
+                raise SetupError("The Relay runtime cache ran out of space. Free disk space and retry the download.") from error
             if attempt == 2:
                 raise SetupError(f"Could not download {wheel['name']}. Check your connection and retry.") from error
             interruptible_wait(attempt + 1)
@@ -297,6 +303,19 @@ def finish(runtime, directory, definition):
     return status(directory)
 
 
+def check_setup_space(runtime, cache, cache_required, engine_required, *, initial=False):
+    if runtime.dxg:
+        check_wsl_host_space(cache_required + engine_required)
+    shared = free_volume(cache)[0] == free_volume(runtime.storage)[0]
+    if not shared:
+        check_space(cache, cache_required, "Relay runtime cache")
+    physical_required = engine_required + (cache_required if shared else 0)
+    if initial:
+        runtime.import_space(physical_required, internal_required=DOCKER_SETUP_SPACE)
+    else:
+        check_space(runtime.storage, physical_required, "Docker storage volume for runtime setup")
+
+
 def provision(directory, *, verify_only=False):
     definition = spec()
     image = definition.get("image_id")
@@ -318,22 +337,16 @@ def provision(directory, *, verify_only=False):
         wheel_dir.mkdir(exist_ok=True)
         outstanding = sum(w["bytes"] for w in definition["wheels"]
                           if not artifact_matches(wheel_dir / w["file"], w))
-        shared_volume = free_volume(cache)[0] == free_volume(runtime.storage)[0]
-        cache_budget = outstanding + 5 * GIB
-        if not shared_volume:
-            check_space(cache, cache_budget, "Relay runtime cache")
-        docker_budget = 11 * GIB
-        if runtime.dxg and wsl_host_free() < docker_budget + cache_budget:
-            raise SetupError(f"Free {(docker_budget + cache_budget) / GIB:.1f} GiB on the Windows drive backing WSL before setup.")
-        runtime.import_space(docker_budget + (cache_budget if shared_volume else 0))
+        check_setup_space(runtime, cache, outstanding + CACHE_LAYER_SPACE, DOCKER_SETUP_SPACE, initial=True)
         opener = build_opener(ApprovedRedirect())
         for wheel in definition["wheels"]:
             obtain_wheel(opener, wheel, wheel_dir)
-        emit("Preparing the digest-pinned Python base from Docker Hub", stage="downloading")
         if not runtime.loaded(definition["base"]):
+            emit("Downloading the digest-pinned Python base from Docker Hub", stage="downloading")
             result = runtime.call("pull", "--platform", definition["platform"], definition["base"], timeout=240)
             if result.returncode:
                 raise SetupError("Could not fetch the pinned Python base from Docker Hub.")
+        check_setup_space(runtime, cache, CACHE_LAYER_SPACE, DOCKER_STAGE_SPACE)
         with TemporaryDirectory(dir=cache) as temporary:
             stage = Path(temporary)
             inputs = stage / "inputs"
@@ -346,5 +359,8 @@ def provision(directory, *, verify_only=False):
             records = image_records(definition, layer)
             if records[0]["digest"] != image:
                 raise SetupError("The built worker image differs from the release pin.")
+            if runtime.dxg:
+                check_wsl_host_space(DOCKER_STAGE_SPACE)
+            check_space(runtime.storage, DOCKER_STAGE_SPACE, "Docker storage volume for runtime import")
             load_image(runtime, definition, layer, records)
         return finish(runtime, directory, definition)

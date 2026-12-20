@@ -32,6 +32,8 @@ The [build specification](../installer/runtime-spec.json) pins the platform-spec
 
 The setup command verifies the wheel bytes, installs from the local verified cache with networking disabled, checks the installed package inventory, and produces a canonical layer with fixed ownership, timestamps, and ordering. Docker must import the exact OCI manifest digest from the specification. The runtime verifier checks the worker module hashes and executes a CUDA tensor test before setup reports Ready. Launch and enrollment use the pinned immutable image digest. Like the legacy path, this trusts the local Docker daemon and the installed Relay application. A local administrator with access to the daemon or installation can control that trust boundary.
 
+For a cold test under Ubuntu WSL2, use a dedicated distribution with its own empty Docker Engine. Record Windows free space on the volume holding the VHDX as well as guest filesystem space through import. Ubuntu reporting a large virtual disk can mask a nearly full Windows volume. The Ubuntu 24.04 WSL2 candidate run reached a 19.3 GiB drop in Windows free space during setup. Relay budgets 26 GiB when the cache and Docker share a drive. The [Quick Start](../QUICKSTART.md#2-set-up-the-gpu-runtime) lists the separate-drive requirements.
+
 The application preserves third-party wheel contents, including license notices, under `/opt/relay/site`. It downloads dependencies for local use from [NVIDIA's package index](https://pypi.nvidia.com/), [PyTorch](https://download.pytorch.org/whl/cu128/), [PyPI](https://pypi.org/), and [Docker Hub](https://hub.docker.com/_/python). Docker and GPU prerequisite installation and any applicable license consent remain with the user.
 
 ## Reassemble the maintainer validation bundle

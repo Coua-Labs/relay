@@ -327,6 +327,14 @@ $vhd = Join-Path $entry.GetValue('BasePath') $filename
     return int(value)
 
 
+def check_wsl_host_space(required):
+    free = wsl_host_free()
+    emit(f"Windows drive backing WSL: {free / GIB:.2f} GiB free, {required / GIB:.2f} GiB required.")
+    if free < required:
+        raise SetupError(f"Free {(required - free) / GIB:.2f} GiB on the Windows drive backing WSL and retry. "
+                         "Ubuntu reports the virtual disk's capacity, which can exceed the available Windows space.")
+
+
 def free_volume(path):
     existing = path.resolve()
     while not existing.exists() and existing != existing.parent:
@@ -448,8 +456,11 @@ class Runtime:
         has_worker = bool(image and self.loaded(image))
         probe_image = image if has_worker else probe_base or f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
         if not has_worker and not self.loaded(probe_image):
-            check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
-            emit("Downloading the standard Ubuntu GPU-check image.")
+            check_space(self.storage, GIB, "Docker volume for the GPU probe")
+            if probe_base and self.dxg:
+                check_wsl_host_space(GIB)
+            emit("Downloading the digest-pinned Python base from Docker Hub." if probe_base else
+                 "Downloading the standard Ubuntu GPU-check image.")
             require(*self.command, "pull", probe_image,
                     message="The GPU-check image could not be downloaded. Connect to Docker Hub and retry.")
         args = ("run", "--rm", "--network", "none", *self.gpu_args, probe_image, "sh", "-ec",
@@ -482,10 +493,11 @@ class Runtime:
     def loaded(self, image):
         return self.call("image", "inspect", image).returncode == 0
 
-    def import_space(self, physical_required):
+    def import_space(self, physical_required, *, internal_required=14 * GIB):
         check_space(self.storage, physical_required, "Docker storage volume for first image import")
-        if self.container_free < 14 * GIB:
+        if self.container_free < internal_required:
             raise SetupError(f"Docker's internal filesystem has {self.container_free / GIB:.2f} GiB free. "
+                             f"Setup requires {internal_required / GIB:.0f} GiB. "
                              "Increase its disk limit or move the data disk to a larger volume using Docker's settings.")
 
     def load(self, archive, image):
