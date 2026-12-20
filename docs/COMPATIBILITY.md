@@ -11,6 +11,8 @@ The worker package targets NVIDIA CUDA on Windows x64 with Docker Desktop's WSL2
 
 The frozen text path accepts local TXT, CSV, JSON or JSONL and compatible loaded datasets. Rows contain 2–128 nonpadding tokens and a valid shifted target. It uses AdamW, committed update counts, and the documented reference batch sizes. Generic causal inputs, LoRA settings and limits are documented in [Generic causal training](GENERIC_CAUSAL.md). See [Supervised PyTorch](PYTORCH_WORKLOAD.md) for supported layers, finite tensors and custom-workload approval.
 
+See the [Quick Start](../QUICKSTART.md) for the pinned worker archive, its public availability, and first-job prerequisites.
+
 ## Prepare pinned Qwen or SmolLM2 assets
 
 Keep the verified worker runtime archive in the host asset directory. Set `model` to either `Qwen/Qwen2.5-0.5B` or `HuggingFaceTB/SmolLM2-135M`. Run the following once in the notebook environment. The legacy path verifies the pinned file digests.

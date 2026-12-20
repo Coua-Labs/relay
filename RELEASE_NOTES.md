@@ -2,6 +2,10 @@
 
 The desktop app, terminal client, SDK and installers now use Relay. The Python distribution is `relay-training`, the import is `relay` and the console command is `relay`. The training engine continues to use the pinned worker runtime.
 
+## Public GPU runtime availability
+
+The [v0.7.0 release](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0) publishes the installers, SDK wheel, tabular example, and their checksums. GPU training also requires the pinned base worker archive (4.01 GB). It has no public download for this release. If you already have a verified copy, the [Quick Start](QUICKSTART.md) explains how to select it and run the example.
+
 ## Upgrade and rollback
 
 1. Finish or pause active work, close the old controller and back up retained jobs using the [operations guide](docs/OPERATIONS.md). Install the new desktop and create a separate Python environment for the wheel. Keep the earlier installation available for rollback.

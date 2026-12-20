@@ -8,6 +8,15 @@
 
 [Quickstart](QUICKSTART.md) · [Benchmarks](docs/BENCHMARKS.md) · [CLI](docs/CLI_QUICKSTART.md) · [Python SDK](docs/WORKLOAD_EXAMPLES.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Releases](https://github.com/Coua-Labs/relay/releases)
 
+## Download Relay 0.7.0
+
+| Platform | Download | Run from the download directory |
+| --- | --- | --- |
+| Windows x64 | [Relay-Setup.exe](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/Relay-Setup.exe) | `.\Relay-Setup.exe` in PowerShell |
+| Ubuntu x86-64 | [Relay-Ubuntu-x64.run](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/Relay-Ubuntu-x64.run) | `sh ./Relay-Ubuntu-x64.run` |
+
+**First GPU job blocked for new users.** The public release contains the installers, [Python wheel](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/relay_training-0.7.0-py3-none-any.whl), [tabular example](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/tabular_example.json), and [checksums](https://github.com/Coua-Labs/relay/releases/download/v0.7.0/SHA256SUMS-release-assets.txt). GPU training additionally requires the pinned 4.01 GB worker archive, which has no public download for v0.7.0. Users who already have a verified copy can select its folder in Relay Desktop.
+
 ![Relay dashboard showing two-GPU batch allocation, training curves, and model export](docs/dashboard.png)
 
 ---
@@ -53,26 +62,9 @@ Validated across two physically independent **RTX 5060 Ti 16 GB** GPUs (Windows 
 
 ## Quick Start
 
-### 1. Install Relay
-Download the installers and wheel from the **[v0.7.0 Release](https://github.com/Coua-Labs/relay/releases/tag/v0.7.0)** (or build locally via [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)):
+Follow the [Quick Start](QUICKSTART.md) to verify the downloads, select the runtime in Relay Desktop, and run the tabular example. Start the controller before submitting from the terminal.
 
-- **Windows x64:** Run `Relay-Setup.exe` (installs desktop app + `relay` CLI shim)
-- **Ubuntu 22.04 / 24.04 / 26.04 x86-64:** Run `sh ./Relay-Ubuntu-x64.run`
-- **Python SDK & CLI (in a Python 3.11+ venv):**
-  ```sh
-  python -m pip install torch safetensors
-  python -m pip install ./relay_training-0.7.0-py3-none-any.whl
-  ```
-
-### 2. Run a Job from the CLI
-```sh
-relay doctor
-relay jobs submit --config installer/examples/tabular_example.json
-relay jobs watch JOB_ID
-relay jobs export JOB_ID --format json --out report.json
-```
-
-### 3. Submit Directly from Python or Jupyter
+### Submit Directly from Python or Jupyter
 ```python
 import relay
 
@@ -108,10 +100,10 @@ See [QUICKSTART.md](QUICKSTART.md) for full setup (including pairing a second GP
 | --- | --- |
 | [docs/](docs/README.md) | Guides, [benchmarks](docs/BENCHMARKS.md), architecture, compatibility, and operations |
 | [installer/](installer/README.md) | Desktop UI, `relay` CLI, Python SDK, installers, and runnable examples |
-| [docker/](docker/) | Dockerfiles for building the pinned CUDA worker image |
+| [docker/](docker/) | Worker build recipes |
 | [tests/](tests/) | Unit, protocol, elastic recovery, and workload verification harnesses |
 | [evidence/](evidence/final-independent-gpu/manifest.json) & [verification/](verification/) | Sanitized two-GPU physical validation data and local check records |
 | [scripts/experiments/](scripts/experiments/) | Archived WAN benchmark and pilot automation harnesses |
 | Core engine (`*.py` at root) | Coordinator (`session.py`), scheduler (`scheduling.py`), elasticity (`elastic.py`), workers (`worker.py`), and packaging (`assemble_candidate.py`) |
 
-The multi-gigabyte worker runtime archive (`adaptive-worker-final.tar.gz`) and model weights are kept outside Git. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for local release assembly.
+See [the development guide](docs/DEVELOPMENT.md) for maintainer packaging and the runtime verification requirements.
