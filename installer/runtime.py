@@ -415,8 +415,9 @@ class Runtime:
         self.probe = probe
         if lender and not self.dxg:
             self.gpu_args = ["--gpus", "device=" + self.gpu["uuid"]]
-        probe_image = image if image and self.loaded(image) else probe_base or f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
-        if not self.loaded(probe_image):
+        has_worker = bool(image and self.loaded(image))
+        probe_image = image if has_worker else probe_base or f"ubuntu:{distro.get('VERSION_ID', '26.04') or '26.04'}"
+        if not has_worker and not self.loaded(probe_image):
             check_space(self.storage, GIB, "Docker volume for the small Ubuntu GPU probe")
             emit("Downloading the standard Ubuntu GPU-check image.")
             require(*self.command, "pull", probe_image,

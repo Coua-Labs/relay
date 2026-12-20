@@ -112,6 +112,7 @@ class ControllerClient:
         headers = {"X-SE315-Key": key}
         data = None
         if payload is not None:
+            headers["Origin"] = base
             headers["Content-Type"] = "application/json"
             data = json.dumps(payload).encode("utf-8")
         req = Request(base + route, data=data, headers=headers)
