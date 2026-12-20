@@ -406,8 +406,14 @@ class Runtime:
         self.gpu = gpu_info(save, uuid, lender, prepared=bool(probe_base))
         emit(gpu=self.gpu)
         if probe_base:
-            self.command = local_engine()
-            info = docker_info(self.command) if self.command else None
+            for attempt in range(3):
+                check_cancel()
+                self.command = local_engine()
+                info = docker_info(self.command) if self.command else None
+                if info:
+                    break
+                if attempt < 2:
+                    time.sleep(1)
             if not info:
                 raise SetupError("Start the local Docker engine and complete any installer or license prompts, then retry.")
         elif WINDOWS:
