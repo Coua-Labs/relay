@@ -90,6 +90,18 @@ class DownloadTests(unittest.TestCase):
                 provisioning.provision(self.folder)
             download.assert_not_called()
 
+    def test_failed_probe_invalidates_existing_readiness(self):
+        definition = dict(provisioning.spec(), image_id="sha256:" + "1" * 64)
+        runtime_folder = self.folder / "runtime-v1"
+        runtime_folder.mkdir()
+        marker = runtime_folder / "verified.json"
+        marker.write_text(provisioning.spec_digest(), encoding="utf-8")
+        with patch.object(provisioning, "spec", return_value=definition), \
+                patch.object(provisioning, "Runtime", side_effect=SetupError("GPU probe failed")):
+            with self.assertRaisesRegex(SetupError, "GPU probe failed"):
+                provisioning.provision(self.folder, verify_only=True)
+        self.assertFalse(marker.exists())
+
     def test_provisioned_guest_binds_host_specification(self):
         image = "sha256:" + "1" * 64
         build = "2" * 64

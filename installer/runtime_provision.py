@@ -181,12 +181,22 @@ def image_records(specification, layer):
 
 
 class CancelReader:
-    def __init__(self, stream):
+    def __init__(self, stream, total=0):
         self.stream = stream
+        self.total = total
+        self.read_bytes = 0
+        self.reported = -1
 
     def read(self, size):
         check_cancel()
-        return self.stream.read(size)
+        data = self.stream.read(size)
+        self.read_bytes += len(data)
+        if self.total:
+            percent = 100 * self.read_bytes // self.total
+            if percent // 5 > self.reported:
+                self.reported = percent // 5
+                emit(f"Importing the verified Docker layer ({percent}%)", stage="verifying")
+        return data
 
 
 def load_image(runtime, specification, layer, records):
@@ -201,7 +211,7 @@ def load_image(runtime, specification, layer, records):
                         [*runtime.command, "image", "load"], stdin=subprocess.PIPE,
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as load:
         try:
-            with tarfile.open(fileobj=load.stdin, mode="w|", format=tarfile.USTAR_FORMAT) as archive:
+            with tarfile.open(fileobj=load.stdin, mode="w|", format=tarfile.USTAR_FORMAT, bufsize=4 * BLOCK, copybufsize=4 * BLOCK) as archive:
                 add(archive, "oci-layout", b'{"imageLayoutVersion":"1.0.0"}')
                 add(archive, "index.json", index)
                 add(archive, blob_path(image["digest"]), manifest)
@@ -217,9 +227,11 @@ def load_image(runtime, specification, layer, records):
                 entry = tarfile.TarInfo(blob_path(layer_desc["digest"]))
                 entry.mode, entry.size = 0o644, layer_desc["size"]
                 with layer.open("rb") as source:
-                    archive.addfile(entry, CancelReader(source))
+                    archive.addfile(entry, CancelReader(source, entry.size))
             load.stdin.close()
-            if export.wait() != 0 or load.wait() != 0:
+            while load.poll() is None:
+                interruptible_wait(.5)
+            if export.wait() != 0 or load.returncode != 0:
                 raise SetupError("Docker could not import the verified runtime. Check engine storage and retry.")
         except (OSError, tarfile.TarError) as error:
             raise SetupError("Docker failed while importing the verified runtime.") from error
@@ -277,7 +289,6 @@ def finish(runtime, directory, definition):
     cache = directory / "runtime-v1"
     cache.mkdir(parents=True, exist_ok=True)
     marker = cache / "verified.json"
-    marker.unlink(missing_ok=True)
     emit("Testing the verified runtime on the GPU", stage="testing")
     verify_environment(runtime, definition["image_id"], definition)
     candidate = cache / ("verified-" + uuid4().hex + ".tmp")
@@ -291,19 +302,18 @@ def provision(directory, *, verify_only=False):
     image = definition.get("image_id")
     if not image:
         raise SetupError("This developer build has no verified GPU runtime image pin.")
-    emit("Checking the system and NVIDIA GPU", stage="checking")
-    runtime = Runtime(image, lambda **_: None, probe_base=definition["base"])
-    if runtime.loaded(image):
-        return finish(runtime, directory, definition)
-    if verify_only:
-        raise SetupError("Set up the pinned GPU runtime before verification.")
-    if not runtime.containerd_store:
-        raise SetupError("Enable Docker's containerd image store before provisioning.")
     cache = directory / "runtime-v1"
     cache.mkdir(parents=True, exist_ok=True)
     with app_lock(cache / "provision.lock"):
+        (cache / "verified.json").unlink(missing_ok=True)
+        emit("Checking the system and NVIDIA GPU", stage="checking")
+        runtime = Runtime(image, lambda **_: None, probe_base=definition["base"])
         if runtime.loaded(image):
             return finish(runtime, directory, definition)
+        if verify_only:
+            raise SetupError("Set up the pinned GPU runtime before verification.")
+        if not runtime.containerd_store:
+            raise SetupError("Enable Docker's containerd image store before provisioning.")
         wheel_dir = cache / "wheels"
         wheel_dir.mkdir(exist_ok=True)
         outstanding = sum(w["bytes"] for w in definition["wheels"]
