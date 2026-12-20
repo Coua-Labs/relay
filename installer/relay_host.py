@@ -2,7 +2,6 @@
 
 import argparse
 import base64
-from contextlib import contextmanager
 from getpass import getpass
 import json
 import os
@@ -21,7 +20,7 @@ import p3_host as host
 from assets import (Authority, GIB, RouteError, SetupError, manifest_files, model_cache_key, obtain, origin,
                     parse_invite, verified)
 from events import interruptible_wait, Cancelled, cancelled, check_cancel, emit, graphical
-from runtime import (GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, check_space,
+from runtime import (GPU_MIN_MIB, IdleWindow, gpu_samples, WINDOWS, Runtime, app_lock, check_space,
                      classic_image_store_error, free_volume, output, run, tailscale_connect)
 from worker_release import stream_image
 import pair_client
@@ -69,22 +68,6 @@ def save_json(path, value):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     temp.replace(path)
-
-
-@contextmanager
-def app_lock(path):
-    with path.open("ab") as lock:
-        try:
-            if WINDOWS:
-                import msvcrt
-                lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            raise SetupError("Relay is already open with this setup or cache. Use its existing window.") from None
-        yield
 
 
 def path_prompt(label, default=None):

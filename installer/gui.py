@@ -390,8 +390,11 @@ class Controller:
                     report("GPU runtime verified and ready.", stage="ready")
                 except Cancelled:
                     report("Setup cancelled. Retry to reuse verified downloads.", stage="cancelled")
-                except (SetupError, OSError) as error:
+                except SetupError as error:
                     report(str(error), stage="error")
+                except Exception as error:
+                    report(f"Runtime setup failed ({type(error).__name__}). Check Docker and available storage, then retry.",
+                           stage="error")
                 finally:
                     with self.guard:
                         self.runtime_progress["busy"] = False
@@ -572,14 +575,13 @@ class Controller:
         with capture(self.report, self.stop):
             try:
                 with relay_host.app_lock(self.directory / "setup.lock"):
-                    if role == "guest":
-                        runtime = Runtime(relay_host.IMAGE, save, lender=True, uuid=args.gpu_uuid)
-                        if args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
-                            raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
-                    else:
-                        provisioned = runtime_provision.worker_id()
-                        use_local = args.project and provisioned and runtime_provision.status(self.directory)["image_present"]
-                        runtime = Runtime(provisioned if use_local else relay_host.IMAGE, save)
+                    provisioned = runtime_provision.worker_id()
+                    use_local = (role == "guest" or args.project) and provisioned and runtime_provision.status(
+                        self.directory)["image_present"]
+                    runtime = Runtime(provisioned if use_local else relay_host.IMAGE, save,
+                                      lender=role == "guest", uuid=args.gpu_uuid if role == "guest" else None)
+                    if role == "guest" and args.lending and GPU_MIN_MIB + args.lending.reserve > runtime.gpu["total_mib"]:
+                        raise SetupError("Reduce the memory reserve in Advanced settings for this GPU.")
                     check_cancel()
                     default = relay_host.HOME / ("cache" if role == "guest" else "host-cache")
                     key = "guest_cache" if role == "guest" else "host_cache"

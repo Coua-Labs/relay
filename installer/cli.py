@@ -618,7 +618,7 @@ def cmd_runtime(args):
         else:
             print(result.get("message") or ("GPU runtime ready." if result.get("installed")
                                             else "GPU runtime not installed. Run relay runtime setup."))
-        return 1 if result.get("stage") in ("error", "cancelled") else 0
+        return EXIT_OK if action == "status" or (result.get("stage") == "ready" and result.get("installed")) else EXIT_ERROR
     except KeyboardInterrupt:
         if action != "status":
             client.json("/api/runtime", {"action": "cancel"})

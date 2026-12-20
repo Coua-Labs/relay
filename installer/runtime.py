@@ -1,5 +1,6 @@
 """Discover the active engine and provision only missing platform prerequisites."""
 
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,22 @@ PROGRAM_FILES = Path(os.environ.get("ProgramFiles", "C:/Program Files"))
 DXG = Path("/dev/dxg")
 WSL_LIB = Path("/usr/lib/wsl/lib")
 APPSANDBOX_LIB = Path("/opt/appsandbox/wsl-deps")
+
+
+@contextmanager
+def app_lock(path):
+    with path.open("ab") as lock:
+        try:
+            if WINDOWS:
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SetupError("Relay is already open with this setup or cache. Use its existing window.") from None
+        yield
 
 
 def run(*args, timeout=45):

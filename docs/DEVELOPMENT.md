@@ -28,7 +28,7 @@ Use `--python-zip PATH` and `--legacy-installer PATH` to use previously verified
 
 ## Build and verify the provisioned runtime
 
-The [build specification](../installer/runtime-spec.json) pins the platform-specific Docker Hub Python image, official wheel URLs and SHA-256 digests, Relay modules, and the resulting OCI worker digest. The old repository recipes used unpinned packaging metadata and produced timestamped Docker configs. The retained image and the runtime from this specification have distinct OCI identities.
+The [build specification](../installer/runtime-spec.json) pins the platform-specific Docker Hub Python image, official wheel URLs and SHA-256 digests, Relay modules, and the resulting OCI worker digest. The old repository recipes used unpinned packaging metadata and produced timestamped Docker configs. The retained image and the runtime from this specification have distinct OCI identities. The package inventory includes the pinned setuptools version from the official Python base because Triton requires setuptools and the historical `pip freeze` did not list it.
 
 The setup command verifies the wheel bytes, installs from the local verified cache with networking disabled, checks the installed package inventory, and produces a canonical layer with fixed ownership, timestamps, and ordering. Docker must import the exact OCI manifest digest from the specification. The runtime verifier checks the worker module hashes and executes a CUDA tensor test before setup reports Ready. Launch and enrollment use the pinned immutable image digest. Like the legacy path, this trusts the local Docker daemon and the installed Relay application. A local administrator with access to the daemon or installation can control that trust boundary.
 

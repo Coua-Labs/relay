@@ -1,6 +1,7 @@
 """Provision a release-pinned CUDA worker exclusively from official upstream artifacts."""
 import gzip
 import hashlib
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
@@ -14,7 +15,7 @@ from uuid import uuid4
 
 from assets import GIB, SetupError
 from events import check_cancel, emit, interruptible_wait
-from runtime import Runtime, check_space, free_volume, output, run
+from runtime import Runtime, app_lock, check_space, free_volume, output, run
 from worker_release import add, blob_path, canonical, descriptor
 
 
@@ -108,7 +109,7 @@ def obtain_wheel(opener, wheel, folder):
                 raise SetupError(f"SHA-256 mismatch for {wheel['name']}. Retry to fetch a clean copy.")
             partial.replace(target)
             return
-        except OSError as error:
+        except (OSError, HTTPException) as error:
             if attempt == 2:
                 raise SetupError(f"Could not download {wheel['name']}. Check your connection and retry.") from error
             interruptible_wait(attempt + 1)
@@ -137,7 +138,7 @@ def build_inputs(folder, specification):
 
 def build_layer(runtime, specification, inputs, wheels, layer):
     name = "relay-runtime-build-" + uuid4().hex
-    command = [*runtime.command, "run", "--rm", "--name", name, "--network", "none", "--pull", "never",
+    command = [*runtime.command, "run", "--rm", "--name", name, "--network", "none", "--log-driver", "none", "--pull", "never",
                "--platform", specification["platform"], "--mount", f"type=bind,src={inputs},dst=/inputs,readonly",
                "--mount", f"type=bind,src={wheels},dst=/wheels,readonly", specification["base"],
                "python", "-I", "/inputs/runtime_layer.py"]
@@ -273,13 +274,15 @@ def status(directory=None):
 
 
 def finish(runtime, directory, definition):
-    emit("Testing the verified runtime on the GPU", stage="testing")
-    verify_environment(runtime, definition["image_id"], definition)
     cache = directory / "runtime-v1"
     cache.mkdir(parents=True, exist_ok=True)
+    marker = cache / "verified.json"
+    marker.unlink(missing_ok=True)
+    emit("Testing the verified runtime on the GPU", stage="testing")
+    verify_environment(runtime, definition["image_id"], definition)
     candidate = cache / ("verified-" + uuid4().hex + ".tmp")
     candidate.write_text(spec_digest(), encoding="utf-8")
-    candidate.replace(cache / "verified.json")
+    candidate.replace(marker)
     return status(directory)
 
 
@@ -298,7 +301,6 @@ def provision(directory, *, verify_only=False):
         raise SetupError("Enable Docker's containerd image store before provisioning.")
     cache = directory / "runtime-v1"
     cache.mkdir(parents=True, exist_ok=True)
-    from relay_host import app_lock
     with app_lock(cache / "provision.lock"):
         if runtime.loaded(image):
             return finish(runtime, directory, definition)
@@ -310,7 +312,7 @@ def provision(directory, *, verify_only=False):
         cache_budget = outstanding + 5 * GIB
         if not shared_volume:
             check_space(cache, cache_budget, "Relay runtime cache")
-        runtime.import_space(8 * GIB + (cache_budget if shared_volume else 0))
+        runtime.import_space(11 * GIB + (cache_budget if shared_volume else 0))
         opener = build_opener(ApprovedRedirect())
         for wheel in definition["wheels"]:
             obtain_wheel(opener, wheel, wheel_dir)

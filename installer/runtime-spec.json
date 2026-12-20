@@ -384,6 +384,15 @@
       "url": "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl",
       "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3",
       "bytes": 135717
+    },
+    {
+      "name": "setuptools",
+      "version": "65.5.1",
+      "file": "setuptools-65.5.1-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/b6/40/353c051f77ee5618adaf1fd96f4f6bae9714ed0a22c7142c01c24eb77fe4/setuptools-65.5.1-py3-none-any.whl",
+      "sha256": "d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+      "bytes": 1232712
     }
-  ]
+  ],
+  "image_id": "sha256:fe41d422af33f05c21ec0e4848852d85b82c43eb22c7be7fc6d85d81278f8549"
 }

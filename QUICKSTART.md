@@ -16,7 +16,7 @@ Get the installer, wheel, and tabular example from the [v0.7.1 release](https://
 ## 2. Set up the GPU runtime
 
 1. Start Docker and complete any first-run prompts. Open **Relay GPU Training** from the Windows Start menu or **Relay** from Ubuntu Applications.
-2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. Allow 17 GiB free when Relay's cache and Docker share a drive. With separate drives, allow 9 GiB for Relay's cache and 8 GiB for Docker's host storage. Docker's internal filesystem must report at least 14 GiB free. The desktop displays progress through download, build, and CUDA verification.
+2. Under **GPU runtime**, choose **Set up runtime**. Relay fetches 3.89 GB of locked wheels and about 48 MB for the Python base layers on a cold Docker store. Allow 20 GiB free when Relay's cache and Docker share a drive. With separate drives, allow 9 GiB for Relay's cache and 11 GiB for Docker's host storage. Docker's internal filesystem must report at least 14 GiB free. The desktop displays progress through download, build, and CUDA verification.
 3. Wait for **Ready**. The setup selects **This PC only** for notebook jobs on a fresh profile. To change that choice, expand **Open notebook or project**, choose a notebook training mode, and select **Save notebook configuration**. Leave the controller running.
 
 Use **Cancel setup** to pause. Retry setup to reuse downloaded wheels and resume partial transfers. For a runtime already present on the same Docker engine, setup verifies the image and runs a local GPU check.
@@ -32,6 +32,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
+If PowerShell blocks virtual environment activation, substitute `./.venv/Scripts/python.exe` for `python` and `./.venv/Scripts/python.exe -m relay_cli` for `relay` in the commands below.
+
 On Ubuntu, select a Python 3.11+ interpreter with its matching `venv` package installed.
 
 ```sh
@@ -43,7 +45,7 @@ Install PyTorch and safetensors in that environment. For an offline client setup
 
 ```sh
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
-python -m pip install safetensors
+python -m pip install numpy safetensors
 python -m pip install ./relay_training-0.7.1-py3-none-any.whl
 relay --version
 relay status
@@ -71,7 +73,7 @@ The SDK retains the result key `adapter_path` for both adapters and complete mod
 
 ## 4. Add a trusted guest
 
-Install matching Relay versions on both machines. Configure a private HTTPS route reachable from the guest and its Docker engine. Select **Shared session** on the host, open the session and copy a private pairing link. On the guest select **Join & lend GPU**, review the host and select **Lend when free**. Admit the ready device on the host. Verify both workers have committed contributions. Automatic mode can keep a worker on standby.
+Install matching Relay versions and set up the GPU runtime on both machines. Configure a private HTTPS route on the host, reachable from the guest and its Docker engine. Under **Open notebook or project**, select **Shared session** and save the notebook configuration. Submit the tabular project, then copy the private pairing link from the planning job. On the guest select **Join & lend GPU**, review the host, and select **Lend when free**. Admit the ready device on the host. Verify both workers have committed contributions. Automatic mode can keep a worker on standby.
 
 ## Troubleshooting
 

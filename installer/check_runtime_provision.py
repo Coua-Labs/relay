@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from assets import SetupError
+from assets import SetupError, manifest_files
 import runtime_provision as provisioning
 
 
@@ -76,11 +76,38 @@ class DownloadTests(unittest.TestCase):
                 provisioning.verify_environment(runtime, "sha256:" + "1" * 64, definition)
             runtime.call.assert_not_called()
 
+    def test_storage_failure_precedes_download(self):
+        definition = dict(provisioning.spec(), image_id="sha256:" + "1" * 64)
+        with patch.object(provisioning, "spec", return_value=definition), \
+                patch.object(provisioning, "Runtime") as factory, \
+                patch.object(provisioning, "obtain_wheel") as download:
+            runtime = factory.return_value
+            runtime.loaded.return_value = False
+            runtime.containerd_store = True
+            runtime.storage = self.folder
+            runtime.import_space.side_effect = SetupError("Insufficient disk space")
+            with self.assertRaisesRegex(SetupError, "Insufficient disk space"):
+                provisioning.provision(self.folder)
+            download.assert_not_called()
+
+    def test_provisioned_guest_binds_host_specification(self):
+        image = "sha256:" + "1" * 64
+        build = "2" * 64
+        invite = {"job": "sample", "image_id": image}
+        manifest = {"job": "sample", "schema": 2, "files": [],
+                    "training": {"precision": "fp32", "microbatch": 1, "global_batch": 32},
+                    "image": {"id": image, "platform": "linux/amd64",
+                              "archive_kind": "upstream-runtime-v1", "runtime_spec_sha256": build}}
+        self.assertEqual(manifest_files(manifest, invite, build), (None, []))
+        with self.assertRaisesRegex(SetupError, "different GPU runtime specification"):
+            manifest_files(manifest, invite, "3" * 64)
+
     def test_spec_lists_each_historical_pin(self):
         root = Path(__file__).resolve().parent.parent
         expected = (root / "requirements.lock").read_text(encoding="utf-8").splitlines()
         definition = provisioning.spec()
-        self.assertEqual([w["name"] + "==" + w["version"] for w in definition["wheels"]], expected)
+        self.assertEqual([w["name"] + "==" + w["version"] for w in definition["wheels"]],
+                         [*expected, "setuptools==65.5.1"])
         for wheel in definition["wheels"]:
             provisioning.check_url(wheel["url"])
             self.assertEqual(len(wheel["sha256"]), 64)
