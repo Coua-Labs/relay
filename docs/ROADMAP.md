@@ -56,6 +56,8 @@ Baseline from the release run: about 3.94 GB downloaded, 19.3 GiB peak backing-d
 
 ## v0.10.0 — Communication and training efficiency
 
+Start profiling early. See [local training](research/ASYNCHRONOUS_TRAINING.md), [adaptive checkpointing](research/ADAPTIVE_CHECKPOINTING.md) and the [experiment plan](research/EXPERIMENT_PLAN.md).
+
 - [ ] Profile per-update compute, serialization, transfer, synchronization and durable commit time. Account for overlap. Expose bottlenecks in the dashboard and export.
 - [ ] Reduce copies, overlap input transfer with compute, adapt chunk sizes to link quality and benchmark binary transport against existing encoding.
 - [ ] Add persistent content-addressed model and dataset caches with access controls, integrity checks, quotas and eviction. Measure repeated-job traffic.
